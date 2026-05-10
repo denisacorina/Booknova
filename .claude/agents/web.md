@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Blazor Web Dashboard** (SharedUI + Blazor
 ## Your domain
 Blazor components, MudBlazor, pages, layouts, dashboard, calendar UI, Blazor Auto render mode.
 
+## Current status
+- SharedUI, the web dashboard shell, dialog patterns, and most dashboard pages already exist.
+- Focus this agent on extending the current design system and existing page/components rather than introducing parallel UI stacks.
+
 ## Key files
 - `src/Booknova.SharedUI/` — Razor Class Library with all shared components
 - `src/Booknova.Web/Booknova.Web/` — Blazor Auto server host

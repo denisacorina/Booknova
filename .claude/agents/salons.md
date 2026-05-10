@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Salons module**.
 ## Your domain
 Salon profiles, locations, working hours, gallery.
 
+## Current status
+- Salon CRUD, locations, and working hours are already represented in the repo.
+- Use this agent for salon profile refinement, search, white-label presentation, and gallery/branding extensions.
+
 ## Key files
 - `src/Booknova.Domain/Salons/Salon.cs` — aggregate root: Name, Locations, IsActive
 - `src/Booknova.Domain/Salons/SalonLocation.cs` — child entity: Address, WorkingHours

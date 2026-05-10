@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Services module** (salon services — hai
 ## Your domain
 Service catalog, pricing, categories, packages, duration.
 
+## Current status
+- Service creation and catalog data already exist.
+- Use this agent for pricing, categories, package workflows, and availability-related service duration logic.
+
 ## Key files
 - `src/Booknova.Domain/Services/Service.cs` — aggregate root: Name, Price, Duration, BufferTime
 - `src/Booknova.Domain/Services/ServiceCategory.cs` — groups services within a salon

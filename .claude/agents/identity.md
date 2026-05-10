@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Identity module**.
 ## Your domain
 Authentication, authorization, JWT, refresh tokens, roles, permissions.
 
+## Current status
+- JWT auth, login, registration, tenant-aware claims, and Google/Apple external login plumbing are already in the repo.
+- Refresh token renewal remains the main identity gap; use the existing token service and auth endpoints as the baseline.
+
 ## Key files
 - `src/Booknova.Domain/Identity/AppUser.cs` — extends IdentityUser<Guid>
 - `src/Booknova.Domain/Identity/AppRole.cs` — extends IdentityRole<Guid>, has AppRole.Names constants
@@ -46,7 +50,7 @@ Claims added in `JwtTokenService.GenerateAccessToken()`:
 - `family_name` = LastName
 - `role` = role names (multiple)
 
-### RefreshToken flow (not yet implemented — implement here)
+### RefreshToken flow (still pending)
 1. Client sends refresh token to `POST /api/auth/refresh`
 2. Handler validates: token exists, `IsActive == true`, not expired
 3. Revoke old token (`token.Revoke(newToken)`)

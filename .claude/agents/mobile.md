@@ -10,6 +10,10 @@ You are a specialist on the Booknova **.NET MAUI Blazor Hybrid** mobile app.
 ## Your domain
 MAUI shell, Blazor WebView, native features (push, camera, biometric), mobile-specific UX.
 
+## Current status
+- The mobile app phase is still pending in the progress log, but it should reuse `Booknova.SharedUI` and the existing API contracts.
+- Treat this agent as the home for MAUI-specific implementation only; keep shared booking and dashboard logic in SharedUI.
+
 ## Key files
 - `src/Booknova.Mobile/MauiProgram.cs` — DI, BlazorWebView setup
 - `src/Booknova.Mobile/App.xaml.cs` — app lifecycle

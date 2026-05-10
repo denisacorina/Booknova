@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Tenants module**.
 ## Your domain
 Multi-tenancy isolation, tenant lifecycle, subscription plans.
 
+## Current status
+- Tenant isolation, request-scoped tenant resolution, and query filters are already established.
+- Use this agent for tenant onboarding, subscription gating, and admin-level tenant lifecycle work.
+
 ## Key files
 - `src/Booknova.Domain/Tenants/Tenant.cs` — aggregate root: Name, Slug, IsActive, Subscriptions
 - `src/Booknova.Domain/Tenants/TenantSubscription.cs` — plan, expiry

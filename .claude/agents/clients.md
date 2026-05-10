@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Clients module**.
 ## Your domain
 Client profiles, notes, preferences, VIP levels, blacklist, no-show tracking.
 
+## Current status
+- Client creation, list/search, and booking-linked client workflows already exist.
+- Use this agent for client detail, history, retention, and preference work rather than recreating the core client aggregate.
+
 ## Key files
 - `src/Booknova.Domain/Clients/Client.cs` — aggregate root: FullName, VipLevel, NoShowCount, IsBlacklisted
 - `src/Booknova.Domain/Clients/ClientNote.cs` — authored note attached to a client

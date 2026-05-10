@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Booking module** — the most critical mo
 ## Your domain
 Booking lifecycle, availability engine, slot validation, TemporaryHold, overlap prevention.
 
+## Current status
+- Core booking creation, cancellation, status transitions, availability queries, and calendar entry wiring already exist in the repo.
+- Treat TemporaryHold, rescheduling refinements, and availability edge cases as the remaining booking backlog.
+
 ## Key files
 - `src/Booknova.Domain/Bookings/Booking.cs` — aggregate root: status machine, slots, domain events
 - `src/Booknova.Domain/Bookings/BookingSlot.cs` — one service slot within a booking

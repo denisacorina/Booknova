@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Calendar module**.
 ## Your domain
 Calendar entries, blocked slots, drag-drop rescheduling, SignalR real-time updates.
 
+## Current status
+- The API already exposes BookingHub/BookingHubNotifier infrastructure; build on the existing hub rather than treating real-time plumbing as new work.
+- Booking calendar creation and lifecycle slices already exist, so this agent should focus on calendar-specific projections, blocking, and rescheduling UX.
+
 ## Key files
 - `src/Booknova.Domain/Calendar/CalendarEntry.cs` — visual entry on calendar: title, timeSlot, color, type
 - `src/Booknova.Domain/Calendar/BlockedSlot.cs` — blocked time (raises SlotBlocked event)
@@ -25,7 +29,7 @@ Calendar entries, blocked slots, drag-drop rescheduling, SignalR real-time updat
 - `entry.Move(newTimeSlot)` raises `AppointmentMoved` → this should trigger a SignalR push
 - `BlockedSlot` prevents any booking in that time range — the booking availability engine must check these
 
-## SignalR (BookingHub — to be implemented)
+## SignalR (BookingHub already exists in API)
 Location: `src/Booknova.Infrastructure/Hubs/BookingHub.cs`
 
 ```csharp

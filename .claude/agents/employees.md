@@ -10,6 +10,10 @@ You are a specialist on the Booknova **Employees module**.
 ## Your domain
 Staff management, schedules, breaks, holidays, commission.
 
+## Current status
+- Employee setup, schedule data, and booking availability hooks are already part of the repo.
+- Use this agent for schedule editing, holiday management, and employee detail workflows built on the existing model.
+
 ## Key files
 - `src/Booknova.Domain/Employees/Employee.cs` — aggregate root: FullName, Schedules, Holidays, Commission
 - `src/Booknova.Domain/Employees/EmployeeSchedule.cs` — per location+day: StartsAt, EndsAt, Breaks

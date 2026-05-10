@@ -4,6 +4,12 @@
 Multi-tenant SaaS for beauty/wellness businesses (salons, barbershops, spas).
 Booking platform + marketplace + white-label infrastructure.
 
+## Current Implementation Status
+- Core platform, domain, application, infrastructure, API, SharedUI, worker jobs, and most feature slices are already implemented.
+- The repo’s consolidated record of completed work lives in [COMPLETED_WORK_CHECKLIST.md](COMPLETED_WORK_CHECKLIST.md).
+- MAUI mobile is still the main pending product phase.
+- When adding new work, extend the existing feature surfaces instead of recreating them.
+
 ## Architecture
 - **Pattern**: Modular Monolith + Clean Architecture + DDD
 - **Backend**: ASP.NET Core 9 Minimal APIs
