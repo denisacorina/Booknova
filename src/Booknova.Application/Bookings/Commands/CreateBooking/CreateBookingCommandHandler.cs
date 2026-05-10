@@ -8,6 +8,7 @@ namespace Booknova.Application.Bookings.Commands.CreateBooking;
 
 public sealed class CreateBookingCommandHandler(
     IBookingRepository bookingRepository,
+    IClientRepository clientRepository,
     IRepository<Domain.Services.Service> serviceRepository,
     IClientRepository clientRepository,
     IEmployeeRepository employeeRepository,
@@ -19,6 +20,15 @@ public sealed class CreateBookingCommandHandler(
     public async Task<Result<Guid>> Handle(CreateBookingCommand request, CancellationToken ct)
     {
         var tenantId = currentTenant.GetTenantIdOrThrow();
+        var client = await clientRepository.GetByIdAsync(request.ClientId, ct);
+        if (client is null) return Result.NotFound("Client not found");
+        if (client.IsBlacklisted)
+        {
+            var reason = string.IsNullOrWhiteSpace(client.BlacklistReason)
+                ? "This client is blacklisted"
+                : $"This client is blacklisted: {client.BlacklistReason}";
+            return Result.Conflict(reason);
+        }
 
         var serviceIds = request.ServiceIds is { Count: > 0 }
             ? request.ServiceIds.Distinct().ToList()

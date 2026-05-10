@@ -16,10 +16,13 @@ public class ClientRepository(AppDbContext db)
 
     public async Task<IList<Client>> SearchAsync(string query, CancellationToken ct = default)
     {
-        var lower = query.ToLowerInvariant();
+        var lower = query.Trim().ToLowerInvariant();
+        var pattern = $"%{lower}%";
         return await Db.Clients
-            .Where(c => c.FirstName.ToLower().Contains(lower)
-                     || c.LastName.ToLower().Contains(lower))
+            .Where(c => EF.Functions.Like(c.FirstName.ToLower(), pattern)
+                     || EF.Functions.Like(c.LastName.ToLower(), pattern)
+                     || (c.Email != null && EF.Functions.Like(c.Email.Value.ToLower(), pattern))
+                     || (c.Phone != null && EF.Functions.Like(c.Phone.Value.ToLower(), pattern)))
             .Take(50)
             .ToListAsync(ct);
     }
@@ -27,4 +30,10 @@ public class ClientRepository(AppDbContext db)
     public async Task<Client?> GetByEmailAsync(string email, CancellationToken ct = default) =>
         await Db.Clients
             .FirstOrDefaultAsync(c => c.Email != null && c.Email.Value == email.ToLowerInvariant(), ct);
+
+    public async Task<Client?> GetByIdWithDetailsAsync(Guid id, CancellationToken ct = default) =>
+        await Db.Clients
+            .Include(c => c.Notes)
+            .Include(c => c.Preferences)
+            .FirstOrDefaultAsync(c => c.Id == id, ct);
 }
