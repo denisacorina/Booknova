@@ -1,0 +1,186 @@
+@page "/salon-preview"
+@layout AppLayout
+@inject BooknovaApiClient Api
+@inject IDialogService DialogService
+
+<PageTitle>Salon Preview — Booknova</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-5">
+    <div>
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Salon Preview</div>
+        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">This is how customers see your salon before booking.</div>
+    </div>
+    <MudButton Variant="Variant.Outlined"
+               StartIcon="@Icons.Material.Filled.Settings"
+               Href="/settings"
+               Style="border-radius: 10px; text-transform: none; font-weight: 600;">
+        Edit salon
+    </MudButton>
+</div>
+
+@if (_isLoading)
+{
+    <MudSkeleton Height="360px" Style="border-radius: 24px;" />
+}
+else if (_salon is null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">No salon exists for this account yet.</MudAlert>
+}
+else
+{
+    <div class="salon-preview-shell">
+        <section class="salon-preview-hero">
+            <div style="position: absolute; inset: auto -80px -130px auto; width: 320px; height: 320px; border-radius: 999px; background: rgba(255,255,255,0.16);"></div>
+            <div class="salon-preview-hero-grid">
+                <div>
+                    <img src="_content/Booknova.SharedUI/booknova_logo.png" alt="Booknova" style="width: 64px; height: auto; margin-bottom: 24px; filter: drop-shadow(0 10px 22px rgba(0,0,0,0.18));" />
+                    <div class="salon-preview-title">@_salon.Name</div>
+                    <div style="font-size: 15px; line-height: 1.7; color: rgba(255,255,255,0.84); max-width: 620px; margin-top: 14px;">@DisplayDescription</div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px;">
+                        <span style="@HeroPillStyle">Open today</span>
+                        <span style="@HeroPillStyle">@_services.Count services</span>
+                        <span style="@HeroPillStyle">@_employees.Count specialists</span>
+                    </div>
+                </div>
+                <div class="salon-preview-booking-card">
+                    <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: rgba(255,255,255,0.72);">Book online</div>
+                    <div style="font-size: 24px; font-weight: 800; margin-top: 6px;">Choose your service</div>
+                    <div style="font-size: 13px; color: rgba(255,255,255,0.78); margin-top: 8px;">Customers can view services, team members, and contact details here.</div>
+                    <MudButton FullWidth="true"
+                               Variant="Variant.Filled"
+                               OnClick="OpenBookingDialogAsync"
+                               Style="height: 44px; border-radius: 14px; margin-top: 18px; background: #FFFFFF; color: #1E1B4B; text-transform: none; font-weight: 800;">
+                        Book appointment
+                    </MudButton>
+                </div>
+            </div>
+        </section>
+
+        <MudGrid Spacing="3" Class="mt-5">
+            <MudItem xs="12" md="8">
+                <div style="background: #FFFFFF; border: 1px solid rgba(124,58,237,0.12); border-radius: 22px; padding: 24px; box-shadow: 0 16px 44px rgba(30,27,75,0.06);">
+                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #111827;">Popular services</div>
+                    <div style="display: grid; gap: 12px; margin-top: 16px;">
+                        @foreach (var service in _services.Take(6))
+                        {
+                            <div style="display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, #FAF7FF 0%, #FFF7F3 100%); border: 1px solid rgba(124,58,237,0.10);">
+                                <div>
+                                    <div style="font-size: 14px; font-weight: 700; color: #111827;">@service.Name</div>
+                                    <div style="font-size: 12px; color: #6B7280; margin-top: 3px;">@service.Category · @FormatDuration(service.DurationMinutes)</div>
+                                </div>
+                                <div style="font-size: 17px; font-weight: 800; color: #1E1B4B;">@service.Price.ToString("C0")</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <div style="background: #FFFFFF; border: 1px solid rgba(124,58,237,0.12); border-radius: 22px; padding: 24px; box-shadow: 0 16px 44px rgba(30,27,75,0.06);">
+                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #111827;">Contact</div>
+                    <div style="display: grid; gap: 12px; margin-top: 16px;">
+                        <div style="@InfoRowStyle"><b>Phone</b><span>@(_salon.Phone ?? "Not set")</span></div>
+                        <div style="@InfoRowStyle"><b>Email</b><span>@(_salon.ContactEmail ?? "Not set")</span></div>
+                        <div style="@InfoRowStyle"><b>Website</b><span>@(_salon.Website ?? "Not set")</span></div>
+                    </div>
+                </div>
+            </MudItem>
+        </MudGrid>
+
+        <div style="background: #FFFFFF; border: 1px solid rgba(124,58,237,0.12); border-radius: 22px; padding: 24px; margin-top: 24px; box-shadow: 0 16px 44px rgba(30,27,75,0.06);">
+            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 20px; font-weight: 800; color: #111827;">Meet the team</div>
+            <MudGrid Spacing="3" Class="mt-1">
+                @foreach (var employee in _employees.Take(4))
+                {
+                    <MudItem xs="12" sm="6" md="3">
+                        <div style="border-radius: 18px; padding: 18px; background: linear-gradient(145deg, #FFFFFF 0%, #FAF7FF 100%); border: 1px solid rgba(124,58,237,0.10);">
+                            <div style="width: 46px; height: 46px; border-radius: 999px; background: @AvatarGradient(employee.Id); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 800;">@Initials(employee.FullName)</div>
+                            <div style="font-size: 14px; font-weight: 800; color: #111827; margin-top: 12px;">@employee.FullName</div>
+                            <div style="font-size: 12px; color: #6B7280;">@EmployeeScheduleSummary(employee)</div>
+                        </div>
+                    </MudItem>
+                }
+            </MudGrid>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _isLoading = true;
+    private BooknovaApiClient.SalonDto? _selectedSalon;
+    private BooknovaApiClient.SalonProfileDto? _salon;
+    private List<BooknovaApiClient.ServiceDto> _services = [];
+    private List<BooknovaApiClient.EmployeeDto> _employees = [];
+
+    private const string HeroPillStyle = "padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); color: #FFFFFF; font-size: 12px; font-weight: 700;";
+    private const string InfoRowStyle = "display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EEF0F3; font-size: 13px; color: #6B7280;";
+
+    private string DisplayDescription => string.IsNullOrWhiteSpace(_salon?.Description)
+        ? "Book your next appointment online. Browse services, select a specialist, and choose a time that works for you."
+        : _salon.Description!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var salons = await Api.GetSalonsAsync();
+        _selectedSalon = salons?.FirstOrDefault();
+        if (_selectedSalon is null)
+        {
+            _isLoading = false;
+            return;
+        }
+
+        _salon = await Api.GetSalonProfileAsync(_selectedSalon.Id);
+        _services = [.. (await Api.GetServicesAsync(_selectedSalon.Id) ?? [])];
+        _employees = [.. (await Api.GetEmployeesAsync(_selectedSalon.Id) ?? [])];
+        _isLoading = false;
+    }
+
+    private async Task OpenBookingDialogAsync()
+    {
+        if (_selectedSalon is null) return;
+
+        var parameters = new DialogParameters
+        {
+            [nameof(NewBookingDialog.InitialSalonId)] = _selectedSalon.Id,
+            [nameof(NewBookingDialog.InitialDate)] = DateTime.Today
+        };
+
+        await DialogService.ShowAsync<NewBookingDialog>("Book appointment", parameters, new DialogOptions
+        {
+            CloseButton = true,
+            CloseOnEscapeKey = true,
+            FullWidth = true,
+            MaxWidth = MaxWidth.Medium
+        });
+    }
+
+    private static string FormatDuration(int minutes) =>
+        minutes >= 60 ? $"{minutes / 60}h{(minutes % 60 > 0 ? $" {minutes % 60}m" : "")}" : $"{minutes}m";
+
+    private static string Initials(string fullName)
+    {
+        var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch { 0 => "?", 1 => parts[0][..1].ToUpperInvariant(), _ => $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant() };
+    }
+
+    private static string EmployeeScheduleSummary(BooknovaApiClient.EmployeeDto employee)
+    {
+        var first = (employee.Schedule ?? []).OrderBy(s => DayOrder(s.Day)).FirstOrDefault();
+        return first is null ? "Schedule not set" : $"{first.Day} · {first.StartsAt} – {first.EndsAt}";
+    }
+
+    private static int DayOrder(string day) =>
+        Enum.TryParse<DayOfWeek>(day, out var parsed) ? ((int)parsed + 6) % 7 : 99;
+
+    private static string AvatarGradient(Guid id)
+    {
+        var gradients = new[]
+        {
+            "linear-gradient(135deg, #1E1B4B, #7C3AED)",
+            "linear-gradient(135deg, #F97316, #EC4899)",
+            "linear-gradient(135deg, #0891B2, #10B981)",
+            "linear-gradient(135deg, #2563EB, #A855F7)"
+        };
+
+        return gradients[Math.Abs(id.GetHashCode()) % gradients.Length];
+    }
+}

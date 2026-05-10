@@ -1,0 +1,44 @@
+using Ardalis.Result;
+using Booknova.Application.Common.Interfaces;
+using MediatR;
+
+namespace Booknova.Application.Bookings.Commands.UpdateBookingStatus;
+
+public sealed class UpdateBookingStatusCommandHandler(
+    IBookingRepository bookingRepository,
+    IUnitOfWork unitOfWork)
+    : IRequestHandler<UpdateBookingStatusCommand, Result>
+{
+    public async Task<Result> Handle(UpdateBookingStatusCommand request, CancellationToken ct)
+    {
+        var booking = await bookingRepository.GetByIdAsync(request.BookingId, ct);
+        if (booking is null)
+            return Result.NotFound("Booking not found");
+
+        try
+        {
+            switch (request.Status.Trim().ToLowerInvariant())
+            {
+                case "confirmed":
+                    booking.Confirm();
+                    break;
+                case "completed":
+                    booking.Complete();
+                    break;
+                case "noshow":
+                    booking.MarkNoShow();
+                    break;
+                default:
+                    return Result.Invalid(new ValidationError("Status must be Confirmed, Completed, or NoShow."));
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Result.Conflict(ex.Message);
+        }
+
+        bookingRepository.Update(booking);
+        await unitOfWork.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+}

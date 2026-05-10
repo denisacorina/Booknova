@@ -1,0 +1,39 @@
+@inherits LayoutComponentBase
+@using Booknova.SharedUI.Theme
+@inject IAuthStateService AuthState
+@inject NavigationManager Nav
+
+<MudThemeProvider Theme="@_theme" />
+<MudSnackbarProvider />
+<MudDialogProvider />
+
+<div style="min-height: 100dvh; background: #FAFAFB; font-family: 'Inter', system-ui, sans-serif;">
+    <!-- Top bar -->
+    <div style="background: #FFFFFF; border-bottom: 1px solid #E5E7EB; padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100;">
+        <a href="/client-portal/dashboard" style="text-decoration: none;">
+            <img src="_content/Booknova.SharedUI/booknova_logo.png" alt="Booknova" style="height: 32px;" />
+        </a>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <a href="/client-portal/book" style="padding: 8px 16px; border-radius: 10px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none;">
+                Book appointment
+            </a>
+            <button @onclick="SignOutAsync" style="padding: 7px 14px; border: 1px solid #E5E7EB; border-radius: 10px; background: #fff; color: #6B7280; font-size: 13px; cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
+                Sign out
+            </button>
+        </div>
+    </div>
+    <!-- Content -->
+    <div style="max-width: 800px; margin: 0 auto; padding: 32px 20px;">
+        @Body
+    </div>
+</div>
+
+@code {
+    private readonly MudTheme _theme = BooknovaTheme.Create();
+
+    private async Task SignOutAsync()
+    {
+        await AuthState.LogoutAsync();
+        Nav.NavigateTo("/client-portal/login", forceLoad: true);
+    }
+}

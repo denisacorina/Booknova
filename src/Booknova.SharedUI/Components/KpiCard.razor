@@ -1,0 +1,39 @@
+<MudCard Elevation="0" Style="border-radius: 16px; border: 1px solid #E5E7EB;">
+    <MudCardContent Class="pa-5">
+        <div class="d-flex justify-space-between align-start mb-3">
+            <MudText Typo="Typo.caption"
+                     Style="color: #6B7280; font-weight: 500; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                @Title
+            </MudText>
+            <MudIcon Icon="@Icon"
+                     Style="@($"color: {IconColor}; background: {IconBg}; padding: 6px; border-radius: 8px; font-size: 1.25rem;")"
+                     Size="Size.Medium" />
+        </div>
+        <MudText Typo="Typo.h5" Style="font-weight: 700; color: #111827; line-height: 1.2;">
+            @Value
+        </MudText>
+        @if (!string.IsNullOrEmpty(Delta))
+        {
+            <div class="d-flex align-center mt-1 gap-1">
+                <MudIcon Icon="@(IsPositiveDelta ? Icons.Material.Filled.TrendingUp : Icons.Material.Filled.TrendingDown)"
+                         Size="Size.Small"
+                         Style="@($"color: {(IsPositiveDelta ? "#10B981" : "#EF4444")}; font-size: 0.9rem;")" />
+                <MudText Typo="Typo.caption"
+                         Style="@($"color: {(IsPositiveDelta ? "#10B981" : "#EF4444")}; font-weight: 500;")">
+                    @Delta
+                </MudText>
+                <MudText Typo="Typo.caption" Style="color: #9CA3AF;">vs last week</MudText>
+            </div>
+        }
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public string Icon { get; set; } = Icons.Material.Filled.Info;
+    [Parameter] public string IconColor { get; set; } = "#7C3AED";
+    [Parameter] public string IconBg { get; set; } = "rgba(124,58,237,0.1)";
+    [Parameter] public string Delta { get; set; } = "";
+    [Parameter] public bool IsPositiveDelta { get; set; } = true;
+}

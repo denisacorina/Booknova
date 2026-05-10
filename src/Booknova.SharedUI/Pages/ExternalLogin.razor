@@ -1,0 +1,76 @@
+@page "/external-login"
+@layout EmptyLayout
+@inject IAuthStateService AuthState
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+
+<PageTitle>Signing in — Booknova</PageTitle>
+
+<div style="min-height: 100vh; background: #FAFAFB; display: flex; align-items: center; justify-content: center; padding: 24px;">
+    <MudCard Elevation="0" Style="width: 100%; max-width: 420px; border-radius: 20px; border: 1px solid #E5E7EB;">
+        <MudCardContent Class="pa-8 d-flex flex-column align-center gap-4">
+            @if (_error is null)
+            {
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                <div class="text-center">
+                    <MudText Typo="Typo.h6" Style="font-weight: 700; color: #111827;">Completing sign in</MudText>
+                    <MudText Typo="Typo.body2" Style="color: #6B7280;">Please wait while we secure your session.</MudText>
+                </div>
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" Size="Size.Large" />
+                <MudText Typo="Typo.h6" Style="font-weight: 700; color: #111827;">Sign in failed</MudText>
+                <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
+                <MudButton Href="/login" Variant="Variant.Filled" Color="Color.Primary" Style="border-radius: 10px;">
+                    Back to login
+                </MudButton>
+            }
+        </MudCardContent>
+    </MudCard>
+</div>
+
+@code {
+    private string? _error;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var hash = await Js.InvokeAsync<string>("booknova.getLocationHash");
+        var token = ParseFragment(hash).GetValueOrDefault("access_token");
+
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            _error = "The external provider did not return a valid session.";
+            StateHasChanged();
+            return;
+        }
+
+        var result = await AuthState.SignInWithTokenAsync(token);
+        if (!result.Succeeded)
+        {
+            _error = result.Error ?? "The external session token is invalid.";
+            StateHasChanged();
+            return;
+        }
+
+        Nav.NavigateTo("/dashboard", forceLoad: true, replace: true);
+    }
+
+    private static Dictionary<string, string> ParseFragment(string hash)
+    {
+        var fragment = hash.TrimStart('#');
+        if (string.IsNullOrWhiteSpace(fragment))
+            return [];
+
+        return fragment
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Split('=', 2))
+            .Where(parts => parts.Length == 2)
+            .ToDictionary(
+                parts => Uri.UnescapeDataString(parts[0]),
+                parts => Uri.UnescapeDataString(parts[1]));
+    }
+}

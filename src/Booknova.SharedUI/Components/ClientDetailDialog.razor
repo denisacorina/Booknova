@@ -1,0 +1,237 @@
+@inject BooknovaApiClient Api
+
+<MudDialog>
+    <TitleContent>
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <div style="width: 48px; height: 48px; border-radius: 50%; background: @_avatarBg; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; flex-shrink: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
+                @_initials
+            </div>
+            <div style="min-width: 0;">
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 700; color: #111827; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@Client.FullName</div>
+                <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">@(Client.Email ?? Client.Phone ?? "No contact")</div>
+            </div>
+            @if (Client.IsBlacklisted)
+            {
+                <span style="margin-left: auto; flex-shrink: 0; padding: 3px 10px; border-radius: 999px; background: rgba(239,68,68,0.1); color: #DC2626; font-size: 11px; font-weight: 600;">Blacklisted</span>
+            }
+        </div>
+    </TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
+        }
+
+        <!-- Client stats -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;">
+            <div style="background: #FAFAFB; border-radius: 12px; padding: 12px 10px; text-align: center;">
+                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">VIP</div>
+                <div style="font-size: 14px; font-weight: 700; color: @VipColor(Client.VipLevel);">@Client.VipLevel</div>
+            </div>
+            <div style="background: @(Client.NoShowCount > 0 ? "rgba(244,63,94,0.06)" : "#FAFAFB"); border-radius: 12px; padding: 12px 10px; text-align: center;">
+                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">No-shows</div>
+                <div style="font-size: 14px; font-weight: 700; color: @(Client.NoShowCount > 0 ? "#F43F5E" : "#111827");">@Client.NoShowCount</div>
+            </div>
+            <div style="background: #F0FDF4; border-radius: 12px; padding: 12px 10px; text-align: center;">
+                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Spent</div>
+                <div style="font-size: 14px; font-weight: 700; color: #059669;">@_totalSpend.ToString("C0")</div>
+            </div>
+        </div>
+
+        <!-- VIP / Blacklist actions -->
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;">
+            @foreach (var level in new[] { "Standard", "Silver", "Gold", "Platinum" })
+            {
+                var isActive = Client.VipLevel == level;
+                <button type="button"
+                        @onclick="@(() => SetVipLevelAsync(level))"
+                        disabled="@(_isSaving || isActive)"
+                        style="@VipButtonStyle(isActive, level)">
+                    @level
+                </button>
+            }
+            <div style="flex-grow: 1;"></div>
+            @if (Client.IsBlacklisted)
+            {
+                <button type="button" @onclick="UnblacklistAsync" disabled="@_isSaving"
+                        style="padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(16,185,129,0.3); background: rgba(16,185,129,0.06); color: #059669; font-size: 12px; font-weight: 600; cursor: pointer;">
+                    Remove blacklist
+                </button>
+            }
+            else
+            {
+                <button type="button" @onclick="BlacklistAsync" disabled="@_isSaving"
+                        style="padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(239,68,68,0.3); background: rgba(239,68,68,0.06); color: #DC2626; font-size: 12px; font-weight: 600; cursor: pointer;">
+                    Blacklist
+                </button>
+            }
+        </div>
+
+        <!-- Booking history -->
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 12px;">
+            Booking history
+        </div>
+
+        @if (_isLoading)
+        {
+            @for (var i = 0; i < 3; i++)
+            {
+                <MudSkeleton Class="mb-2" Height="64px" Style="border-radius: 12px;" />
+            }
+        }
+        else if (_bookings.Count == 0)
+        {
+            <div style="text-align: center; padding: 32px 0; color: #9CA3AF;">
+                <div style="font-size: 32px; margin-bottom: 8px;">📅</div>
+                <div style="font-size: 13px;">No bookings on record</div>
+            </div>
+        }
+        else
+        {
+            <div style="display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto;">
+                @foreach (var b in _bookings)
+                {
+                    <div class="bn-booking-card-row">
+                        <div>
+                            <div style="font-size: 13px; font-weight: 700; color: #111827;">@b.ServiceName</div>
+                            <div style="font-size: 11px; color: #6B7280; margin-top: 3px;">
+                                @b.StartsAt.ToString("MMM d, yyyy") · @b.StartsAt.ToString("HH:mm")–@b.EndsAt.ToString("HH:mm")
+                            </div>
+                            <div style="font-size: 11px; color: #9CA3AF; margin-top: 2px;">with @b.EmployeeName</div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;">
+                            <span style="@StatusStyle(b.Status)">@b.Status</span>
+                            <span style="font-size: 13px; font-weight: 700; color: #111827;">@b.TotalAmount.ToString("C0")</span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div style="margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: linear-gradient(135deg, #FAF7FF, #FFF7F3); border: 1px solid rgba(124,58,237,0.12); display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 12px; color: #6B7280; font-weight: 500;">@_bookings.Count booking@(_bookings.Count == 1 ? "" : "s")</span>
+                <span style="font-size: 14px; font-weight: 800; color: #1E1B4B; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">@_totalSpend.ToString("C0") spent</span>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())"
+                   Variant="Variant.Text"
+                   Style="color: #6B7280; text-transform: none;">
+            Close
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance Dialog { get; set; } = null!;
+    [Parameter, EditorRequired] public BooknovaApiClient.ClientListDto Client { get; set; } = null!;
+
+    private bool _isLoading = true;
+    private bool _isSaving;
+    private string? _error;
+    private List<BooknovaApiClient.ClientBookingDto> _bookings = [];
+    private decimal _totalSpend;
+    private string _initials = "?";
+    private string _avatarBg = "#7C3AED";
+
+    private static readonly string[] AvatarColors = ["#1E1B4B", "#7C3AED", "#F59E8B", "#10B981", "#3B82F6"];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var parts = Client.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        _initials = parts.Length switch
+        {
+            0 => "?",
+            1 => parts[0][..1].ToUpper(),
+            _ => $"{parts[0][0]}{parts[^1][0]}".ToUpper()
+        };
+        _avatarBg = AvatarColors[Math.Abs(Client.Id.GetHashCode()) % AvatarColors.Length];
+
+        var bookings = await Api.GetClientBookingsAsync(Client.Id);
+        _bookings = bookings?.ToList() ?? [];
+        _totalSpend = _bookings.Where(b => b.Status == "Completed").Sum(b => b.TotalAmount);
+        _isLoading = false;
+    }
+
+    private async Task SetVipLevelAsync(string level)
+    {
+        if (_isSaving || Client.VipLevel == level) return;
+        _isSaving = true;
+        _error = null;
+        try
+        {
+            var result = await Api.UpdateClientAsync(Client.Id,
+                new BooknovaApiClient.UpdateClientRequest(level, null, null));
+            if (result is null)
+                _error = "Could not update VIP level.";
+            else
+                Dialog.Close(DialogResult.Ok(true));
+        }
+        finally { _isSaving = false; }
+    }
+
+    private async Task BlacklistAsync()
+    {
+        _isSaving = true;
+        _error = null;
+        try
+        {
+            var result = await Api.UpdateClientAsync(Client.Id,
+                new BooknovaApiClient.UpdateClientRequest(null, true, "Blacklisted from client detail"));
+            if (result is null) _error = "Could not blacklist client.";
+            else Dialog.Close(DialogResult.Ok(true));
+        }
+        finally { _isSaving = false; }
+    }
+
+    private async Task UnblacklistAsync()
+    {
+        _isSaving = true;
+        _error = null;
+        try
+        {
+            var result = await Api.UpdateClientAsync(Client.Id,
+                new BooknovaApiClient.UpdateClientRequest(null, false, null));
+            if (result is null) _error = "Could not remove blacklist.";
+            else Dialog.Close(DialogResult.Ok(true));
+        }
+        finally { _isSaving = false; }
+    }
+
+    private static string VipColor(string level) => level switch
+    {
+        "Platinum" => "#7C3AED",
+        "Gold"     => "#D97706",
+        "Silver"   => "#6B7280",
+        _          => "#9CA3AF"
+    };
+
+    private static string VipButtonStyle(bool active, string level)
+    {
+        var bg = active
+            ? level switch
+            {
+                "Platinum" => "background: linear-gradient(135deg, #7C3AED, #1E1B4B);",
+                "Gold"     => "background: linear-gradient(135deg, #D97706, #F59E0B);",
+                "Silver"   => "background: linear-gradient(135deg, #6B7280, #9CA3AF);",
+                _          => "background: #F3F4F6;"
+            }
+            : "background: #F9FAFB;";
+
+        var color = active
+            ? (level == "Standard" ? "color: #374151;" : "color: #FFFFFF;")
+            : "color: #6B7280;";
+
+        return $"padding: 5px 14px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.08); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; {bg} {color}";
+    }
+
+    private static string StatusStyle(string status) => status switch
+    {
+        "Confirmed" => "padding: 2px 8px; border-radius: 999px; background: rgba(59,130,246,0.1); color: #2563EB; font-size: 10px; font-weight: 600; white-space: nowrap;",
+        "Completed" => "padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669; font-size: 10px; font-weight: 600; white-space: nowrap;",
+        "Pending"   => "padding: 2px 8px; border-radius: 999px; background: rgba(245,158,11,0.1); color: #D97706; font-size: 10px; font-weight: 600; white-space: nowrap;",
+        "Cancelled" => "padding: 2px 8px; border-radius: 999px; background: rgba(239,68,68,0.1); color: #DC2626; font-size: 10px; font-weight: 600; white-space: nowrap;",
+        "NoShow"    => "padding: 2px 8px; border-radius: 999px; background: rgba(107,114,128,0.1); color: #4B5563; font-size: 10px; font-weight: 600; white-space: nowrap;",
+        _           => "padding: 2px 8px; border-radius: 999px; background: #F3F4F6; color: #6B7280; font-size: 10px; font-weight: 600; white-space: nowrap;",
+    };
+}

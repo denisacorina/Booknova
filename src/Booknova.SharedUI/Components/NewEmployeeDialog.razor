@@ -1,0 +1,133 @@
+@inject BooknovaApiClient Api
+
+<MudDialog>
+    <TitleContent>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+            </div>
+            <div>
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 17px; font-weight: 700; color: #111827;">New employee</div>
+                <div style="font-size: 12px; color: #6B7280; margin-top: 1px;">Mon–Fri 09:00–17:00 schedule by default</div>
+            </div>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">@_error</MudAlert>
+            }
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_firstName"
+                                  Label="First name"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="@_isSaving"
+                                  Required="true" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_lastName"
+                                  Label="Last name"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="@_isSaving"
+                                  Required="true" />
+                </MudItem>
+            </MudGrid>
+
+            <MudTextField @bind-Value="_phone"
+                          Label="Phone (optional)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Disabled="@_isSaving" />
+
+            <MudSelect T="string" @bind-Value="_specialty"
+                       Label="Specialty"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Disabled="@_isSaving"
+                       Required="true">
+                @foreach (var specialty in Specialties)
+                {
+                    <MudSelectItem Value="@specialty">@specialty</MudSelectItem>
+                }
+            </MudSelect>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Disabled="@_isSaving" OnClick="Cancel"
+                   Style="text-transform: none; color: #6B7280; flex: 1; height: 44px; border-radius: 12px;">
+            Cancel
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="@(!CanCreate || _isSaving)"
+                   OnClick="CreateAsync"
+                   Style="border-radius: 12px; flex: 2; height: 44px; text-transform: none; font-weight: 700;">
+            @(_isSaving ? "Creating..." : "Create employee")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Guid SalonId { get; set; }
+
+    private string _firstName = "";
+    private string _lastName = "";
+    private string? _phone;
+    private string _specialty = "General Staff";
+    private string? _error;
+    private bool _isSaving;
+
+    private static readonly string[] Specialties =
+    [
+        "Hair Stylist",
+        "Nail Technician",
+        "Beard Artist",
+        "Spa & Massage",
+        "Skin Care",
+        "General Staff"
+    ];
+
+    private bool CanCreate =>
+        SalonId != Guid.Empty &&
+        !string.IsNullOrWhiteSpace(_firstName) &&
+        !string.IsNullOrWhiteSpace(_lastName) &&
+        !string.IsNullOrWhiteSpace(_specialty);
+
+    private async Task CreateAsync()
+    {
+        if (!CanCreate) { _error = "First name and last name are required."; return; }
+
+        _isSaving = true;
+        _error = null;
+        try
+        {
+            var employee = await Api.CreateEmployeeAsync(new BooknovaApiClient.CreateEmployeeRequest(
+                SalonId,
+                _firstName.Trim(),
+                _lastName.Trim(),
+                string.IsNullOrWhiteSpace(_phone) ? null : _phone.Trim(),
+                _specialty));
+
+            if (employee is null)
+            {
+                _error = "Employee could not be created. Check the API and validation rules.";
+                return;
+            }
+            MudDialog.Close(DialogResult.Ok(employee));
+        }
+        finally { _isSaving = false; }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

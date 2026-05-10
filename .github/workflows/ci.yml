@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, develop]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: booknova_test
+          POSTGRES_USER: booknova
+          POSTGRES_PASSWORD: booknova_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore
+        run: dotnet restore Booknova.sln
+
+      - name: Build
+        run: dotnet build Booknova.sln --no-restore --configuration Release
+
+      - name: Unit Tests
+        run: dotnet test tests/Booknova.UnitTests/Booknova.UnitTests.csproj --no-build --configuration Release --verbosity normal
+
+      - name: Integration Tests
+        run: dotnet test tests/Booknova.IntegrationTests/Booknova.IntegrationTests.csproj --no-build --configuration Release --verbosity normal
+        env:
+          ConnectionStrings__DefaultConnection: "Host=localhost;Database=booknova_test;Username=booknova;Password=booknova_dev"
+          ConnectionStrings__Redis: "localhost:6379"

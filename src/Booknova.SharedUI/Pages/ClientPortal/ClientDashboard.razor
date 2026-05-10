@@ -1,0 +1,135 @@
+@page "/client-portal/dashboard"
+@layout ClientLayout
+@inject BooknovaApiClient Api
+@inject NavigationManager Nav
+@inject IAuthStateService AuthState
+
+<PageTitle>My Appointments — Booknova</PageTitle>
+
+<div style="margin-bottom: 28px;">
+    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 26px; font-weight: 700; color: #111827;">My appointments</div>
+    <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">Your upcoming and past bookings</div>
+</div>
+
+@if (_isLoading)
+{
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+        @for (var i = 0; i < 4; i++)
+        {
+            <MudSkeleton Height="88px" Style="border-radius: 14px;" />
+        }
+    </div>
+}
+else if (_error is not null)
+{
+    <div style="padding: 32px; text-align: center; background: #FEF2F2; border-radius: 16px; color: #EF4444;">@_error</div>
+}
+else if (_bookings.Count == 0)
+{
+    <div style="padding: 48px; text-align: center; background: #FFFFFF; border-radius: 16px; border: 1px solid #E5E7EB;">
+        <div style="font-size: 40px; margin-bottom: 12px;">&#128197;</div>
+        <div style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 6px;">No appointments yet</div>
+        <div style="font-size: 14px; color: #9CA3AF; margin-bottom: 24px;">Book your first appointment below.</div>
+        <a href="/client-portal/book" style="padding: 11px 24px; border-radius: 12px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none;">
+            Book appointment
+        </a>
+    </div>
+}
+else
+{
+    @if (Upcoming.Count > 0)
+    {
+        <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px;">Upcoming</div>
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px;">
+            @foreach (var b in Upcoming)
+            {
+                <div style="background: linear-gradient(145deg, #FFFFFF 0%, #FAF7FF 100%); border: 1px solid rgba(124,58,237,0.14); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; gap: 16px;">
+                    <div style="width: 50px; height: 50px; border-radius: 14px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; color: #fff;">
+                        <div style="font-size: 16px; font-weight: 800;">@b.StartsAt.Day</div>
+                        <div style="font-size: 9px; font-weight: 600; text-transform: uppercase; opacity: 0.8;">@b.StartsAt.ToString("MMM")</div>
+                    </div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-size: 15px; font-weight: 700; color: #111827;">@b.ServiceName</div>
+                        <div style="font-size: 13px; color: #6B7280; margin-top: 2px;">@b.EmployeeName · @b.SalonName</div>
+                        <div style="font-size: 12px; color: #9CA3AF; margin-top: 2px;">@b.StartsAt.ToString("HH:mm") – @b.EndsAt.ToString("HH:mm")</div>
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0;">
+                        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 700; color: #111827;">@b.TotalAmount.ToString("C0")</div>
+                        <span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669;">@b.Status</span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Past.Count > 0)
+    {
+        <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px;">Past</div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            @foreach (var b in Past.Take(10))
+            {
+                <div style="background: #FFFFFF; border: 1px solid #EEF0F3; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px;">
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-size: 14px; font-weight: 600; color: #374151;">@b.ServiceName</div>
+                        <div style="font-size: 12px; color: #9CA3AF;">@b.StartsAt.ToString("d MMM yyyy") · @b.EmployeeName</div>
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0;">
+                        <div style="font-size: 14px; font-weight: 700; color: #6B7280;">@b.TotalAmount.ToString("C0")</div>
+                        <div style="font-size: 11px; color: #9CA3AF;">@b.Status</div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private bool _isLoading = true;
+    private string? _error;
+    private List<MyBookingItem> _bookings = [];
+
+    private List<MyBookingItem> Upcoming => _bookings
+        .Where(b => b.StartsAt >= DateTime.Now && (b.Status == "Pending" || b.Status == "Confirmed"))
+        .OrderBy(b => b.StartsAt)
+        .ToList();
+
+    private List<MyBookingItem> Past => _bookings
+        .Where(b => !(b.StartsAt >= DateTime.Now && (b.Status == "Pending" || b.Status == "Confirmed")))
+        .OrderByDescending(b => b.StartsAt)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/client-portal/login", replace: true);
+            return;
+        }
+
+        try
+        {
+            var result = await Api.GetMyBookingsAsync();
+            if (result is null)
+            {
+                _error = "Could not load your bookings.";
+                return;
+            }
+            _bookings = result
+                .Select(b => new MyBookingItem(b.Id, b.ServiceName, b.EmployeeName, b.SalonName, b.StartsAt, b.EndsAt, b.Status, b.TotalAmount))
+                .ToList();
+        }
+        catch
+        {
+            _error = "Could not load your bookings. Please sign in again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private sealed record MyBookingItem(
+        Guid Id, string ServiceName, string EmployeeName, string SalonName,
+        DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount);
+}

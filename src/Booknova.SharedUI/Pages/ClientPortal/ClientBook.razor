@@ -1,0 +1,379 @@
+@page "/client-portal/book"
+@layout ClientLayout
+@inject BooknovaApiClient Api
+@inject NavigationManager Nav
+@inject IAuthStateService AuthState
+
+<PageTitle>Book appointment — Booknova</PageTitle>
+
+<div style="margin-bottom: 24px; display: flex; align-items: center; gap: 16px;">
+    <a href="/client-portal/dashboard" style="color: #6B7280; text-decoration: none; font-size: 13px;">&larr; My appointments</a>
+</div>
+<div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 24px; font-weight: 700; color: #111827; margin-bottom: 6px;">Book an appointment</div>
+
+<!-- Step indicator -->
+<div style="display: flex; gap: 8px; margin-bottom: 28px; align-items: center;">
+    @for (var s = 1; s <= 3; s++)
+    {
+        var step = s;
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="width: 28px; height: 28px; border-radius: 50%; background: @(step <= _step ? "linear-gradient(135deg,#7C3AED,#1E1B4B)" : "#E5E7EB"); color: @(step <= _step ? "#fff" : "#9CA3AF"); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;">@step</div>
+            <div style="font-size: 13px; font-weight: @(step == _step ? "700" : "400"); color: @(step == _step ? "#111827" : "#9CA3AF");">
+                @(step switch { 1 => "Staff & service", 2 => "Choose a time", _ => "Confirm" })
+            </div>
+        </div>
+        @if (s < 3)
+        {
+            <div style="flex: 1; height: 1px; background: #E5E7EB; max-width: 40px;"></div>
+        }
+    }
+</div>
+
+@if (_isInitializing)
+{
+    <div style="text-align: center; padding: 48px;">
+        <MudProgressCircular Color="Color.Secondary" Indeterminate="true" />
+    </div>
+}
+else if (_step == 1)
+{
+    <!-- Employee grid -->
+    <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px;">Choose staff member</div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px;">
+        @foreach (var emp in _employees.Where(e => e.IsActive))
+        {
+            var isSel = _selectedEmployee?.Id == emp.Id;
+            <button type="button" @onclick="() => SelectEmployee(emp)"
+                    style="border: @(isSel ? "0" : "1px solid #E5E7EB"); border-radius: 14px; padding: 16px; cursor: pointer; background: @(isSel ? "linear-gradient(135deg,#1E1B4B,#7C3AED)" : "#FFFFFF"); color: @(isSel ? "#fff" : "#111827"); text-align: left; width: 100%;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: @(isSel ? "rgba(255,255,255,0.2)" : "#7C3AED"); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0;">
+                        @GetInitials(emp.FullName)
+                    </div>
+                    <div>
+                        <div style="font-size: 13px; font-weight: 700;">@emp.FullName</div>
+                        <div style="font-size: 11px; opacity: 0.7;">@emp.Role</div>
+                    </div>
+                </div>
+            </button>
+        }
+    </div>
+
+    @if (_selectedEmployee is not null)
+    {
+        <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px;">Services</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px;">
+            @foreach (var svc in ServicesFor(_selectedEmployee))
+            {
+                var isSel = _selectedService?.Id == svc.Id;
+                <button type="button" @onclick="() => SelectService(svc)"
+                        style="border: @(isSel ? "0" : "1px solid rgba(124,58,237,0.14)"); border-radius: 12px; padding: 14px; cursor: pointer; background: @(isSel ? "linear-gradient(135deg,#1E1B4B,#7C3AED)" : "linear-gradient(135deg,#FFFFFF,#FAF7FF)"); color: @(isSel ? "#fff" : "#111827"); text-align: left; width: 100%;">
+                    <div style="font-size: 13px; font-weight: 700;">@svc.Name</div>
+                    <div style="font-size: 11px; opacity: 0.75; margin-top: 3px;">@FormatDuration(svc.DurationMinutes) &middot; @svc.Price.ToString("C0")</div>
+                </button>
+            }
+        </div>
+    }
+
+    <button @onclick="GoStep2" disabled="@(_selectedEmployee is null || _selectedService is null)"
+            style="width: 100%; padding: 14px; border: none; border-radius: 12px; background: linear-gradient(135deg,#1E1B4B,#7C3AED); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; opacity: @((_selectedEmployee is null || _selectedService is null) ? "0.5" : "1"); font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
+        Continue &rarr;
+    </button>
+}
+else if (_step == 2)
+{
+    <!-- Week slot picker -->
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+            <button @onclick="PrevWeek" style="padding: 7px 12px; border: 1px solid #E5E7EB; border-radius: 8px; background: #fff; cursor: pointer; font-size: 13px;">&larr;</button>
+            <div style="font-size: 14px; font-weight: 600; color: #111827; padding: 0 8px;">@WeekLabel</div>
+            <button @onclick="NextWeek" style="padding: 7px 12px; border: 1px solid #E5E7EB; border-radius: 8px; background: #fff; cursor: pointer; font-size: 13px;">&rarr;</button>
+        </div>
+        <button @onclick="FindNextAsync" disabled="@_isFinding"
+                style="padding: 8px 14px; border: 1px solid rgba(124,58,237,0.3); border-radius: 8px; background: #F5F3FF; color: #7C3AED; font-size: 12px; font-weight: 700; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">
+            @(_isFinding ? "Searching..." : "Next available")
+        </button>
+    </div>
+
+    @if (_isLoadingWeek)
+    {
+        <div style="text-align: center; padding: 32px;"><MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" /></div>
+    }
+    else
+    {
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px;">
+            @foreach (var day in WeekDays)
+            {
+                var slots = _weekSlots.TryGetValue(day, out var s) ? s : new List<BooknovaApiClient.TimeSlotDto>();
+                var isPast = day < DateOnly.FromDateTime(DateTime.Today);
+                var isToday = day == DateOnly.FromDateTime(DateTime.Today);
+                <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 12px; background: @(isPast ? "#FAFAFA" : "#FFFFFF"); border: 1px solid #EEF0F3;">
+                    <div style="min-width: 48px;">
+                        <div style="font-size: 11px; font-weight: 700; color: @(isToday ? "#7C3AED" : "#9CA3AF"); text-transform: uppercase;">@day.ToString("ddd")</div>
+                        <div style="font-size: 18px; font-weight: 700; color: @(isPast ? "#9CA3AF" : "#111827");">@day.Day</div>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                        @if (isPast)
+                        {
+                            <span style="font-size: 12px; color: #D1D5DB;">Past</span>
+                        }
+                        else if (slots.Count == 0)
+                        {
+                            <span style="font-size: 12px; color: #9CA3AF;">No slots</span>
+                        }
+                        else
+                        {
+                            @foreach (var slot in slots)
+                            {
+                                var isSel = _selectedSlotDay == day && _selectedSlot?.Start == slot.Start;
+                                <button type="button" @onclick="() => PickSlot(day, slot)"
+                                        style="padding: 6px 12px; border: @(isSel ? "0" : "1px solid rgba(124,58,237,0.2)"); border-radius: 8px; background: @(isSel ? "linear-gradient(135deg,#7C3AED,#1E1B4B)" : "#FAF7FF"); color: @(isSel ? "#fff" : "#7C3AED"); font-size: 12px; font-weight: 700; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">
+                                    @slot.Start.ToString("HH:mm")
+                                </button>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (_selectedSlot is not null)
+    {
+        <div style="padding: 12px 16px; border-radius: 12px; background: linear-gradient(135deg,#FAF7FF,#FFF7F3); border: 1px solid rgba(124,58,237,0.14); font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 16px;">
+            &#10003; @_selectedSlotDay?.ToString("dddd, d MMMM") &middot; @_selectedSlot.Start.ToString("HH:mm") &ndash; @_selectedSlot.End.ToString("HH:mm")
+        </div>
+    }
+
+    <div style="display: flex; gap: 10px;">
+        <button @onclick="@(() => _step = 1)" style="flex: 1; padding: 13px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; color: #6B7280; font-size: 14px; font-weight: 600; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">&larr; Back</button>
+        <button @onclick="@(() => _step = 3)" disabled="@(_selectedSlot is null)"
+                style="flex: 2; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg,#1E1B4B,#7C3AED); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; opacity: @(_selectedSlot is null ? "0.5" : "1"); font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
+            Continue &rarr;
+        </button>
+    </div>
+}
+else
+{
+    <!-- Step 3: Confirm -->
+    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px; margin-bottom: 24px;">
+        <div style="font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 16px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">Booking summary</div>
+        @foreach (var (label, value) in SummaryRows)
+        {
+            <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F3F4F6; font-size: 14px;">
+                <span style="color: #6B7280;">@label</span>
+                <span style="font-weight: 600; color: #111827;">@value</span>
+            </div>
+        }
+    </div>
+
+    @if (_bookingError is not null)
+    {
+        <div style="padding: 12px 14px; border-radius: 10px; background: #FEF2F2; border: 1px solid #FECACA; color: #EF4444; font-size: 13px; margin-bottom: 16px;">@_bookingError</div>
+    }
+
+    <div style="display: flex; gap: 10px;">
+        <button @onclick="@(() => _step = 2)" disabled="@_isBooking" style="flex: 1; padding: 13px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; color: #6B7280; font-size: 14px; font-weight: 600; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">&larr; Back</button>
+        <button @onclick="ConfirmBookingAsync" disabled="@_isBooking"
+                style="flex: 2; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg,#1E1B4B,#7C3AED); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; font-family:'Plus Jakarta Sans',system-ui,sans-serif; opacity: @(_isBooking ? "0.7" : "1");">
+            @(_isBooking ? "Booking..." : "Confirm booking")
+        </button>
+    </div>
+}
+
+@code {
+    private bool _isInitializing = true;
+    private bool _isLoadingWeek;
+    private bool _isFinding;
+    private bool _isBooking;
+    private int _step = 1;
+    private string? _bookingError;
+
+    private Guid? _salonId;
+    private Guid? _locationId;
+    private Guid? _clientId;
+    private List<BooknovaApiClient.EmployeeDto> _employees = [];
+    private List<BooknovaApiClient.ServiceDto> _services = [];
+    private BooknovaApiClient.EmployeeDto? _selectedEmployee;
+    private BooknovaApiClient.ServiceDto? _selectedService;
+    private BooknovaApiClient.TimeSlotDto? _selectedSlot;
+    private DateOnly? _selectedSlotDay;
+    private DateTime _weekStart;
+    private Dictionary<DateOnly, List<BooknovaApiClient.TimeSlotDto>> _weekSlots = [];
+
+    private string WeekLabel
+    {
+        get
+        {
+            var end = _weekStart.AddDays(4);
+            return $"{_weekStart:d MMM} – {end:d MMM yyyy}";
+        }
+    }
+
+    private IEnumerable<DateOnly> WeekDays =>
+        Enumerable.Range(0, 5).Select(i => DateOnly.FromDateTime(_weekStart.AddDays(i)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/client-portal/login", replace: true);
+            return;
+        }
+
+        _weekStart = StartOfWeek(DateTime.Today);
+        var salons = await Api.GetSalonsAsync();
+        var salon = salons?.FirstOrDefault();
+        if (salon is not null)
+        {
+            _salonId = salon.Id;
+            _locationId = salon.MainLocationId;
+            var empTask = Api.GetEmployeesAsync(salon.Id);
+            var svcTask = Api.GetServicesAsync(salon.Id);
+            await Task.WhenAll(empTask, svcTask);
+            _employees = [.. (empTask.Result ?? [])];
+            _services = [.. (svcTask.Result ?? [])];
+        }
+        var profile = await Api.GetClientProfileAsync();
+        _clientId = profile?.ClientId;
+        _isInitializing = false;
+    }
+
+    private void SelectEmployee(BooknovaApiClient.EmployeeDto emp)
+    {
+        _selectedEmployee = emp;
+        _selectedService = null;
+        _selectedSlot = null;
+    }
+
+    private void SelectService(BooknovaApiClient.ServiceDto svc)
+    {
+        _selectedService = svc;
+        _selectedSlot = null;
+    }
+
+    private void PickSlot(DateOnly day, BooknovaApiClient.TimeSlotDto slot)
+    {
+        _selectedSlotDay = day;
+        _selectedSlot = slot;
+    }
+
+    private async Task GoStep2()
+    {
+        _step = 2;
+        await LoadWeekAsync();
+    }
+
+    private async Task PrevWeek()
+    {
+        _weekStart = _weekStart.AddDays(-7);
+        await LoadWeekAsync();
+    }
+
+    private async Task NextWeek()
+    {
+        _weekStart = _weekStart.AddDays(7);
+        await LoadWeekAsync();
+    }
+
+    private async Task LoadWeekAsync()
+    {
+        if (_selectedEmployee is null || _selectedService is null) return;
+        _isLoadingWeek = true;
+        _weekSlots = [];
+        StateHasChanged();
+        var days = WeekDays.Where(d => d >= DateOnly.FromDateTime(DateTime.Today)).ToList();
+        var tasks = days.Select(async d =>
+        {
+            var slots = await Api.GetAvailableSlotsAsync(_selectedEmployee.Id, new List<Guid> { _selectedService.Id }, d);
+            return (d, slots: slots?.ToList() ?? new List<BooknovaApiClient.TimeSlotDto>());
+        }).ToList();
+        foreach (var (day, slots) in await Task.WhenAll(tasks))
+            _weekSlots[day] = slots;
+        _isLoadingWeek = false;
+    }
+
+    private async Task FindNextAsync()
+    {
+        if (_selectedEmployee is null || _selectedService is null) return;
+        _isFinding = true;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        for (var i = 0; i < 30; i++)
+        {
+            var d = today.AddDays(i);
+            var slots = await Api.GetAvailableSlotsAsync(_selectedEmployee.Id, new List<Guid> { _selectedService.Id }, d);
+            if (slots?.Count > 0)
+            {
+                _weekStart = StartOfWeek(d.ToDateTime(TimeOnly.MinValue));
+                await LoadWeekAsync();
+                break;
+            }
+        }
+        _isFinding = false;
+    }
+
+    private async Task ConfirmBookingAsync()
+    {
+        if (_salonId is null || _locationId is null || _selectedEmployee is null || _selectedService is null || _selectedSlot is null || _clientId is null)
+        {
+            _bookingError = _clientId is null
+                ? "Your client account could not be found. Please contact the salon directly."
+                : "Please complete all required fields.";
+            return;
+        }
+        _isBooking = true;
+        _bookingError = null;
+        try
+        {
+            var response = await Api.CreateBookingAsync(new BooknovaApiClient.CreateBookingRequest(
+                _salonId.Value, _locationId.Value, _clientId.Value,
+                _selectedEmployee.Id, null, new List<Guid> { _selectedService.Id },
+                _selectedSlot.Start, null));
+            if (response is null)
+            {
+                _bookingError = "Could not book. The slot may no longer be available.";
+                return;
+            }
+            Nav.NavigateTo("/client-portal/dashboard?booked=1");
+        }
+        finally
+        {
+            _isBooking = false;
+        }
+    }
+
+    private IEnumerable<(string Label, string Value)> SummaryRows =>
+    [
+        ("Staff",    _selectedEmployee?.FullName ?? ""),
+        ("Service",  $"{_selectedService?.Name} · {_selectedService?.Price.ToString("C0")}"),
+        ("Duration", FormatDuration(_selectedService?.DurationMinutes ?? 0)),
+        ("Date",     _selectedSlotDay?.ToString("dddd, d MMMM yyyy") ?? ""),
+        ("Time",     $"{_selectedSlot?.Start.ToString("HH:mm")} – {_selectedSlot?.End.ToString("HH:mm")}"),
+    ];
+
+    private IEnumerable<BooknovaApiClient.ServiceDto> ServicesFor(BooknovaApiClient.EmployeeDto emp)
+    {
+        var role = (emp.Role ?? "").ToLowerInvariant();
+        var cats = new List<string>();
+        if (role.Contains("hair"))   cats.Add("hair");
+        if (role.Contains("nail"))   cats.Add("nails");
+        if (role.Contains("beard"))  cats.Add("beard");
+        if (role.Contains("spa") || role.Contains("massage")) cats.Add("spa");
+        if (role.Contains("skin"))   cats.Add("skin");
+        return cats.Count == 0
+            ? _services.Where(s => s.IsActive)
+            : _services.Where(s => s.IsActive && cats.Contains(s.Category.ToLowerInvariant()));
+    }
+
+    private static DateTime StartOfWeek(DateTime d) =>
+        d.AddDays(-(((int)d.DayOfWeek + 6) % 7)).Date;
+
+    private static string GetInitials(string n)
+    {
+        var p = n.Trim().Split(' ');
+        return p.Length > 1 ? $"{p[0][0]}{p[^1][0]}".ToUpper() : p[0][..1].ToUpper();
+    }
+
+    private static string FormatDuration(int m) =>
+        m >= 60 ? $"{m / 60}h{(m % 60 > 0 ? $" {m % 60}m" : "")}" : $"{m}m";
+}

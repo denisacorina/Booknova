@@ -1,0 +1,121 @@
+@inject BooknovaApiClient Api
+
+<MudDialog>
+    <TitleContent>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                </svg>
+            </div>
+            <div>
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 17px; font-weight: 700; color: #111827;">New client</div>
+                <div style="font-size: 12px; color: #6B7280; margin-top: 1px;">Fill in the client's details</div>
+            </div>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">@_error</MudAlert>
+            }
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_firstName"
+                                  Label="First name"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="@_isSaving"
+                                  Required="true" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_lastName"
+                                  Label="Last name"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="@_isSaving"
+                                  Required="true" />
+                </MudItem>
+            </MudGrid>
+
+            <MudTextField @bind-Value="_email"
+                          Label="Email"
+                          InputType="InputType.Email"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Disabled="@_isSaving" />
+
+            <MudTextField @bind-Value="_phone"
+                          Label="Phone"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Disabled="@_isSaving" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Disabled="@_isSaving" OnClick="Cancel"
+                   Style="text-transform: none; color: #6B7280; flex: 1; height: 44px; border-radius: 12px;">
+            Cancel
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="@(!CanCreate || _isSaving)"
+                   OnClick="CreateAsync"
+                   Style="border-radius: 12px; flex: 2; height: 44px; text-transform: none; font-weight: 700;">
+            @(_isSaving ? "Creating..." : "Create client")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public string? InitialSearch { get; set; }
+
+    private string _firstName = "";
+    private string _lastName = "";
+    private string? _email;
+    private string? _phone;
+    private string? _error;
+    private bool _isSaving;
+
+    private bool CanCreate =>
+        !string.IsNullOrWhiteSpace(_firstName) &&
+        !string.IsNullOrWhiteSpace(_lastName);
+
+    protected override void OnInitialized()
+    {
+        if (string.IsNullOrWhiteSpace(InitialSearch)) return;
+        var parts = InitialSearch.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        _firstName = parts.Length >= 1 ? parts[0] : "";
+        _lastName = parts.Length >= 2 ? string.Join(' ', parts.Skip(1)) : "";
+    }
+
+    private async Task CreateAsync()
+    {
+        if (!CanCreate) { _error = "First name and last name are required."; return; }
+
+        _isSaving = true;
+        _error = null;
+        try
+        {
+            var client = await Api.CreateClientAsync(new BooknovaApiClient.CreateClientRequest(
+                _firstName.Trim(),
+                _lastName.Trim(),
+                string.IsNullOrWhiteSpace(_email) ? null : _email.Trim(),
+                string.IsNullOrWhiteSpace(_phone) ? null : _phone.Trim()));
+
+            if (client is null)
+            {
+                _error = "Client could not be created. Check for duplicate email or invalid values.";
+                return;
+            }
+            MudDialog.Close(DialogResult.Ok(client));
+        }
+        finally { _isSaving = false; }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

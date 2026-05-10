@@ -1,0 +1,215 @@
+@page "/calendar"
+@layout AppLayout
+@inject BooknovaApiClient Api
+@inject IDialogService DialogService
+@inject BookingHubService Hub
+@inject IAuthStateService AuthState
+@implements IAsyncDisposable
+
+<PageTitle>Calendar — Booknova</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-5">
+    <div>
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Calendar</div>
+        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">@_currentWeekLabel</div>
+    </div>
+    <div class="d-flex gap-2 align-center">
+        <!-- Week navigation -->
+        <div style="display: flex; align-items: center; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; overflow: hidden;">
+            <button @onclick="PrevWeekAsync" style="padding: 7px 11px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button @onclick="GoTodayAsync" style="padding: 7px 14px; border: none; border-left: 1px solid #E5E7EB; border-right: 1px solid #E5E7EB; background: transparent; cursor: pointer; font-size: 12px; font-weight: 600; color: #374151; font-family: 'Inter', system-ui, sans-serif;">
+                Today
+            </button>
+            <button @onclick="NextWeekAsync" style="padding: 7px 11px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+        </div>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenNewBookingDialogAsync"
+                   Style="border-radius: 10px; text-transform: none; font-weight: 600;">
+            New booking
+        </MudButton>
+    </div>
+</div>
+
+@if (_errorMessage is not null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4" Dense="true">@_errorMessage</MudAlert>
+}
+
+<!-- Week grid -->
+<div style="background: linear-gradient(145deg, #FFFFFF 0%, #F8F5FF 55%, #FFF7F3 100%); border: 1px solid rgba(124,58,237,0.12); border-radius: 18px; overflow: hidden; position: relative; box-shadow: 0 18px 44px rgba(30,27,75,0.07);">
+    @if (_isLoading)
+    {
+        <div style="position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #7C3AED 0%, #F59E8B 100%); z-index: 2;"></div>
+    }
+
+    <!-- Day headers -->
+    <div style="display: grid; grid-template-columns: 52px repeat(7, 1fr); border-bottom: 1px solid #EEF0F3;">
+        <div style="background: #FAFAFB;"></div>
+        @foreach (var day in _weekDays)
+        {
+            <div style="padding: 12px 8px; text-align: center; background: @(day.IsToday ? "linear-gradient(180deg, rgba(124,58,237,0.12), rgba(245,158,139,0.08))" : "rgba(255,255,255,0.74)"); border-left: 1px solid #EEF0F3;">
+                <div style="font-size: 10px; color: #9CA3AF; text-transform: uppercase; font-weight: 600; letter-spacing: 0.6px;">@day.DayName</div>
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 20px; font-weight: 700; margin-top: 2px; color: @(day.IsToday ? "#7C3AED" : "#111827");">@day.DayNum</div>
+                @if (day.IsToday)
+                {
+                    <div style="width: 5px; height: 5px; border-radius: 50%; background: #7C3AED; margin: 3px auto 0;"></div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Time rows -->
+    <div style="max-height: 560px; overflow-y: auto;">
+        @for (var hour = 8; hour <= 19; hour++)
+        {
+            var h = hour;
+            <div style="display: grid; grid-template-columns: 52px repeat(7, 1fr);">
+                <div style="padding: 0 8px; display: flex; align-items: flex-start; padding-top: 6px; background: #FAFAFB; border-right: 1px solid #EEF0F3; border-bottom: 1px solid #F3F4F6;">
+                    <span style="font-size: 10px; color: #9CA3AF; font-weight: 500; white-space: nowrap;">@($"{h:D2}:00")</span>
+                </div>
+                @foreach (var day in _weekDays)
+                {
+                    var slots = _bookingSlots
+                        .Where(b => DateOnly.FromDateTime(b.StartsAt) == day.Date && b.StartsAt.Hour == h)
+                        .ToList();
+
+                    <div style="border-left: 1px solid #EEF0F3; border-bottom: 1px solid #F3F4F6; padding: 3px; min-height: 52px; background: @(day.IsToday ? "rgba(124,58,237,0.018)" : "transparent");">
+                        @foreach (var booking in slots)
+                        {
+                            <div style="@BookingCardStyle(booking)"
+                                 @onclick="() => OpenBookingDetailsAsync(booking)">
+                                <div style="font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@booking.ClientName</div>
+                                <div style="font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;">@booking.ServiceName</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private DateTime _weekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
+    private List<DayHeader> _weekDays = [];
+    private List<BooknovaApiClient.BookingDto> _bookingSlots = [];
+    private string _currentWeekLabel = "";
+    private bool _isLoading;
+    private string? _errorMessage;
+    private Guid? _salonId;
+
+    private static readonly string[] SlotGradients =
+    [
+        "linear-gradient(135deg, #312E81 0%, #7C3AED 100%)",
+        "linear-gradient(135deg, #F97316 0%, #EC4899 100%)",
+        "linear-gradient(135deg, #0891B2 0%, #10B981 100%)",
+        "linear-gradient(135deg, #2563EB 0%, #A855F7 100%)",
+        "linear-gradient(135deg, #111827 0%, #4F46E5 100%)"
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var salons = await Api.GetSalonsAsync();
+        _salonId = salons?.FirstOrDefault()?.Id;
+        await BuildWeekAsync();
+
+        if (AuthState.AccessToken is not null && _salonId is not null)
+        {
+            Hub.OnBookingCreated  += OnHubBookingChanged;
+            Hub.OnBookingCancelled += OnHubBookingChanged;
+            try { await Hub.StartAsync(AuthState.AccessToken, _salonId.Value.ToString()); }
+            catch { /* non-critical */ }
+        }
+    }
+
+    private void OnHubBookingChanged(Guid _) => InvokeAsync(BuildWeekAsync);
+
+    private async Task BuildWeekAsync()
+    {
+        _weekDays = Enumerable.Range(0, 7)
+            .Select(i =>
+            {
+                var d = _weekStart.AddDays(i);
+                return new DayHeader(d.ToString("ddd"), d.Day.ToString(), d.Date == DateTime.Today, DateOnly.FromDateTime(d));
+            })
+            .ToList();
+
+        _currentWeekLabel = $"{_weekStart:MMM d} – {_weekStart.AddDays(6):MMM d, yyyy}";
+
+        if (_salonId is null) return;
+
+        _isLoading = true;
+        _errorMessage = null;
+        _bookingSlots = [];
+        StateHasChanged();
+
+        try
+        {
+            var tasks   = _weekDays.Select(d => Api.GetBookingsAsync(_salonId.Value, d.Date));
+            var results = await Task.WhenAll(tasks);
+            _bookingSlots = results.Where(r => r is not null).SelectMany(r => r!).ToList();
+        }
+        catch { _errorMessage = "Could not load calendar data."; }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task PrevWeekAsync() { _weekStart = _weekStart.AddDays(-7); await BuildWeekAsync(); }
+    private async Task NextWeekAsync() { _weekStart = _weekStart.AddDays(7);  await BuildWeekAsync(); }
+    private async Task GoTodayAsync()
+    {
+        _weekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
+        await BuildWeekAsync();
+    }
+
+    private async Task OpenBookingDetailsAsync(BooknovaApiClient.BookingDto booking)
+    {
+        var parameters = new DialogParameters<BookingDetailsDialog>
+        {
+            { d => d.Booking, booking }
+        };
+        var options = new DialogOptions
+        {
+            CloseButton = true, CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Small
+        };
+        var dialog = await DialogService.ShowAsync<BookingDetailsDialog>("Booking Details", parameters, options);
+        var result = await dialog.Result;
+        if (result?.Canceled == false) await BuildWeekAsync();
+    }
+
+    private async Task OpenNewBookingDialogAsync()
+    {
+        var parameters = new DialogParameters
+        {
+            [nameof(NewBookingDialog.InitialSalonId)] = _salonId
+        };
+        var options = new DialogOptions
+        {
+            CloseButton = true, CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Medium
+        };
+        var dialog = await DialogService.ShowAsync<NewBookingDialog>("New Booking", parameters, options);
+        var result = await dialog.Result;
+        if (result is not null && !result.Canceled) await BuildWeekAsync();
+    }
+
+    private static string BookingCardStyle(BooknovaApiClient.BookingDto booking) =>
+        $"background: {SlotGradients[Math.Abs(booking.Id.GetHashCode()) % SlotGradients.Length]}; border-radius: 9px; padding: 7px 9px; margin-bottom: 4px; cursor: pointer; box-shadow: 0 10px 20px rgba(79,70,229,0.18); border: 1px solid rgba(255,255,255,0.18);";
+
+    private record DayHeader(string DayName, string DayNum, bool IsToday, DateOnly Date);
+
+    public async ValueTask DisposeAsync()
+    {
+        Hub.OnBookingCreated  -= OnHubBookingChanged;
+        Hub.OnBookingCancelled -= OnHubBookingChanged;
+        await Hub.StopAsync();
+    }
+}

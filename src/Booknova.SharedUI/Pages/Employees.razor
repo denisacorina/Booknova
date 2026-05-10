@@ -1,0 +1,299 @@
+@page "/employees"
+@layout AppLayout
+@inject BooknovaApiClient Api
+@inject IDialogService DialogService
+
+<PageTitle>Employees — Booknova</PageTitle>
+
+<div class="d-flex justify-space-between align-center mb-5">
+    <div>
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Employees</div>
+        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">@_employees.Count team member@(_employees.Count == 1 ? "" : "s") · @_activeCount active</div>
+    </div>
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.PersonAdd"
+               Disabled="@(_selectedSalonId is null || _isLoading)"
+               OnClick="OpenNewEmployeeDialogAsync"
+               Style="border-radius: 10px; text-transform: none; font-weight: 600;">
+        Add employee
+    </MudButton>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">@_errorMessage</MudAlert>
+}
+
+<!-- Search + filter bar -->
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 14px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+    <div style="flex: 1; min-width: 180px; max-width: 320px; position: relative;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+             style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input value="@_search" @oninput="OnSearchInput"
+               placeholder="Search by name…"
+               style="width: 100%; padding: 8px 12px 8px 34px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 13px; color: #111827; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
+    </div>
+    <div style="display: flex; gap: 4px;">
+        @foreach (var f in new[] { "All", "Active", "Inactive" })
+        {
+            var isActive = _statusFilter == f;
+            <button @onclick="() => SetFilter(f)"
+                    style="padding: 7px 14px; border-radius: 8px; border: 1px solid @(isActive ? "rgba(124,58,237,0.3)" : "#E5E7EB"); background: @(isActive ? "#F5F3FF" : "#FFFFFF"); color: @(isActive ? "#7C3AED" : "#6B7280"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
+                @f
+            </button>
+        }
+    </div>
+    <span style="font-size: 12px; color: #9CA3AF; margin-left: auto;">@_visibleEmployees.Count employee@(_visibleEmployees.Count == 1 ? "" : "s")</span>
+</div>
+
+@if (_isLoading)
+{
+    <MudGrid Spacing="3">
+        @for (var i = 0; i < 6; i++)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px;">
+                    <div class="d-flex align-center gap-3 mb-4">
+                        <MudSkeleton SkeletonType="SkeletonType.Circle" Width="48px" Height="48px" />
+                        <div style="flex: 1;">
+                            <MudSkeleton Width="60%" Class="mb-1" />
+                            <MudSkeleton Width="40%" />
+                        </div>
+                    </div>
+                    <MudSkeleton Width="50%" Class="mb-3" />
+                    <MudSkeleton Width="80%" />
+                </div>
+            </MudItem>
+        }
+    </MudGrid>
+}
+else if (_employees.Count == 0)
+{
+    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 48px; text-align: center;">
+        <MudIcon Icon="@Icons.Material.Outlined.People" Size="Size.Large" Style="color: #D1D5DB; margin-bottom: 12px;" />
+        <div style="font-size: 15px; font-weight: 600; color: #374151; margin-bottom: 4px;">No employees yet</div>
+        <div style="font-size: 13px; color: #9CA3AF;">Add staff members to start accepting bookings.</div>
+    </div>
+}
+else
+{
+    @if (_visibleEmployees.Count == 0)
+    {
+        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 48px; text-align: center;">
+            <MudIcon Icon="@Icons.Material.Outlined.SearchOff" Size="Size.Large" Style="color: #D1D5DB; margin-bottom: 12px;" />
+            <div style="font-size: 15px; font-weight: 600; color: #374151; margin-bottom: 4px;">No employees found</div>
+            <div style="font-size: 13px; color: #9CA3AF;">Try a different name or filter.</div>
+        </div>
+    }
+    else
+    {
+    <MudGrid Spacing="3">
+        @foreach (var emp in _visibleEmployees)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px; cursor: pointer; transition: box-shadow 0.15s;"
+                     @onclick="() => OpenEmployeeDetailAsync(emp)"
+                     @onmouseenter="@(() => { })"
+                     @onmouseleave="@(() => { })">
+
+                    <div class="d-flex align-center gap-3 mb-3">
+                        <div style="width: 48px; height: 48px; border-radius: 50%; background: @emp.AvatarBg; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex-shrink: 0;">
+                            @emp.Initials
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-size: 14px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@emp.FullName</div>
+                            <div style="font-size: 12px; color: #6B7280; margin-top: 1px;">@emp.Role</div>
+                        </div>
+                        <span style="@(emp.IsActive ? "padding: 3px 8px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669; font-size: 11px; font-weight: 600; flex-shrink: 0;" : "padding: 3px 8px; border-radius: 999px; background: #F3F4F6; color: #6B7280; font-size: 11px; font-weight: 600; flex-shrink: 0;")">
+                            @(emp.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 14px;">
+                        @if (!string.IsNullOrWhiteSpace(emp.Phone))
+                        {
+                            <div style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: #6B7280;">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z"/>
+                                </svg>
+                                @emp.Phone
+                            </div>
+                        }
+                    </div>
+
+                    <div style="border-top: 1px solid #EEF0F3; padding-top: 12px; display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: #6B7280;">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                            </svg>
+                            @emp.ScheduleSummary
+                        </div>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 6l6 6-6 6"/>
+                        </svg>
+                    </div>
+                </div>
+            </MudItem>
+        }
+    </MudGrid>
+    }
+}
+
+@code {
+    private bool _isLoading = true;
+    private Guid? _selectedSalonId;
+    private List<EmployeeCard> _employees = [];
+    private List<EmployeeCard> _visibleEmployees = [];
+    private List<BooknovaApiClient.EmployeeDto> _rawEmployees = [];
+    private string? _errorMessage;
+    private int _activeCount;
+    private string _search = "";
+    private string _statusFilter = "All";
+
+    private void OnSearchInput(ChangeEventArgs e) { _search = e.Value?.ToString() ?? ""; ApplyFilter(); }
+    private void SetFilter(string f) { _statusFilter = f; ApplyFilter(); }
+
+    private void ApplyFilter()
+    {
+        var q = _search.Trim().ToLowerInvariant();
+        _visibleEmployees = _employees.Where(e =>
+            (string.IsNullOrEmpty(q) || e.FullName.ToLowerInvariant().Contains(q)) &&
+            _statusFilter switch { "Active" => e.IsActive, "Inactive" => !e.IsActive, _ => true }
+        ).ToList();
+    }
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var salons = await Api.GetSalonsAsync();
+            var salon = salons?.FirstOrDefault();
+            if (salon is null)
+            {
+                _errorMessage = "No salon exists for this account yet.";
+                return;
+            }
+
+            _selectedSalonId = salon.Id;
+            var employees = await Api.GetEmployeesAsync(salon.Id);
+            if (employees is null)
+            {
+                _errorMessage = "Could not load employees.";
+                return;
+            }
+
+            _rawEmployees = employees.ToList();
+            _employees = _rawEmployees.Select(ToEmployeeCard).ToList();
+            _activeCount = _employees.Count(e => e.IsActive);
+            ApplyFilter();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task OpenEmployeeDetailAsync(EmployeeCard card)
+    {
+        var dto = _rawEmployees.FirstOrDefault(e => e.Id == card.Id);
+        if (dto is null) return;
+
+        var parameters = new DialogParameters<EmployeeDetailDialog>
+        {
+            { d => d.Employee, dto }
+        };
+
+        var options = new DialogOptions
+        {
+            CloseButton = true,
+            CloseOnEscapeKey = true,
+            FullWidth = true,
+            MaxWidth = MaxWidth.Small
+        };
+
+        var dialog = await DialogService.ShowAsync<EmployeeDetailDialog>(dto.FullName, parameters, options);
+        var result = await dialog.Result;
+        if (result?.Canceled == false && result.Data is BooknovaApiClient.EmployeeDto employee)
+        {
+            _rawEmployees = [employee, .. _rawEmployees.Where(e => e.Id != employee.Id)];
+            _employees = _rawEmployees.Select(ToEmployeeCard).ToList();
+            _activeCount = _employees.Count(e => e.IsActive);
+            ApplyFilter();
+        }
+    }
+
+    private async Task OpenNewEmployeeDialogAsync()
+    {
+        if (_selectedSalonId is null) return;
+
+        var parameters = new DialogParameters<NewEmployeeDialog>
+        {
+            { dialog => dialog.SalonId, _selectedSalonId.Value }
+        };
+
+        var options = new DialogOptions
+        {
+            CloseButton = true,
+            CloseOnEscapeKey = true,
+            FullWidth = true,
+            MaxWidth = MaxWidth.Small
+        };
+
+        var dialog = await DialogService.ShowAsync<NewEmployeeDialog>("Add Employee", parameters, options);
+        var result = await dialog.Result;
+
+        if (result?.Canceled != false || result.Data is not BooknovaApiClient.EmployeeDto employee)
+            return;
+
+        _rawEmployees.Insert(0, employee);
+        _employees.Insert(0, ToEmployeeCard(employee));
+        _activeCount = _employees.Count(e => e.IsActive);
+        ApplyFilter();
+    }
+
+    private static readonly string[] AvatarColors = ["#1E1B4B", "#7C3AED", "#F59E8B", "#10B981", "#3B82F6", "#EF4444"];
+
+    private static EmployeeCard ToEmployeeCard(BooknovaApiClient.EmployeeDto emp) =>
+        new(emp.Id,
+            GetInitials(emp.FullName),
+            AvatarColors[Math.Abs(emp.Id.GetHashCode()) % AvatarColors.Length],
+            emp.FullName,
+            emp.Role,
+            emp.Phone,
+            emp.IsActive,
+            ScheduleSummary(emp));
+
+    private static string ScheduleSummary(BooknovaApiClient.EmployeeDto emp)
+    {
+        var schedules = emp.Schedule ?? [];
+        if (schedules.Count == 0) return "No schedule set";
+
+        var first = schedules.OrderBy(s => DayOrder(s.Day)).First();
+        return $"{schedules.Count} working day{(schedules.Count == 1 ? "" : "s")} · {first.StartsAt} – {first.EndsAt}";
+    }
+
+    private static int DayOrder(string day) =>
+        Enum.TryParse<DayOfWeek>(day, out var parsed) ? ((int)parsed + 6) % 7 : 99;
+
+    private static string GetInitials(string fullName)
+    {
+        var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "?",
+            1 => parts[0][..1].ToUpperInvariant(),
+            _ => $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant()
+        };
+    }
+
+    private sealed record EmployeeCard(Guid Id, string Initials, string AvatarBg, string FullName,
+                                        string Role, string? Phone, bool IsActive, string ScheduleSummary);
+}

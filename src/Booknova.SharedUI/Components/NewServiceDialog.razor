@@ -1,0 +1,190 @@
+@inject BooknovaApiClient Api
+
+<MudDialog>
+    <TitleContent>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/>
+                    <path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                    <path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z"/>
+                    <path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/>
+                    <path d="M14 14.5c0-.83.67-1.5 1.5-1.5h5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-5c-.83 0-1.5-.67-1.5-1.5z"/>
+                    <path d="M15.5 19H14v1.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5-.67-1.5-1.5-1.5z"/>
+                    <path d="M10 9.5C10 8.67 9.33 8 8.5 8h-5C2.67 8 2 8.67 2 9.5S2.67 11 3.5 11h5c.83 0 1.5-.67 1.5-1.5z"/>
+                    <path d="M8.5 5H10V3.5C10 2.67 9.33 2 8.5 2S7 2.67 7 3.5 7.67 5 8.5 5z"/>
+                </svg>
+            </div>
+            <div>
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 17px; font-weight: 700; color: #111827;">@(Service is null ? "New service" : "Edit service")</div>
+                <div style="font-size: 12px; color: #6B7280; margin-top: 1px;">Set pricing, duration and category</div>
+            </div>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">@_error</MudAlert>
+            }
+
+            <MudTextField @bind-Value="_name"
+                          Label="Service name"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Disabled="@_isSaving" />
+
+            <MudSelect T="string"
+                       Label="Category"
+                       @bind-Value="_category"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Disabled="@_isSaving">
+                @foreach (var cat in _categories)
+                {
+                    <MudSelectItem T="string" Value="@cat">@cat</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="4">
+                    <MudNumericField @bind-Value="_durationMinutes"
+                                     Label="Duration"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Min="5"
+                                     Max="480"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="min"
+                                     Disabled="@_isSaving" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudNumericField @bind-Value="_bufferMinutes"
+                                     Label="Buffer"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Min="0"
+                                     Max="120"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="min"
+                                     Disabled="@_isSaving" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudNumericField @bind-Value="_price"
+                                     Label="Price"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Min="0"
+                                     Adornment="Adornment.Start"
+                                     AdornmentText="$"
+                                     Disabled="@_isSaving" />
+                </MudItem>
+            </MudGrid>
+
+            <MudTextField @bind-Value="_description"
+                          Label="Description"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Lines="3"
+                          Disabled="@_isSaving" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Disabled="@_isSaving" OnClick="Cancel"
+                   Style="text-transform: none; color: #6B7280; flex: 1; height: 44px; border-radius: 12px;">
+            Cancel
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Disabled="@(!CanSave || _isSaving)"
+                   OnClick="SaveAsync"
+                   Style="border-radius: 12px; flex: 2; height: 44px; text-transform: none; font-weight: 700;">
+            @(_isSaving ? "Saving..." : IsEdit ? "Save service" : "Create service")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Guid SalonId { get; set; }
+    [Parameter] public BooknovaApiClient.ServiceDto? Service { get; set; }
+
+    private static readonly string[] _categories =
+        ["Hair", "Nails", "Beard", "Skin", "Spa", "Massage", "Makeup", "Lashes", "Other"];
+
+    private string _name = "";
+    private string _category = "";
+    private int _durationMinutes = 60;
+    private int _bufferMinutes;
+    private decimal _price;
+    private string? _description;
+    private string? _error;
+    private bool _isSaving;
+
+    private bool IsEdit => Service is not null;
+
+    private bool CanSave =>
+        SalonId != Guid.Empty &&
+        !string.IsNullOrWhiteSpace(_name) &&
+        !string.IsNullOrWhiteSpace(_category) &&
+        _durationMinutes >= 5 &&
+        _price >= 0;
+
+    protected override void OnInitialized()
+    {
+        if (Service is null) return;
+
+        _name = Service.Name;
+        _category = Service.Category;
+        _durationMinutes = Service.DurationMinutes;
+        _price = Service.Price;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!CanSave)
+        {
+            _error = "Service name, category, duration, and price are required.";
+            return;
+        }
+
+        _isSaving = true;
+        _error = null;
+
+        try
+        {
+            var request = new BooknovaApiClient.UpdateServiceRequest(
+                    _name.Trim(),
+                    _category.Trim(),
+                    _durationMinutes,
+                    _price,
+                    string.IsNullOrWhiteSpace(_description) ? null : _description.Trim(),
+                    _bufferMinutes);
+
+            var service = Service is null
+                ? await Api.CreateServiceAsync(new BooknovaApiClient.CreateServiceRequest(
+                    SalonId,
+                    request.Name,
+                    request.Category,
+                    request.DurationMinutes,
+                    request.Price,
+                    request.Description,
+                    request.BufferMinutes))
+                : await Api.UpdateServiceAsync(Service.Id, request);
+
+            if (service is null)
+            {
+                _error = "Service could not be saved. Check the API and validation rules.";
+                return;
+            }
+
+            MudDialog.Close(DialogResult.Ok(service));
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

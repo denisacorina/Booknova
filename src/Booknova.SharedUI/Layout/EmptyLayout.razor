@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+@using Booknova.SharedUI.Theme
+
+<MudThemeProvider Theme="@_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+@Body
+
+@code {
+    private readonly MudTheme _theme = BooknovaTheme.Create();
+}

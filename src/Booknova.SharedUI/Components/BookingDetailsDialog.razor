@@ -1,0 +1,345 @@
+@inject BooknovaApiClient Api
+@inject IDialogService DialogService
+
+<MudDialog>
+    <TitleContent>
+        <div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span style="@StatusPillStyle(_currentStatus)">@_currentStatus</span>
+                <span style="font-size: 12px; color: #6B7280;">@Booking.StartsAt.ToString("MMM d, yyyy · HH:mm")</span>
+            </div>
+            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 700; color: #111827; margin-top: 6px; line-height: 1.2;">@Booking.ClientName</div>
+            <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">@Booking.ServiceName · with @Booking.EmployeeName</div>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
+        }
+
+        <!-- Detail cards — stack to 2 on mobile via flex-wrap -->
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
+            <div style="flex: 1; min-width: 100px; background: #FAFAFB; border-radius: 12px; padding: 14px 12px; text-align: center;">
+                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Date</div>
+                <div style="font-size: 13px; font-weight: 700; color: #111827;">@Booking.StartsAt.ToString("MMM d, yyyy")</div>
+            </div>
+            <div style="flex: 1; min-width: 100px; background: #FAFAFB; border-radius: 12px; padding: 14px 12px; text-align: center;">
+                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Time</div>
+                <div style="font-size: 13px; font-weight: 700; color: #111827;">@Booking.StartsAt.ToString("HH:mm")–@Booking.EndsAt.ToString("HH:mm")</div>
+            </div>
+            <div style="flex: 1; min-width: 100px; background: linear-gradient(135deg, #FAF7FF, #FFF7F3); border: 1px solid rgba(124,58,237,0.12); border-radius: 12px; padding: 14px 12px; text-align: center;">
+                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Amount</div>
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; font-weight: 800; color: #1E1B4B;">@Booking.TotalAmount.ToString("C0")</div>
+            </div>
+        </div>
+
+        <!-- Lifecycle actions -->
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">Actions</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            @if (CanConfirm)
+            {
+                <button @onclick="@(() => UpdateStatusAsync("Confirmed"))"
+                        disabled="@_isSaving"
+                        style="@ActionButtonStyle("#2563EB", "rgba(59,130,246,0.1)", "rgba(59,130,246,0)")">
+                    Confirm
+                </button>
+            }
+            @if (CanComplete)
+            {
+                <button @onclick="@(() => UpdateStatusAsync("Completed"))"
+                        disabled="@_isSaving"
+                        style="@ActionButtonStyle("#059669", "rgba(16,185,129,0.1)", "rgba(16,185,129,0)")">
+                    Complete
+                </button>
+            }
+            @if (CanNoShow)
+            {
+                <button @onclick="@(() => UpdateStatusAsync("NoShow"))"
+                        disabled="@_isSaving"
+                        style="@ActionButtonStyle("#4B5563", "rgba(107,114,128,0.1)", "rgba(107,114,128,0)")">
+                    No-show
+                </button>
+            }
+            @if (CanCancel)
+            {
+                <button @onclick="CancelBookingAsync"
+                        disabled="@_isSaving"
+                        style="@ActionButtonStyle("#DC2626", "rgba(239,68,68,0.06)", "rgba(239,68,68,0.3)", true)">
+                    Cancel booking
+                </button>
+            }
+            @if (CanReschedule)
+            {
+                <button @onclick="ToggleRescheduleAsync"
+                        disabled="@_isSaving"
+                        style="@ActionButtonStyle("#7C3AED", "rgba(124,58,237,0.08)", "rgba(124,58,237,0.2)", true)">
+                    Reschedule
+                </button>
+            }
+            @if (!CanConfirm && !CanComplete && !CanNoShow && !CanCancel && !CanReschedule)
+            {
+                <span style="font-size: 13px; color: #9CA3AF; font-style: italic;">No actions available for this status.</span>
+            }
+        </div>
+
+        @if (_showReschedule)
+        {
+            <div style="margin-top: 18px; padding: 16px; border: 1px solid #E5E7EB; border-radius: 14px; background: #FFFFFF;">
+                <div style="font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 10px;">Choose a new staff member and time</div>
+                <select value="@_selectedEmployeeId"
+                        @onchange="OnRescheduleEmployeeChanged"
+                        disabled="@(_isLoadingSlots || _employees.Count == 0)"
+                        style="width: 100%; padding: 10px 12px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 13px; font-family: 'Inter', system-ui, sans-serif; margin-bottom: 10px;">
+                    @foreach (var employee in _employees)
+                    {
+                        <option value="@employee.Id">@employee.FullName</option>
+                    }
+                </select>
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+                    <input type="date"
+                           value="@_rescheduleDateText"
+                           min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                           @onchange="OnRescheduleDateChanged"
+                           style="flex: 1; min-width: 160px; padding: 10px 12px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 13px; font-family: 'Inter', system-ui, sans-serif;" />
+                    <button @onclick="LoadRescheduleSlotsAsync"
+                            disabled="@(_isLoadingSlots || Booking.ServiceIds.Count == 0)"
+                            style="@ActionButtonStyle("#374151", "#F9FAFB", "#E5E7EB", true)">
+                        @(_isLoadingSlots ? "Loading..." : "Load slots")
+                    </button>
+                </div>
+
+                @if (_rescheduleError is not null)
+                {
+                    <div style="font-size: 12px; color: #DC2626; margin-bottom: 10px;">@_rescheduleError</div>
+                }
+                else if (_availableSlots.Count > 0)
+                {
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;">
+                        @foreach (var slot in _availableSlots)
+                        {
+                            var isSelected = _selectedSlot?.Start == slot.Start;
+                            <button type="button" @onclick="@(() => SelectRescheduleSlot(slot))"
+                                    style="padding: 7px 12px; border: @(isSelected ? "0" : "1px solid rgba(124,58,237,0.2)"); border-radius: 9px; background: @(isSelected ? "linear-gradient(135deg,#7C3AED,#1E1B4B)" : "#FAF7FF"); color: @(isSelected ? "#fff" : "#7C3AED"); font-size: 12px; font-weight: 700; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">
+                                @slot.Start.ToString("HH:mm")
+                            </button>
+                        }
+                    </div>
+                }
+                else if (!_isLoadingSlots)
+                {
+                    <div style="font-size: 12px; color: #9CA3AF; margin-bottom: 12px;">No slots loaded for this date.</div>
+                }
+
+                <button @onclick="RescheduleAsync"
+                        disabled="@(_selectedSlot is null || _isSaving)"
+                        style="width: 100%; padding: 11px 14px; border: none; border-radius: 11px; background: linear-gradient(135deg,#1E1B4B,#7C3AED); color: #FFFFFF; font-size: 13px; font-weight: 700; cursor: pointer; opacity: @((_selectedSlot is null || _isSaving) ? "0.55" : "1"); font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
+                    @(_isSaving ? "Rescheduling..." : "Save new time")
+                </button>
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close"
+                   Variant="Variant.Text"
+                   Disabled="@_isSaving"
+                   FullWidth="true"
+                   Style="color: #6B7280; text-transform: none; height: 44px; border-radius: 12px;">
+            Close
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter, EditorRequired] public BooknovaApiClient.BookingDto Booking { get; set; } = default!;
+
+    private bool _isSaving;
+    private bool _showReschedule;
+    private bool _isLoadingSlots;
+    private string? _error;
+    private string? _rescheduleError;
+    private string _currentStatus = "";
+    private string _rescheduleDateText = "";
+    private Guid _selectedEmployeeId;
+    private List<BooknovaApiClient.EmployeeDto> _employees = [];
+    private List<BooknovaApiClient.TimeSlotDto> _availableSlots = [];
+    private BooknovaApiClient.TimeSlotDto? _selectedSlot;
+
+    protected override void OnInitialized()
+    {
+        _currentStatus = Booking.Status;
+        _selectedEmployeeId = Booking.EmployeeId;
+        _rescheduleDateText = Booking.StartsAt.Date < DateTime.Today
+            ? DateTime.Today.ToString("yyyy-MM-dd")
+            : Booking.StartsAt.ToString("yyyy-MM-dd");
+    }
+
+    private bool CanConfirm  => _currentStatus == "Pending";
+    private bool CanComplete => _currentStatus == "Confirmed";
+    private bool CanNoShow   => _currentStatus == "Confirmed";
+    private bool CanCancel   => _currentStatus is "Pending" or "Confirmed";
+    private bool CanReschedule => _currentStatus is "Pending" or "Confirmed";
+
+    private async Task UpdateStatusAsync(string status)
+    {
+        _isSaving = true;
+        _error = null;
+        try
+        {
+            if (!await Api.UpdateBookingStatusAsync(Booking.Id, status))
+            {
+                _error = "Status could not be updated.";
+                return;
+            }
+            _currentStatus = status;
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally { _isSaving = false; }
+    }
+
+    private async Task CancelBookingAsync()
+    {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { d => d.Message, $"Cancel {Booking.ClientName}'s {Booking.ServiceName} at {Booking.StartsAt:HH:mm}?" },
+            { d => d.ConfirmText, "Cancel booking" },
+            { d => d.CancelText, "Keep it" },
+            { d => d.ConfirmColor, Color.Error }
+        };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Cancel booking", parameters);
+        if ((await dialog.Result)?.Canceled != false) return;
+
+        _isSaving = true;
+        _error = null;
+        try
+        {
+            if (!await Api.CancelBookingAsync(Booking.Id, "Cancelled from booking details"))
+            {
+                _error = "Booking could not be cancelled.";
+                return;
+            }
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally { _isSaving = false; }
+    }
+
+    private async Task ToggleRescheduleAsync()
+    {
+        _showReschedule = !_showReschedule;
+        _rescheduleError = null;
+        if (_showReschedule && _availableSlots.Count == 0)
+        {
+            await LoadRescheduleEmployeesAsync();
+            await LoadRescheduleSlotsAsync();
+        }
+    }
+
+    private async Task LoadRescheduleEmployeesAsync()
+    {
+        if (_employees.Count > 0)
+            return;
+
+        var employees = await Api.GetEmployeesAsync(Booking.SalonId);
+        _employees = [.. (employees ?? []).Where(employee => employee.IsActive)];
+        if (_employees.All(employee => employee.Id != _selectedEmployeeId))
+            _employees.Insert(0, new BooknovaApiClient.EmployeeDto(
+                Booking.EmployeeId,
+                Booking.EmployeeName,
+                "Staff",
+                null,
+                true));
+    }
+
+    private async Task LoadRescheduleSlotsAsync()
+    {
+        _selectedSlot = null;
+        _availableSlots = [];
+        _rescheduleError = null;
+
+        if (Booking.ServiceIds.Count == 0)
+        {
+            _rescheduleError = "This booking has no service data to calculate availability.";
+            return;
+        }
+
+        if (!DateOnly.TryParse(_rescheduleDateText, out var date))
+        {
+            _rescheduleError = "Choose a valid date.";
+            return;
+        }
+
+        _isLoadingSlots = true;
+        try
+        {
+            var slots = await Api.GetAvailableSlotsAsync(_selectedEmployeeId, Booking.ServiceIds, date);
+            _availableSlots = slots?.ToList() ?? [];
+            if (_availableSlots.Count == 0)
+                _rescheduleError = "No available slots for this date.";
+        }
+        finally
+        {
+            _isLoadingSlots = false;
+        }
+    }
+
+    private async Task RescheduleAsync()
+    {
+        if (_selectedSlot is null)
+            return;
+
+        _isSaving = true;
+        _error = null;
+        _rescheduleError = null;
+        try
+        {
+            var success = await Api.RescheduleBookingAsync(
+                    Booking.Id,
+                    new BooknovaApiClient.RescheduleBookingRequest(
+                    _selectedEmployeeId,
+                    _selectedSlot.Start,
+                    _selectedSlot.End));
+
+            if (!success)
+            {
+                _rescheduleError = "Booking could not be rescheduled.";
+                return;
+            }
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally { _isSaving = false; }
+    }
+
+    private async Task OnRescheduleDateChanged(ChangeEventArgs args)
+    {
+        _rescheduleDateText = args.Value?.ToString() ?? DateTime.Today.ToString("yyyy-MM-dd");
+        await LoadRescheduleSlotsAsync();
+    }
+
+    private async Task OnRescheduleEmployeeChanged(ChangeEventArgs args)
+    {
+        if (Guid.TryParse(args.Value?.ToString(), out var employeeId))
+            _selectedEmployeeId = employeeId;
+
+        await LoadRescheduleSlotsAsync();
+    }
+
+    private void SelectRescheduleSlot(BooknovaApiClient.TimeSlotDto slot) => _selectedSlot = slot;
+
+    private void Close() => MudDialog.Cancel();
+
+    private static string ActionButtonStyle(string color, string bg, string border, bool outlined = false) =>
+        $"padding: 10px 18px; border-radius: 12px; border: 1px solid {border}; background: {bg}; color: {color}; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Inter', system-ui, sans-serif; flex: 1; min-width: 110px;";
+
+    private static string StatusPillStyle(string status) => status switch
+    {
+        "Confirmed" => "padding: 3px 12px; border-radius: 999px; background: rgba(59,130,246,0.1); color: #2563EB; font-size: 11px; font-weight: 600;",
+        "Completed" => "padding: 3px 12px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669; font-size: 11px; font-weight: 600;",
+        "Pending"   => "padding: 3px 12px; border-radius: 999px; background: rgba(245,158,11,0.1); color: #D97706; font-size: 11px; font-weight: 600;",
+        "Cancelled" => "padding: 3px 12px; border-radius: 999px; background: rgba(239,68,68,0.1); color: #DC2626; font-size: 11px; font-weight: 600;",
+        "NoShow"    => "padding: 3px 12px; border-radius: 999px; background: rgba(107,114,128,0.1); color: #4B5563; font-size: 11px; font-weight: 600;",
+        _           => "padding: 3px 12px; border-radius: 999px; background: #F3F4F6; color: #6B7280; font-size: 11px; font-weight: 600;",
+    };
+}
