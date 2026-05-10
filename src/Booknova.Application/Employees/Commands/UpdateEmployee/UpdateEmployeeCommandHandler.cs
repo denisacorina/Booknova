@@ -14,7 +14,7 @@ public sealed class UpdateEmployeeCommandHandler(
 {
     public async Task<Result<EmployeeDto>> Handle(UpdateEmployeeCommand request, CancellationToken ct)
     {
-        var employee = await employeeRepository.GetByIdAsync(request.EmployeeId, ct);
+        var employee = await employeeRepository.GetWithScheduleAsync(request.EmployeeId, ct);
         if (employee is null) return Result.NotFound("Employee not found");
 
         employee.Update(
@@ -26,6 +26,17 @@ public sealed class UpdateEmployeeCommandHandler(
 
         if (request.CommissionPercentage.HasValue)
             employee.SetCommission(new Domain.Employees.ValueObjects.Commission(request.CommissionPercentage.Value));
+
+        if (request.UseSalonAdvancePaymentPolicy == true)
+        {
+            employee.UseSalonAdvancePaymentPolicy();
+        }
+        else if (request.UseSalonAdvancePaymentPolicy == false)
+        {
+            employee.SetAdvancePaymentPolicy(
+                request.RequiresAdvancePayment ?? false,
+                request.AdvancePaymentAmount ?? 0);
+        }
 
         await unitOfWork.SaveChangesAsync(ct);
 
@@ -43,6 +54,9 @@ public sealed class UpdateEmployeeCommandHandler(
                     schedule.EndsAt.ToString("HH:mm")))
                 .ToList(),
             employee.Specialty,
-            employee.Commission.Percentage));
+            employee.Commission.Percentage,
+            employee.RequiresAdvancePaymentOverride is null,
+            employee.RequiresAdvancePaymentOverride ?? false,
+            employee.AdvancePaymentAmount ?? 0));
     }
 }

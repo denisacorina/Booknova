@@ -50,6 +50,10 @@ else
                     </div>
                     <div style="flex: 1; min-width: 0;">
                         <div style="font-size: 15px; font-weight: 700; color: #111827;">@b.ServiceName</div>
+                        @if (b.AdvancePaymentRequired)
+                        {
+                            <div style="font-size: 11px; color: #92400E; font-weight: 700; margin-top: 6px;">Advance requested: @b.AdvancePaymentAmount.ToString("C0")</div>
+                        }
                         <div style="font-size: 13px; color: #6B7280; margin-top: 2px;">@b.EmployeeName · @b.SalonName</div>
                         <div style="font-size: 12px; color: #9CA3AF; margin-top: 2px;">@b.StartsAt.ToString("HH:mm") – @b.EndsAt.ToString("HH:mm")</div>
                     </div>
@@ -116,7 +120,7 @@ else
                 return;
             }
             _bookings = result
-                .Select(b => new MyBookingItem(b.Id, b.ServiceName, b.EmployeeName, b.SalonName, b.StartsAt, b.EndsAt, b.Status, b.TotalAmount))
+                .Select(b => new MyBookingItem(b.Id, b.ServiceName, b.EmployeeName, b.SalonName, b.StartsAt, b.EndsAt, b.Status, b.TotalAmount, b.AdvancePaymentRequired, b.AdvancePaymentAmount))
                 .ToList();
         }
         catch
@@ -131,5 +135,6 @@ else
 
     private sealed record MyBookingItem(
         Guid Id, string ServiceName, string EmployeeName, string SalonName,
-        DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount);
+        DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount,
+        bool AdvancePaymentRequired, decimal AdvancePaymentAmount);
 }

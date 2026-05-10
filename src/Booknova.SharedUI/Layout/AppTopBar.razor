@@ -35,46 +35,58 @@
 
     <!-- Notifications -->
     <div style="position: relative; margin-right: 4px;">
-        <MudIconButton Icon="@Icons.Material.Outlined.Notifications"
-                       Color="Color.Inherit"
-                       Style="color: #374151;"
-                       OnClick="ToggleNotif" />
+        <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+            <ActivatorContent>
+                <MudIconButton Icon="@Icons.Material.Outlined.Notifications"
+                               Color="Color.Inherit"
+                               Style="color: #374151;"
+                               OnClick="@(() => _hasUnread = false)" />
+            </ActivatorContent>
+            <ChildContent>
+                <div style="width: 320px; background: #FFFFFF;">
+                    <div style="padding: 14px 16px 10px; border-bottom: 1px solid #EEF0F3; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-family: 'Plus Jakarta Sans', system-ui; font-size: 14px; font-weight: 700; color: #111827;">Notifications</span>
+                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="MarkAllReadAsync" Style="font-size: 11px; text-transform: none; font-weight: 700; min-width: 0; padding: 2px 4px;">
+                            Mark all read
+                        </MudButton>
+                    </div>
+                    @foreach (var n in _notifications)
+                    {
+                        <button type="button" @onclick="@(() => MarkRead(n))"
+                                style="width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid #EEF0F3; display: flex; gap: 10px; background: @(n.IsRead ? "#fff" : "#FAFAFF"); text-align: left; cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
+                            <div style="width: 32px; height: 32px; border-radius: 50%; background: @n.Bg; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">@n.Icon</div>
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="font-size: 12px; font-weight: 600; color: #111827;">@n.Title</div>
+                                <div style="font-size: 11px; color: #6B7280; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@n.Body</div>
+                                <div style="font-size: 10px; color: #9CA3AF; margin-top: 3px;">@n.Time</div>
+                            </div>
+                            @if (!n.IsRead)
+                            {
+                                <span style="width: 8px; height: 8px; border-radius: 999px; background: #F59E8B; margin-top: 12px; flex-shrink: 0;"></span>
+                            }
+                        </button>
+                    }
+                    @if (_notifications.Count == 0)
+                    {
+                        <div style="padding: 24px; text-align: center; font-size: 13px; color: #9CA3AF;">No notifications</div>
+                    }
+                </div>
+            </ChildContent>
+        </MudMenu>
         @if (_hasUnread)
         {
             <div style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 999px; background: #F59E8B; border: 2px solid #FFFFFF; pointer-events: none;"></div>
-        }
-        @if (_notifOpen)
-        {
-            <div style="position: fixed; top: 64px; right: 12px; width: 320px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; box-shadow: 0 16px 48px rgba(30,27,75,0.14); z-index: 9999; overflow: hidden;">
-                <div style="padding: 14px 16px 10px; border-bottom: 1px solid #EEF0F3; display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-family: 'Plus Jakarta Sans', system-ui; font-size: 14px; font-weight: 700; color: #111827;">Notifications</span>
-                    <span @onclick="MarkAllReadAsync" style="font-size: 11px; color: #7C3AED; cursor: pointer; font-weight: 600;">Mark all read</span>
-                </div>
-                @foreach (var n in _notifications)
-                {
-                    <div style="padding: 12px 16px; border-bottom: 1px solid #EEF0F3; display: flex; gap: 10px; background: @(n.IsRead ? "#fff" : "#FAFAFF");">
-                        <div style="width: 32px; height: 32px; border-radius: 50%; background: @n.Bg; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">@n.Icon</div>
-                        <div style="flex: 1; min-width: 0;">
-                            <div style="font-size: 12px; font-weight: 600; color: #111827;">@n.Title</div>
-                            <div style="font-size: 11px; color: #6B7280; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@n.Body</div>
-                            <div style="font-size: 10px; color: #9CA3AF; margin-top: 3px;">@n.Time</div>
-                        </div>
-                    </div>
-                }
-                @if (_notifications.Count == 0)
-                {
-                    <div style="padding: 24px; text-align: center; font-size: 13px; color: #9CA3AF;">No notifications</div>
-                }
-            </div>
         }
     </div>
 
     <!-- Avatar menu -->
     <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="ml-1">
         <ActivatorContent>
-            <MudAvatar Style="background: #7C3AED; color: #FFFFFF; cursor: pointer; width: 36px; height: 36px; font-size: 0.875rem; font-weight: 600;">
-                @_initials
-            </MudAvatar>
+            <MudButton Variant="Variant.Text" Style="min-width: 36px; width: 36px; height: 36px; padding: 0; border-radius: 999px;">
+                <MudAvatar Style="background: #7C3AED; color: #FFFFFF; cursor: pointer; width: 36px; height: 36px; font-size: 0.875rem; font-weight: 600;">
+                    @_initials
+                </MudAvatar>
+            </MudButton>
         </ActivatorContent>
         <ChildContent>
             <div style="padding: 12px 16px 8px; border-bottom: 1px solid #EEF0F3; min-width: 200px;">
@@ -96,12 +108,6 @@
 
 </MudAppBar>
 
-<!-- Click-away overlay for notifications -->
-@if (_notifOpen)
-{
-    <div @onclick="ToggleNotif" style="position: fixed; inset: 0; z-index: 9998;"></div>
-}
-
 @code {
     [Parameter] public EventCallback OnMenuToggle { get; set; }
     [Parameter] public EventCallback OnNewBooking { get; set; }
@@ -111,7 +117,6 @@
     private string _email = "";
     private string? _role;
     private bool _hasUnread = true;
-    private bool _notifOpen;
 
     private List<Notif> _notifications =
     [
@@ -138,19 +143,21 @@
 
     private async Task OpenSearchAsync()
     {
-        _notifOpen = false;
         var options = new DialogOptions { CloseButton = true, CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
         await DialogService.ShowAsync<GlobalSearchDialog>("Search", new DialogParameters(), options);
     }
-
-    private void ToggleNotif() { _notifOpen = !_notifOpen; _hasUnread = false; }
 
     private Task MarkAllReadAsync()
     {
         foreach (var n in _notifications) n.IsRead = true;
         _hasUnread = false;
-        _notifOpen = false;
         return Task.CompletedTask;
+    }
+
+    private void MarkRead(Notif notification)
+    {
+        notification.IsRead = true;
+        _hasUnread = _notifications.Any(n => !n.IsRead);
     }
 
     private async Task SignOutAsync()

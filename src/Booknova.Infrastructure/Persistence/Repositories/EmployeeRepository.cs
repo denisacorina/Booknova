@@ -14,6 +14,12 @@ public class EmployeeRepository(AppDbContext db)
             .Where(e => e.SalonId == salonId)
             .ToListAsync(ct);
 
+    public async Task<Employee?> GetWithScheduleAsync(Guid employeeId, CancellationToken ct = default) =>
+        await Db.Employees
+            .Include(e => e.Schedules).ThenInclude(s => s.Breaks)
+            .Include(e => e.Holidays)
+            .FirstOrDefaultAsync(e => e.Id == employeeId, ct);
+
     public async Task<Employee?> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
         await Db.Employees
             .Include(e => e.Schedules).ThenInclude(s => s.Breaks)

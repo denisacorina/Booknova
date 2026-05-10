@@ -1,7 +1,7 @@
 @inject BooknovaApiClient Api
 @inject IDialogService DialogService
 
-<MudDialog Style="border-radius: 20px; overflow: hidden;">
+<MudDialog Class="bn-dialog-shell">
     <TitleContent>
         <div style="padding: 4px 0 0 0;">
             @* Step indicator *@
@@ -199,6 +199,12 @@
                         <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #111827;">@(_selectedEmployee?.FullName ?? "")</div>
                         <div style="font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #6B7280; margin-top: 2px;">@(_selectedService?.Name ?? "")</div>
                         <div style="font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #6B7280; margin-top: 2px;">@BookingSummaryDateTime</div>
+                        @if (AdvancePaymentRequired)
+                        {
+                            <div style="display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 9px; border-radius: 999px; background: rgba(245,158,11,0.12); color: #92400E; font-family: Inter, system-ui, sans-serif; font-size: 11px; font-weight: 700;">
+                                Advance requested: @AdvancePaymentAmount.ToString("C0")
+                            </div>
+                        }
                     </div>
                     <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #7C3AED;">
                         @(_selectedService?.Price.ToString("C0") ?? "")
@@ -349,6 +355,8 @@
 
     private Guid? _salonId;
     private Guid? _locationId;
+    private bool _salonRequiresAdvancePayment;
+    private decimal _salonAdvancePaymentAmount;
 
     private List<BooknovaApiClient.SalonDto> _salons = [];
     private List<BooknovaApiClient.EmployeeDto> _employees = [];
@@ -373,6 +381,8 @@
     private bool CanContinueStep1 => _selectedEmployee is not null && _selectedService is not null;
     private bool CanContinueStep2 => _selectedSlot.HasValue;
     private bool CanCreate => _selectedClient is not null;
+    private bool AdvancePaymentRequired => AdvancePaymentAmount > 0;
+    private decimal AdvancePaymentAmount => ResolveAdvancePaymentAmount();
 
     private string StepTitle => _currentStep switch
     {
@@ -467,10 +477,14 @@
                 return;
             }
 
+            var profileTask = Api.GetSalonProfileAsync(salon.Id);
             var employeesTask = Api.GetEmployeesAsync(salon.Id);
             var servicesTask = Api.GetServicesAsync(salon.Id);
-            await Task.WhenAll(employeesTask, servicesTask);
+            await Task.WhenAll(profileTask, employeesTask, servicesTask);
 
+            var profile = profileTask.Result;
+            _salonRequiresAdvancePayment = profile?.RequiresAdvancePayment ?? false;
+            _salonAdvancePaymentAmount = profile?.AdvancePaymentAmount ?? 0;
             _employees = [.. (employeesTask.Result ?? [])];
             _services = [.. (servicesTask.Result ?? [])];
         }
@@ -750,6 +764,25 @@
         minutes >= 60
             ? $"{minutes / 60}h{(minutes % 60 > 0 ? $" {minutes % 60}m" : "")}"
             : $"{minutes}m";
+
+    private decimal ResolveAdvancePaymentAmount()
+    {
+        if (_selectedEmployee is null || _selectedService is null)
+            return 0;
+
+        var required = _selectedEmployee.UsesSalonAdvancePaymentPolicy
+            ? _salonRequiresAdvancePayment
+            : _selectedEmployee.RequiresAdvancePayment;
+
+        if (!required)
+            return 0;
+
+        var configuredAmount = _selectedEmployee.UsesSalonAdvancePaymentPolicy
+            ? _salonAdvancePaymentAmount
+            : _selectedEmployee.AdvancePaymentAmount;
+
+        return Math.Min(configuredAmount, _selectedService.Price);
+    }
 
     // ── Style helpers (avoid complex expressions inside Style= attribute) ──────
 

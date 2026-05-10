@@ -88,6 +88,30 @@
                                           Disabled="@_isSaving" />
                         </MudItem>
                     </MudGrid>
+
+                    <div style="margin-top: 8px; padding: 16px; border-radius: 14px; border: 1px solid #EEF0F3; background: #FAFAFB;">
+                        <div style="font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 4px;">Advance payment</div>
+                        <div style="font-size: 12px; color: #6B7280; margin-bottom: 12px;">Default amount requested from clients before a booking is confirmed.</div>
+                        <MudGrid Spacing="2">
+                            <MudItem xs="12" sm="5">
+                                <MudSwitch @bind-Value="_form.RequiresAdvancePayment"
+                                           Color="Color.Primary"
+                                           Disabled="@(!_isEditing || _isSaving)"
+                                           Label="Request advance payment" />
+                            </MudItem>
+                            <MudItem xs="12" sm="7">
+                                <MudNumericField @bind-Value="_form.AdvancePaymentAmount"
+                                                 Label="Advance amount"
+                                                 Variant="Variant.Outlined"
+                                                 Margin="Margin.Dense"
+                                                 Min="0"
+                                                 Adornment="Adornment.Start"
+                                                 AdornmentText="€"
+                                                 ReadOnly="@(!_isEditing || !_form.RequiresAdvancePayment)"
+                                                 Disabled="@_isSaving" />
+                            </MudItem>
+                        </MudGrid>
+                    </div>
                 </MudStack>
 
                 <div class="d-flex gap-2 mt-4">
@@ -404,6 +428,8 @@
             _form.Website      = profile.Website       ?? "";
             _form.Phone        = profile.Phone         ?? "";
             _form.ContactEmail = profile.ContactEmail  ?? "";
+            _form.RequiresAdvancePayment = profile.RequiresAdvancePayment;
+            _form.AdvancePaymentAmount = profile.AdvancePaymentAmount;
             _snapshot = _form.Clone();
         }
         finally
@@ -426,7 +452,9 @@
                     OrNull(_form.Description),
                     OrNull(_form.Website),
                     OrNull(_form.ContactEmail),
-                    OrNull(_form.Phone)));
+                    OrNull(_form.Phone),
+                    _form.RequiresAdvancePayment,
+                    _form.AdvancePaymentAmount));
 
             if (updated is null)
             {
@@ -483,10 +511,14 @@
         public string Website      { get; set; } = "";
         public string Phone        { get; set; } = "";
         public string ContactEmail { get; set; } = "";
+        public bool RequiresAdvancePayment { get; set; }
+        public decimal AdvancePaymentAmount { get; set; }
         public SalonForm Clone() => new()
         {
             Name = Name, Description = Description, Website = Website,
-            Phone = Phone, ContactEmail = ContactEmail
+            Phone = Phone, ContactEmail = ContactEmail,
+            RequiresAdvancePayment = RequiresAdvancePayment,
+            AdvancePaymentAmount = AdvancePaymentAmount
         };
     }
 }

@@ -40,7 +40,10 @@ public static class EmployeeEndpoints
                 request.LastName,
                 request.Phone,
                 request.Specialty,
-                request.CommissionPercentage));
+                request.CommissionPercentage,
+                request.UseSalonAdvancePaymentPolicy,
+                request.RequiresAdvancePayment,
+                request.AdvancePaymentAmount));
 
             return result.ToHttpResult();
         })
@@ -70,7 +73,15 @@ public static class EmployeeEndpoints
         return app;
     }
 
-    public sealed record UpdateEmployeeRequest(string FirstName, string LastName, string? Phone, string? Specialty = null, decimal? CommissionPercentage = null);
+    public sealed record UpdateEmployeeRequest(
+        string FirstName,
+        string LastName,
+        string? Phone,
+        string? Specialty = null,
+        decimal? CommissionPercentage = null,
+        bool? UseSalonAdvancePaymentPolicy = null,
+        bool? RequiresAdvancePayment = null,
+        decimal? AdvancePaymentAmount = null);
     public sealed record SetEmployeeStatusRequest(bool IsActive);
     public sealed record UpdateEmployeeScheduleRequest(IList<EmployeeScheduleItemRequest> Schedule);
     public sealed record EmployeeScheduleItemRequest(string Day, string StartsAt, string EndsAt, bool IsOff);

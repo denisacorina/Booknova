@@ -15,6 +15,8 @@ public class Booking : TenantAggregateRoot
     public TimeSlot TimeSlot { get; private set; } = null!;
     public BookingStatus Status { get; private set; } = BookingStatus.Pending;
     public Money TotalPrice { get; private set; } = null!;
+    public bool AdvancePaymentRequired { get; private set; }
+    public decimal AdvancePaymentAmount { get; private set; }
     public string? Notes { get; private set; }
     public DateTime? ConfirmedAt { get; private set; }
     public DateTime? CancelledAt { get; private set; }
@@ -28,15 +30,21 @@ public class Booking : TenantAggregateRoot
     public Booking(
         Guid tenantId, Guid salonId, Guid locationId,
         Guid employeeId, Guid clientId,
-        TimeSlot timeSlot, Money totalPrice, string? notes = null)
+        TimeSlot timeSlot, Money totalPrice, string? notes = null,
+        bool advancePaymentRequired = false, decimal advancePaymentAmount = 0)
         : base(tenantId)
     {
+        if (advancePaymentAmount < 0) throw new ArgumentException("Advance payment amount cannot be negative.", nameof(advancePaymentAmount));
+        if (advancePaymentRequired && advancePaymentAmount <= 0) throw new ArgumentException("Advance payment amount is required when advance payment is enabled.", nameof(advancePaymentAmount));
+
         SalonId = salonId;
         LocationId = locationId;
         EmployeeId = employeeId;
         ClientId = clientId;
         TimeSlot = timeSlot;
         TotalPrice = totalPrice;
+        AdvancePaymentRequired = advancePaymentRequired;
+        AdvancePaymentAmount = advancePaymentRequired ? Math.Min(advancePaymentAmount, totalPrice.Amount) : 0;
         Notes = notes;
         AddDomainEvent(new BookingCreated(Id, tenantId, employeeId, clientId, timeSlot));
     }

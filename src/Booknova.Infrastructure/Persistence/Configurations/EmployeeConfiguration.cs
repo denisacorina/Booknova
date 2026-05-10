@@ -15,6 +15,7 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.LastName).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Specialty).HasMaxLength(100);
         builder.Property(e => e.AvatarUrl).HasMaxLength(1000);
+        builder.Property(e => e.AdvancePaymentAmount).HasPrecision(18, 2);
 
         builder.OwnsOne(e => e.Phone, p => p.Property(x => x.Value).HasColumnName("Phone").HasMaxLength(20));
         builder.OwnsOne(e => e.Commission, c => c.Property(x => x.Percentage).HasColumnName("CommissionPercentage").HasPrecision(5, 2));

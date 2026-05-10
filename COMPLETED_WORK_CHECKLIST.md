@@ -35,6 +35,7 @@ This file is a concise record of the work already implemented in the repository.
 - [x] Client creation flow
 - [x] Tenant client list API
 - [x] Employee and service setup slice
+- [x] Employee weekly schedule editor hardening
 - [x] Salon profile/settings management
 - [x] Search and list views for core admin pages
 
@@ -59,6 +60,7 @@ This file is a concise record of the work already implemented in the repository.
 
 - [x] Test suite validation for API, SharedUI, and Web host
 - [x] Interface segregation hardening
+- [x] Employee schedule aggregate loading and validation
 - [x] API typed result and endpoint grouping conventions
 - [x] Tenant-scoped repositories and query filters
 

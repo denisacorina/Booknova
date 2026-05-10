@@ -133,6 +133,7 @@ public static class DbSeeder
             "Demo", "Client", "client@booknova.dev", "Booknova123!", AppRole.Names.Client, logger);
 
         await SeedDemoDataAsync(db, tenant.Id, salon, logger);
+        await EnsureDemoClientProfileAsync(db, tenant.Id, logger);
 
         logger.LogInformation("Demo credentials — owner: owner@booknova.dev | manager: manager@booknova.dev | employee: employee@booknova.dev | receptionist: receptionist@booknova.dev | client: client@booknova.dev | password: Booknova123!");
     }
@@ -166,6 +167,28 @@ public static class DbSeeder
 
         await userManager.AddToRoleAsync(user, role);
         logger.LogInformation("Created {Role} user: {Email}", role, email);
+    }
+
+    private static async Task EnsureDemoClientProfileAsync(AppDbContext db, Guid tenantId, ILogger logger)
+    {
+        var exists = await db.Set<Client>()
+            .IgnoreQueryFilters()
+            .AnyAsync(c => c.TenantId == tenantId && c.Email != null && c.Email.Value == "client@booknova.dev");
+
+        if (exists)
+            return;
+
+        var client = new Client(
+            tenantId,
+            "Demo",
+            "Client",
+            new Email("client@booknova.dev"),
+            new PhoneNumber("+37369100000"));
+
+        await db.Set<Client>().AddAsync(client);
+        await db.SaveChangesAsync();
+
+        logger.LogInformation("Created demo client profile: client@booknova.dev");
     }
 
     // ─────────────────────────────────────────────────────────────

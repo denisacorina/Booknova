@@ -8,32 +8,19 @@
 
 <PageTitle>Calendar — Booknova</PageTitle>
 
-<div class="d-flex justify-space-between align-center mb-5">
+<div class="bn-page-header">
     <div>
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Calendar</div>
-        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">@_currentWeekLabel</div>
+        <div class="bn-eyebrow">Schedule</div>
+        <div class="bn-page-title">Calendar</div>
+        <div class="bn-page-subtitle">@_currentWeekLabel · @_bookingSlots.Count booking@(_bookingSlots.Count == 1 ? "" : "s") this week</div>
     </div>
-    <div class="d-flex gap-2 align-center">
-        <!-- Week navigation -->
-        <div style="display: flex; align-items: center; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; overflow: hidden;">
-            <button @onclick="PrevWeekAsync" style="padding: 7px 11px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <button @onclick="GoTodayAsync" style="padding: 7px 14px; border: none; border-left: 1px solid #E5E7EB; border-right: 1px solid #E5E7EB; background: transparent; cursor: pointer; font-size: 12px; font-weight: 600; color: #374151; font-family: 'Inter', system-ui, sans-serif;">
-                Today
-            </button>
-            <button @onclick="NextWeekAsync" style="padding: 7px 11px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-        </div>
-        <MudButton Variant="Variant.Filled"
-                   Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="OpenNewBookingDialogAsync"
-                   Style="border-radius: 10px; text-transform: none; font-weight: 600;">
-            New booking
-        </MudButton>
-    </div>
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.Add"
+               OnClick="OpenNewBookingDialogAsync"
+               Style="border-radius: 14px; text-transform: none; font-weight: 700; height: 44px;">
+        New booking
+    </MudButton>
 </div>
 
 @if (_errorMessage is not null)
@@ -41,19 +28,36 @@
     <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4" Dense="true">@_errorMessage</MudAlert>
 }
 
-<!-- Week grid -->
-<div style="background: linear-gradient(145deg, #FFFFFF 0%, #F8F5FF 55%, #FFF7F3 100%); border: 1px solid rgba(124,58,237,0.12); border-radius: 18px; overflow: hidden; position: relative; box-shadow: 0 18px 44px rgba(30,27,75,0.07);">
+<div class="bn-calendar-shell">
     @if (_isLoading)
     {
         <div style="position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #7C3AED 0%, #F59E8B 100%); z-index: 2;"></div>
     }
 
-    <!-- Day headers -->
-    <div style="display: grid; grid-template-columns: 52px repeat(7, 1fr); border-bottom: 1px solid #EEF0F3;">
+    <div class="bn-calendar-toolbar">
+        <div>
+            <div style="font-size: 13px; font-weight: 800; color: #111827;">Week view</div>
+            <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">Click a booking to update, cancel, or reschedule.</div>
+        </div>
+        <div style="display: flex; align-items: center; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 18px rgba(17,24,39,0.05);">
+            <button @onclick="PrevWeekAsync" style="padding: 10px 13px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button @onclick="GoTodayAsync" style="padding: 10px 16px; border: none; border-left: 1px solid #E5E7EB; border-right: 1px solid #E5E7EB; background: #FFFFFF; cursor: pointer; font-size: 12px; font-weight: 800; color: #374151; font-family: 'Inter', system-ui, sans-serif;">
+                Today
+            </button>
+            <button @onclick="NextWeekAsync" style="padding: 10px 13px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div style="overflow-x: auto;">
+    <div class="bn-calendar-grid" style="border-bottom: 1px solid #EEF0F3;">
         <div style="background: #FAFAFB;"></div>
         @foreach (var day in _weekDays)
         {
-            <div style="padding: 12px 8px; text-align: center; background: @(day.IsToday ? "linear-gradient(180deg, rgba(124,58,237,0.12), rgba(245,158,139,0.08))" : "rgba(255,255,255,0.74)"); border-left: 1px solid #EEF0F3;">
+            <div class="bn-calendar-header-cell" style="background: @(day.IsToday ? "linear-gradient(180deg, rgba(124,58,237,0.12), rgba(245,158,139,0.08))" : "rgba(255,255,255,0.8)");">
                 <div style="font-size: 10px; color: #9CA3AF; text-transform: uppercase; font-weight: 600; letter-spacing: 0.6px;">@day.DayName</div>
                 <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 20px; font-weight: 700; margin-top: 2px; color: @(day.IsToday ? "#7C3AED" : "#111827");">@day.DayNum</div>
                 @if (day.IsToday)
@@ -64,34 +68,33 @@
         }
     </div>
 
-    <!-- Time rows -->
-    <div style="max-height: 560px; overflow-y: auto;">
+    <div style="max-height: 620px; overflow-y: auto; min-width: 980px;">
         @for (var hour = 8; hour <= 19; hour++)
         {
             var h = hour;
-            <div style="display: grid; grid-template-columns: 52px repeat(7, 1fr);">
-                <div style="padding: 0 8px; display: flex; align-items: flex-start; padding-top: 6px; background: #FAFAFB; border-right: 1px solid #EEF0F3; border-bottom: 1px solid #F3F4F6;">
-                    <span style="font-size: 10px; color: #9CA3AF; font-weight: 500; white-space: nowrap;">@($"{h:D2}:00")</span>
-                </div>
+            <div class="bn-calendar-grid">
+                <div class="bn-calendar-hour">@($"{h:D2}:00")</div>
                 @foreach (var day in _weekDays)
                 {
                     var slots = _bookingSlots
                         .Where(b => DateOnly.FromDateTime(b.StartsAt) == day.Date && b.StartsAt.Hour == h)
                         .ToList();
 
-                    <div style="border-left: 1px solid #EEF0F3; border-bottom: 1px solid #F3F4F6; padding: 3px; min-height: 52px; background: @(day.IsToday ? "rgba(124,58,237,0.018)" : "transparent");">
+                    <div class="bn-calendar-cell @(day.IsToday ? "bn-calendar-cell-today" : "")">
                         @foreach (var booking in slots)
                         {
-                            <div style="@BookingCardStyle(booking)"
+                            <div class="bn-calendar-booking"
+                                 style="@BookingCardStyle(booking)"
                                  @onclick="() => OpenBookingDetailsAsync(booking)">
                                 <div style="font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@booking.ClientName</div>
-                                <div style="font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;">@booking.ServiceName</div>
+                                <div style="font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">@booking.StartsAt.ToString("HH:mm") · @booking.ServiceName</div>
                             </div>
                         }
                     </div>
                 }
             </div>
         }
+    </div>
     </div>
 </div>
 
@@ -202,7 +205,7 @@
     }
 
     private static string BookingCardStyle(BooknovaApiClient.BookingDto booking) =>
-        $"background: {SlotGradients[Math.Abs(booking.Id.GetHashCode()) % SlotGradients.Length]}; border-radius: 9px; padding: 7px 9px; margin-bottom: 4px; cursor: pointer; box-shadow: 0 10px 20px rgba(79,70,229,0.18); border: 1px solid rgba(255,255,255,0.18);";
+        $"background: {SlotGradients[Math.Abs(booking.Id.GetHashCode()) % SlotGradients.Length]};";
 
     private record DayHeader(string DayName, string DayNum, bool IsToday, DateOnly Date);
 

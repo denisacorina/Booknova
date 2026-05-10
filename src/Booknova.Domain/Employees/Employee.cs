@@ -16,6 +16,8 @@ public class Employee : TenantAggregateRoot
     public PhoneNumber? Phone { get; private set; }
     public Commission Commission { get; private set; } = Commission.Default;
     public bool IsActive { get; private set; } = true;
+    public bool? RequiresAdvancePaymentOverride { get; private set; }
+    public decimal? AdvancePaymentAmount { get; private set; }
 
     private readonly List<EmployeeSchedule> _schedules = [];
     public IReadOnlyList<EmployeeSchedule> Schedules => _schedules.AsReadOnly();
@@ -50,6 +52,23 @@ public class Employee : TenantAggregateRoot
     public void SetCommission(Commission commission)
     {
         Commission = commission;
+        SetUpdatedAt();
+    }
+
+    public void UseSalonAdvancePaymentPolicy()
+    {
+        RequiresAdvancePaymentOverride = null;
+        AdvancePaymentAmount = null;
+        SetUpdatedAt();
+    }
+
+    public void SetAdvancePaymentPolicy(bool required, decimal amount)
+    {
+        if (amount < 0) throw new ArgumentException("Advance payment amount cannot be negative.", nameof(amount));
+        if (required && amount <= 0) throw new ArgumentException("Advance payment amount is required when advance payment is enabled.", nameof(amount));
+
+        RequiresAdvancePaymentOverride = required;
+        AdvancePaymentAmount = required ? amount : 0;
         SetUpdatedAt();
     }
 

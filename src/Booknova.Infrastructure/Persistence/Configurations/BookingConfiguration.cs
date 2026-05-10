@@ -31,6 +31,7 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
 
         builder.Property(b => b.Notes).HasMaxLength(1000);
         builder.Property(b => b.CancellationReason).HasMaxLength(500);
+        builder.Property(b => b.AdvancePaymentAmount).HasPrecision(18, 2);
 
         builder.HasMany(b => b.Slots)
             .WithOne()

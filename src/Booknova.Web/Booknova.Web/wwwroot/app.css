@@ -91,6 +91,249 @@ h1:focus {
     display: flex;
 }
 
+.bn-page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.bn-eyebrow {
+    color: #6B7280;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.bn-page-title {
+    color: #111827;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-top: 4px;
+}
+
+.bn-page-subtitle {
+    color: #6B7280;
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+.bn-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
+}
+
+.bn-card-padded {
+    padding: 20px;
+}
+
+.bn-kpi {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 14px;
+    padding: 18px;
+    min-height: 126px;
+}
+
+.bn-kpi-label {
+    color: #6B7280;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.bn-kpi-value {
+    color: #111827;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1;
+    margin-top: 12px;
+}
+
+.bn-kpi-note {
+    color: #6B7280;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 10px;
+}
+
+.bn-dialog-shell {
+    border-radius: 24px !important;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 0 0, rgba(124, 58, 237, 0.11), transparent 34%),
+        linear-gradient(180deg, #FFFFFF 0%, #FBFAFF 100%) !important;
+    border: 1px solid rgba(124, 58, 237, 0.13);
+    box-shadow: 0 28px 80px rgba(30, 27, 75, 0.22) !important;
+}
+
+.bn-dialog-shell .mud-dialog-title {
+    padding: 22px 24px 16px !important;
+    border-bottom: 1px solid rgba(229, 231, 235, 0.72);
+}
+
+.bn-dialog-shell .mud-dialog-content {
+    padding: 20px 24px !important;
+}
+
+.bn-dialog-shell .mud-dialog-actions {
+    padding: 16px 24px 22px !important;
+    border-top: 1px solid rgba(229, 231, 235, 0.72);
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.bn-dialog-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bn-dialog-icon {
+    align-items: center;
+    background: #F5F3FF;
+    border: 1px solid #E9D5FF;
+    border-radius: 12px;
+    color: #7C3AED;
+    display: flex;
+    flex-shrink: 0;
+    height: 42px;
+    justify-content: center;
+    width: 42px;
+}
+
+.bn-dialog-heading {
+    color: #111827;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.bn-dialog-subtitle {
+    color: #6B7280;
+    font-size: 12px;
+    margin-top: 2px;
+}
+
+.bn-form-panel {
+    background: linear-gradient(145deg, #FFFFFF 0%, #FAF7FF 100%);
+    border: 1px solid rgba(124, 58, 237, 0.11);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+}
+
+.bn-section-label {
+    color: #374151;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.bn-dialog-actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.bn-dialog-actions .mud-button {
+    border-radius: 12px !important;
+    height: 44px;
+    text-transform: none !important;
+    font-weight: 700 !important;
+}
+
+.bn-calendar-shell {
+    background: #FFFFFF;
+    border: 1px solid rgba(124, 58, 237, 0.12);
+    border-radius: 24px;
+    box-shadow: 0 24px 70px rgba(30, 27, 75, 0.08);
+    overflow: hidden;
+}
+
+.bn-calendar-toolbar {
+    align-items: center;
+    background: linear-gradient(135deg, #FFFFFF 0%, #FAF7FF 62%, #FFF7F3 100%);
+    border-bottom: 1px solid rgba(229, 231, 235, 0.8);
+    display: flex;
+    justify-content: space-between;
+    padding: 18px 20px;
+}
+
+.bn-calendar-grid {
+    display: grid;
+    grid-template-columns: 68px repeat(7, minmax(118px, 1fr));
+    min-width: 980px;
+}
+
+.bn-calendar-header-cell {
+    background: rgba(255, 255, 255, 0.8);
+    border-left: 1px solid #EEF0F3;
+    padding: 14px 10px;
+    text-align: center;
+}
+
+.bn-calendar-hour {
+    background: #FAFAFB;
+    border-bottom: 1px solid #F3F4F6;
+    border-right: 1px solid #EEF0F3;
+    color: #9CA3AF;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 10px;
+}
+
+.bn-calendar-cell {
+    background: #FFFFFF;
+    border-bottom: 1px solid #F3F4F6;
+    border-left: 1px solid #EEF0F3;
+    min-height: 70px;
+    padding: 6px;
+}
+
+.bn-calendar-cell-today {
+    background: linear-gradient(180deg, rgba(124, 58, 237, 0.035), rgba(245, 158, 139, 0.025));
+}
+
+.bn-calendar-booking {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    box-shadow: 0 12px 24px rgba(79, 70, 229, 0.18);
+    color: #FFFFFF;
+    cursor: pointer;
+    margin-bottom: 6px;
+    padding: 9px 10px;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.bn-calendar-booking:hover {
+    box-shadow: 0 16px 30px rgba(79, 70, 229, 0.24);
+    transform: translateY(-1px);
+}
+
+.bn-status-pill {
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 5px 9px;
+}
+
+.bn-muted-link {
+    color: #7C3AED;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
 .salon-preview-shell {
     max-width: 1120px;
     margin: 0 auto;

@@ -27,7 +27,10 @@ public sealed class GetEmployeesQueryHandler(IEmployeeRepository employeeReposit
                         schedule.EndsAt.ToString("HH:mm")))
                     .ToList(),
                 employee.Specialty,
-                employee.Commission.Percentage))
+                employee.Commission.Percentage,
+                employee.RequiresAdvancePaymentOverride is null,
+                employee.RequiresAdvancePaymentOverride ?? false,
+                employee.AdvancePaymentAmount ?? 0))
             .ToList();
 
         return Result.Success<IList<EmployeeDto>>(items);

@@ -164,6 +164,12 @@ else
                 <span style="font-weight: 600; color: #111827;">@value</span>
             </div>
         }
+        @if (AdvancePaymentRequired)
+        {
+            <div style="margin-top: 16px; padding: 13px 14px; border-radius: 13px; background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 13px; font-weight: 600;">
+                This appointment requires @AdvancePaymentAmount.ToString("C0") in advance. The salon will request this before confirming the appointment.
+            </div>
+        }
     </div>
 
     @if (_bookingError is not null)
@@ -191,6 +197,8 @@ else
     private Guid? _salonId;
     private Guid? _locationId;
     private Guid? _clientId;
+    private bool _salonRequiresAdvancePayment;
+    private decimal _salonAdvancePaymentAmount;
     private List<BooknovaApiClient.EmployeeDto> _employees = [];
     private List<BooknovaApiClient.ServiceDto> _services = [];
     private BooknovaApiClient.EmployeeDto? _selectedEmployee;
@@ -212,6 +220,9 @@ else
     private IEnumerable<DateOnly> WeekDays =>
         Enumerable.Range(0, 5).Select(i => DateOnly.FromDateTime(_weekStart.AddDays(i)));
 
+    private bool AdvancePaymentRequired => AdvancePaymentAmount > 0;
+    private decimal AdvancePaymentAmount => ResolveAdvancePaymentAmount();
+
     protected override async Task OnInitializedAsync()
     {
         await AuthState.InitializeAsync();
@@ -228,9 +239,13 @@ else
         {
             _salonId = salon.Id;
             _locationId = salon.MainLocationId;
+            var profileTask = Api.GetSalonProfileAsync(salon.Id);
             var empTask = Api.GetEmployeesAsync(salon.Id);
             var svcTask = Api.GetServicesAsync(salon.Id);
-            await Task.WhenAll(empTask, svcTask);
+            await Task.WhenAll(profileTask, empTask, svcTask);
+            var salonProfile = profileTask.Result;
+            _salonRequiresAdvancePayment = salonProfile?.RequiresAdvancePayment ?? false;
+            _salonAdvancePaymentAmount = salonProfile?.AdvancePaymentAmount ?? 0;
             _employees = [.. (empTask.Result ?? [])];
             _services = [.. (svcTask.Result ?? [])];
         }
@@ -376,4 +391,23 @@ else
 
     private static string FormatDuration(int m) =>
         m >= 60 ? $"{m / 60}h{(m % 60 > 0 ? $" {m % 60}m" : "")}" : $"{m}m";
+
+    private decimal ResolveAdvancePaymentAmount()
+    {
+        if (_selectedEmployee is null || _selectedService is null)
+            return 0;
+
+        var required = _selectedEmployee.UsesSalonAdvancePaymentPolicy
+            ? _salonRequiresAdvancePayment
+            : _selectedEmployee.RequiresAdvancePayment;
+
+        if (!required)
+            return 0;
+
+        var configuredAmount = _selectedEmployee.UsesSalonAdvancePaymentPolicy
+            ? _salonAdvancePaymentAmount
+            : _selectedEmployee.AdvancePaymentAmount;
+
+        return Math.Min(configuredAmount, _selectedService.Price);
+    }
 }

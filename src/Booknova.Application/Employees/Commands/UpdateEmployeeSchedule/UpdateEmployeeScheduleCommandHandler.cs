@@ -13,7 +13,7 @@ public sealed class UpdateEmployeeScheduleCommandHandler(
 {
     public async Task<Result<EmployeeDto>> Handle(UpdateEmployeeScheduleCommand request, CancellationToken ct)
     {
-        var employee = await employeeRepository.GetByIdAsync(request.EmployeeId, ct);
+        var employee = await employeeRepository.GetWithScheduleAsync(request.EmployeeId, ct);
         if (employee is null) return Result.NotFound("Employee not found");
 
         var salon = await salonRepository.GetWithLocationsAsync(employee.SalonId, ct);
@@ -58,6 +58,9 @@ public sealed class UpdateEmployeeScheduleCommandHandler(
                     s.EndsAt.ToString("HH:mm")))
                 .ToList(),
             employee.Specialty,
-            employee.Commission.Percentage));
+            employee.Commission.Percentage,
+            employee.RequiresAdvancePaymentOverride is null,
+            employee.RequiresAdvancePaymentOverride ?? false,
+            employee.AdvancePaymentAmount ?? 0));
     }
 }

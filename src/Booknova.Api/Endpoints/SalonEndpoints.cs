@@ -40,7 +40,8 @@ public static class SalonEndpoints
         group.MapPatch("/{id:guid}", async (Guid id, UpdateSalonRequest body, ISender sender) =>
         {
             var result = await sender.Send(new UpdateSalonCommand(
-                id, body.Name, body.Description, body.Website, body.ContactEmail, body.Phone));
+                id, body.Name, body.Description, body.Website, body.ContactEmail, body.Phone,
+                body.RequiresAdvancePayment, body.AdvancePaymentAmount));
             return result.ToHttpResult();
         })
         .WithName("UpdateSalon");
@@ -49,4 +50,11 @@ public static class SalonEndpoints
     }
 }
 
-public sealed record UpdateSalonRequest(string Name, string? Description, string? Website, string? ContactEmail, string? Phone);
+public sealed record UpdateSalonRequest(
+    string Name,
+    string? Description,
+    string? Website,
+    string? ContactEmail,
+    string? Phone,
+    bool RequiresAdvancePayment = false,
+    decimal AdvancePaymentAmount = 0);

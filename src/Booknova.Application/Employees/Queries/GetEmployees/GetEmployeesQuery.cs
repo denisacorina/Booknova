@@ -13,6 +13,9 @@ public sealed record EmployeeDto(
     bool IsActive,
     IList<EmployeeScheduleDto> Schedule,
     string? Specialty = null,
-    decimal CommissionPercentage = 0);
+    decimal CommissionPercentage = 0,
+    bool UsesSalonAdvancePaymentPolicy = true,
+    bool RequiresAdvancePayment = false,
+    decimal AdvancePaymentAmount = 0);
 
 public sealed record EmployeeScheduleDto(string Day, string StartsAt, string EndsAt);

@@ -10,4 +10,6 @@ public sealed record UpdateSalonCommand(
     string? Description,
     string? Website,
     string? ContactEmail,
-    string? Phone) : IRequest<Result<SalonProfileDto>>;
+    string? Phone,
+    bool RequiresAdvancePayment = false,
+    decimal AdvancePaymentAmount = 0) : IRequest<Result<SalonProfileDto>>;

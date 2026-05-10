@@ -17,4 +17,6 @@ public sealed record BookingDto(
     DateTime StartsAt,
     DateTime EndsAt,
     string Status,
-    decimal TotalAmount);
+    decimal TotalAmount,
+    bool AdvancePaymentRequired = false,
+    decimal AdvancePaymentAmount = 0);

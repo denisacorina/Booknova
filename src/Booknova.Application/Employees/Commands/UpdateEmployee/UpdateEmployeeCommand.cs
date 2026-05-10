@@ -10,4 +10,7 @@ public sealed record UpdateEmployeeCommand(
     string LastName,
     string? Phone,
     string? Specialty = null,
-    decimal? CommissionPercentage = null) : IRequest<Result<EmployeeDto>>;
+    decimal? CommissionPercentage = null,
+    bool? UseSalonAdvancePaymentPolicy = null,
+    bool? RequiresAdvancePayment = null,
+    decimal? AdvancePaymentAmount = null) : IRequest<Result<EmployeeDto>>;

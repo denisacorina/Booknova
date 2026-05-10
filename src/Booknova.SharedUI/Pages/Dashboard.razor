@@ -4,204 +4,161 @@
 @inject IAuthStateService AuthState
 @inject IDialogService DialogService
 
-<PageTitle>Dashboard — Booknova</PageTitle>
+<PageTitle>Dashboard - Booknova</PageTitle>
 
-<!-- Greeting header -->
-<div class="d-flex justify-space-between align-center mb-5">
+<div class="bn-page-header">
     <div>
-        <div style="font-size: 12px; color: #6B7280; font-weight: 500; margin-bottom: 4px;">@DateTime.Today.ToString("dddd, d MMMM yyyy")</div>
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827; line-height: 1.2;">
-            Good @_greeting, @_firstName.
-        </div>
-        @if (_todayTotal > 0)
-        {
-            <div style="font-size: 14px; color: #374151; margin-top: 4px;">
-                You have <b style="color: #1E1B4B;">@_todayTotal booking@(_todayTotal == 1 ? "" : "s")</b> today.
-                @if (_confirmedCount > 0)
-                {
-                    <span>@_confirmedCount confirmed.</span>
-                }
-            </div>
-        }
-        else
-        {
-            <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">No bookings scheduled for today.</div>
-        }
+        <div class="bn-eyebrow">@DateTime.Today.ToString("dddd, d MMMM yyyy")</div>
+        <div class="bn-page-title">Good @_greeting, @_firstName</div>
+        <div class="bn-page-subtitle">@DashboardSummary</div>
     </div>
-    <MudButton Variant="Variant.Filled"
-               Color="Color.Primary"
-               StartIcon="@Icons.Material.Filled.Add"
-               Disabled="@(_salonId is null || _isLoading)"
-               OnClick="OpenNewBookingDialogAsync"
-               Style="border-radius: 10px; text-transform: none; font-weight: 600;">
-        New Booking
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="@(_salonId is null || _isLoading)" OnClick="OpenNewBookingDialogAsync" Style="border-radius: 12px; text-transform: none; font-weight: 700;">
+        New booking
     </MudButton>
 </div>
 
-<!-- KPI cards -->
+@if (_errorMessage is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4" Dense="true">@_errorMessage</MudAlert>
+}
+
 <MudGrid Spacing="3" Class="mb-5">
     <MudItem xs="12" sm="6" md="3">
-        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px;">
+        <div class="bn-kpi">
             <div class="d-flex justify-space-between align-center">
-                <span style="font-size: 12px; color: #6B7280; font-weight: 500;">Today's revenue</span>
-                <MudIcon Icon="@Icons.Material.Filled.AttachMoney" Style="color: #1E1B4B; font-size: 16px;" />
+                <span class="bn-kpi-label">Revenue today</span>
+                <MudIcon Icon="@Icons.Material.Outlined.Payments" Style="color: #059669;" />
             </div>
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.6px; margin-top: 8px; color: #111827;">@_revenueToday</div>
-            <div style="font-size: 12px; color: #10B981; font-weight: 600; margin-top: 4px;">completed bookings</div>
+            <div class="bn-kpi-value">@_revenueToday</div>
+            <div class="bn-kpi-note">@_completedCount completed</div>
         </div>
     </MudItem>
     <MudItem xs="12" sm="6" md="3">
-        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px;">
+        <div class="bn-kpi">
             <div class="d-flex justify-space-between align-center">
-                <span style="font-size: 12px; color: #6B7280; font-weight: 500;">Bookings</span>
-                <MudIcon Icon="@Icons.Material.Filled.CalendarToday" Style="color: #7C3AED; font-size: 16px;" />
+                <span class="bn-kpi-label">Bookings</span>
+                <MudIcon Icon="@Icons.Material.Outlined.EventNote" Style="color: #7C3AED;" />
             </div>
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.6px; margin-top: 8px; color: #111827;">@_todayTotal</div>
-            <div style="font-size: 12px; color: #6B7280; font-weight: 600; margin-top: 4px;">@_confirmedCount confirmed</div>
+            <div class="bn-kpi-value">@_todayTotal</div>
+            <div class="bn-kpi-note">@_confirmedCount confirmed</div>
         </div>
     </MudItem>
     <MudItem xs="12" sm="6" md="3">
-        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px;">
+        <div class="bn-kpi">
             <div class="d-flex justify-space-between align-center">
-                <span style="font-size: 12px; color: #6B7280; font-weight: 500;">Utilisation</span>
-                <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Style="color: #10B981; font-size: 16px;" />
+                <span class="bn-kpi-label">Completion</span>
+                <MudIcon Icon="@Icons.Material.Outlined.CheckCircle" Style="color: #2563EB;" />
             </div>
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.6px; margin-top: 8px; color: #111827;">@_completionRate</div>
-            <div style="font-size: 12px; color: #10B981; font-weight: 600; margin-top: 4px;">completion rate</div>
+            <div class="bn-kpi-value">@_completionRate</div>
+            <div class="bn-kpi-note">finished appointments</div>
         </div>
     </MudItem>
     <MudItem xs="12" sm="6" md="3">
-        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px;">
+        <div class="bn-kpi">
             <div class="d-flex justify-space-between align-center">
-                <span style="font-size: 12px; color: #6B7280; font-weight: 500;">Pending</span>
-                <MudIcon Icon="@Icons.Material.Filled.HourglassEmpty" Style="color: #F59E0B; font-size: 16px;" />
+                <span class="bn-kpi-label">Needs action</span>
+                <MudIcon Icon="@Icons.Material.Outlined.PendingActions" Style="color: #D97706;" />
             </div>
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.6px; margin-top: 8px; color: #111827;">@_pendingCount</div>
-            <div style="font-size: 12px; color: #F59E0B; font-weight: 600; margin-top: 4px;">awaiting confirmation</div>
+            <div class="bn-kpi-value">@_pendingCount</div>
+            <div class="bn-kpi-note">pending confirmation</div>
         </div>
     </MudItem>
 </MudGrid>
 
 <MudGrid Spacing="3">
-    <!-- Today's agenda -->
-    <MudItem xs="12" md="7">
-        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px; min-height: 360px;">
+    <MudItem xs="12" md="8">
+        <div class="bn-card bn-card-padded" style="min-height: 440px;">
             <div class="d-flex justify-space-between align-center mb-4">
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 600; color: #111827;">Today's agenda</div>
-                <a href="/calendar" style="font-size: 12px; color: #7C3AED; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
-                    Open calendar
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </a>
+                <div>
+                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827;">Today's agenda</div>
+                    <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">Sorted by appointment start time</div>
+                </div>
+                <a class="bn-muted-link" href="/calendar">Open calendar</a>
             </div>
 
             @if (_isLoading)
             {
-                @for (var i = 0; i < 4; i++)
+                @for (var i = 0; i < 5; i++)
                 {
-                    <MudSkeleton Class="mb-3" Height="60px" Style="border-radius: 10px;" />
+                    <MudSkeleton Class="mb-3" Height="64px" Style="border-radius: 12px;" />
                 }
             }
             else if (_recentBookings.Count == 0)
             {
-                <div class="d-flex flex-column align-center gap-2 py-8">
-                    <MudIcon Icon="@Icons.Material.Outlined.CalendarToday" Size="Size.Large" Style="color: #D1D5DB;" />
-                    <MudText Typo="Typo.body2" Style="color: #9CA3AF;">No bookings today</MudText>
+                <div class="d-flex flex-column align-center justify-center" style="min-height: 280px;">
+                    <MudIcon Icon="@Icons.Material.Outlined.EventBusy" Size="Size.Large" Style="color: #D1D5DB;" />
+                    <div style="font-size: 14px; color: #6B7280; margin-top: 12px;">No appointments today</div>
                 </div>
             }
             else
             {
-                @foreach (var booking in _recentBookings)
-                {
-                    var status = GetAgendaStatus(booking);
-                    var rowBg  = status == "in" ? "rgba(124,58,237,0.05)" : "transparent";
-                    var rowBorder = status == "in" ? "1px solid rgba(124,58,237,0.2)" : "1px solid transparent";
-                    <div style="display: grid; grid-template-columns: 64px 4px 1fr auto; gap: 14px; align-items: center; padding: 12px; border-radius: 10px; background: @rowBg; border: @rowBorder; margin-bottom: 6px;">
-                        <div>
-                            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 700; color: #111827;">@booking.StartsAt.ToString("HH:mm")</div>
-                            <div style="font-size: 11px; color: #6B7280; font-weight: 500;">@GetDurationLabel(booking)</div>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    @foreach (var booking in _recentBookings)
+                    {
+                        var status = GetAgendaStatus(booking);
+                        <div style="display: grid; grid-template-columns: 76px 1fr auto; gap: 14px; align-items: center; padding: 14px; border: 1px solid #EEF0F3; border-radius: 12px; background: @(status == "in" ? "#F5F3FF" : "#FFFFFF");">
+                            <div>
+                                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #111827;">@booking.StartsAt.ToString("HH:mm")</div>
+                                <div style="font-size: 11px; color: #6B7280;">@GetDurationLabel(booking)</div>
+                            </div>
+                            <div style="min-width: 0;">
+                                <div style="font-size: 14px; font-weight: 800; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@booking.ServiceName</div>
+                                <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">@booking.ClientName with @booking.EmployeeName</div>
+                            </div>
+                            <span class="bn-status-pill" style="background: @StatusBackground(booking.Status); color: @StatusColor(booking.Status);">
+                                @(status == "in" ? "In progress" : status == "next" ? "Up next" : booking.Status)
+                            </span>
                         </div>
-                        <div style="width: 4px; height: 36px; border-radius: 4px; background: @SlotColor(booking);"></div>
-                        <div>
-                            <div style="font-size: 14px; font-weight: 600; color: #111827;">@booking.ServiceName</div>
-                            <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">@booking.ClientName · with @booking.EmployeeName</div>
-                        </div>
-                        <div>
-                            @if (status == "in")
-                            {
-                                <span style="padding: 3px 10px; border-radius: 999px; background: rgba(124,58,237,0.1); color: #7C3AED; font-size: 11px; font-weight: 600;">In progress</span>
-                            }
-                            else if (status == "next")
-                            {
-                                <span style="padding: 3px 10px; border-radius: 999px; background: rgba(245,158,139,0.15); color: #D97706; font-size: 11px; font-weight: 600;">Up next</span>
-                            }
-                            else
-                            {
-                                <span style="font-size: 12px; color: #9CA3AF; font-weight: 500;">@booking.Status</span>
-                            }
-                        </div>
-                    </div>
-                }
+                    }
+                </div>
             }
         </div>
     </MudItem>
 
-    <!-- Right column: revenue sparkline + quick stats -->
-    <MudItem xs="12" md="5">
+    <MudItem xs="12" md="4">
         <div style="display: flex; flex-direction: column; gap: 16px;">
-
-            <!-- Revenue sparkline card (dark) -->
-            <div style="background: #1E1B4B; color: #fff; border-radius: 16px; padding: 22px; position: relative; overflow: hidden;">
-                <div style="position: absolute; right: -50px; top: -50px; width: 180px; height: 180px; background: radial-gradient(circle, rgba(124,58,237,0.4), transparent 65%); pointer-events: none;"></div>
-                <div style="position: relative;">
-                    <div style="font-size: 11px; opacity: 0.65; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;">This week</div>
-                    <svg viewBox="0 0 280 80" width="100%" height="80" style="margin-top: 10px; display: block;">
-                        <defs>
-                            <linearGradient id="rev-g" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="#F59E8B" stop-opacity="0.4" />
-                                <stop offset="100%" stop-color="#F59E8B" stop-opacity="0" />
-                            </linearGradient>
-                        </defs>
-                        <path d="M0 60 L40 50 L80 56 L120 38 L160 44 L200 28 L240 32 L280 16" fill="none" stroke="#F59E8B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-                        <path d="M0 60 L40 50 L80 56 L120 38 L160 44 L200 28 L240 32 L280 16 L280 80 L0 80 Z" fill="url(#rev-g)" />
-                    </svg>
-                    <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; opacity: 0.6;">
-                        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
-                    </div>
+            <div class="bn-card bn-card-padded">
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827;">Today by status</div>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
+                    @foreach (var item in StatusItems)
+                    {
+                        var percent = _todayTotal == 0 ? 0 : (int)Math.Round(item.Count * 100.0 / _todayTotal);
+                        <div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
+                                <span style="font-size: 13px; font-weight: 700; color: #374151;">@item.Label</span>
+                                <span style="font-size: 12px; color: #6B7280;">@item.Count</span>
+                            </div>
+                            <div style="height: 8px; border-radius: 999px; background: #F3F4F6; overflow: hidden;">
+                                <div style="height: 100%; width: @(percent)%; background: @item.Color; border-radius: 999px;"></div>
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
 
-            <!-- Upcoming slots -->
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 22px; flex: 1;">
+            <div class="bn-card bn-card-padded">
                 <div class="d-flex justify-space-between align-center mb-3">
-                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 600; color: #111827;">Upcoming</div>
-                    <a href="/calendar" style="font-size: 12px; color: #7C3AED; font-weight: 600; text-decoration: none;">View calendar</a>
+                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827;">Upcoming</div>
+                    <a class="bn-muted-link" href="/bookings">View all</a>
                 </div>
-
                 @if (_isLoading)
                 {
                     @for (var i = 0; i < 3; i++)
                     {
-                        <MudSkeleton Class="mb-3" Height="48px" Style="border-radius: 8px;" />
+                        <MudSkeleton Class="mb-3" Height="48px" Style="border-radius: 10px;" />
                     }
                 }
                 else if (_upcomingSlots.Count == 0)
                 {
-                    <div class="d-flex flex-column align-center gap-2 py-4">
-                        <MudIcon Icon="@Icons.Material.Outlined.EventBusy" Style="color: #D1D5DB;" />
-                        <MudText Typo="Typo.body2" Style="color: #9CA3AF;">No upcoming appointments</MudText>
-                    </div>
+                    <div style="font-size: 13px; color: #6B7280; padding: 12px 0;">No more appointments today.</div>
                 }
                 else
                 {
                     @foreach (var slot in _upcomingSlots)
                     {
-                        <div class="d-flex gap-3 mb-3">
-                            <div style="width: 3px; border-radius: 4px; background: @SlotColor(slot); flex-shrink: 0; min-height: 40px;"></div>
-                            <div>
-                                <div style="font-size: 13px; font-weight: 600; color: #111827;">@slot.ClientName</div>
-                                <div style="font-size: 12px; color: #6B7280;">@slot.StartsAt.ToString("HH:mm") · @slot.ServiceName</div>
-                                <div style="font-size: 11px; color: #9CA3AF;">with @slot.EmployeeName</div>
-                            </div>
+                        <div style="padding: 12px 0; border-bottom: 1px solid #F3F4F6;">
+                            <div style="font-size: 13px; font-weight: 800; color: #111827;">@slot.StartsAt.ToString("HH:mm") - @slot.ClientName</div>
+                            <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">@slot.ServiceName with @slot.EmployeeName</div>
                         </div>
                     }
                 }
@@ -209,11 +166,6 @@
         </div>
     </MudItem>
 </MudGrid>
-
-@if (_errorMessage is not null)
-{
-    <MudAlert Severity="Severity.Warning" Class="mt-4" Dense="true">@_errorMessage</MudAlert>
-}
 
 @code {
     private bool _isLoading = true;
@@ -223,21 +175,35 @@
     private int _todayTotal;
     private int _confirmedCount;
     private int _pendingCount;
-    private string _revenueToday = "—";
-    private string _completionRate = "—";
+    private int _completedCount;
+    private int _cancelledCount;
+    private int _noShowCount;
+    private string _revenueToday = "-";
+    private string _completionRate = "-";
 
-    private string _firstName = "";
+    private string _firstName = "there";
     private string _greeting = "morning";
 
     private List<BooknovaApiClient.BookingDto> _recentBookings = [];
-    private List<BooknovaApiClient.BookingDto> _upcomingSlots  = [];
+    private List<BooknovaApiClient.BookingDto> _upcomingSlots = [];
 
-    private static readonly string[] SlotColors = ["#7C3AED", "#10B981", "#F59E0B", "#3B82F6", "#F59E8B"];
+    private string DashboardSummary => _todayTotal > 0
+        ? $"{_todayTotal} booking{(_todayTotal == 1 ? "" : "s")} today, {_pendingCount} pending."
+        : "No bookings scheduled for today.";
+
+    private (string Label, int Count, string Color)[] StatusItems =>
+    [
+        ("Confirmed", _confirmedCount, "#7C3AED"),
+        ("Pending", _pendingCount, "#D97706"),
+        ("Completed", _completedCount, "#059669"),
+        ("Cancelled", _cancelledCount, "#DC2626"),
+        ("No-show", _noShowCount, "#6B7280")
+    ];
 
     protected override async Task OnInitializedAsync()
     {
         _firstName = AuthState.User?.FindFirst("given_name")?.Value ?? "there";
-        _greeting  = DateTime.Now.Hour < 12 ? "morning" : DateTime.Now.Hour < 18 ? "afternoon" : "evening";
+        _greeting = DateTime.Now.Hour < 12 ? "morning" : DateTime.Now.Hour < 18 ? "afternoon" : "evening";
         await LoadDashboardAsync();
     }
 
@@ -260,10 +226,12 @@
             var today = DateOnly.FromDateTime(DateTime.Today);
             var bookings = await Api.GetBookingsAsync(_salonId.Value, today) ?? [];
 
-            _todayTotal     = bookings.Count;
+            _todayTotal = bookings.Count;
             _confirmedCount = bookings.Count(b => b.Status == "Confirmed");
-            _pendingCount   = bookings.Count(b => b.Status == "Pending");
-            var completed   = bookings.Count(b => b.Status == "Completed");
+            _pendingCount = bookings.Count(b => b.Status == "Pending");
+            _completedCount = bookings.Count(b => b.Status == "Completed");
+            _cancelledCount = bookings.Count(b => b.Status == "Cancelled");
+            _noShowCount = bookings.Count(b => b.Status == "NoShow");
 
             _revenueToday = bookings
                 .Where(b => b.Status == "Completed")
@@ -271,12 +239,12 @@
                 .ToString("C0");
 
             _completionRate = _todayTotal > 0
-                ? $"{(int)Math.Round(completed * 100.0 / _todayTotal)}%"
-                : "—";
+                ? $"{(int)Math.Round(_completedCount * 100.0 / _todayTotal)}%"
+                : "-";
 
             var now = DateTime.Now;
-            _recentBookings = [.. bookings.OrderBy(b => b.StartsAt).Take(6)];
-            _upcomingSlots  = [.. bookings
+            _recentBookings = [.. bookings.OrderBy(b => b.StartsAt).Take(8)];
+            _upcomingSlots = [.. bookings
                 .Where(b => b.StartsAt > now && b.Status is "Confirmed" or "Pending")
                 .OrderBy(b => b.StartsAt)
                 .Take(4)];
@@ -307,27 +275,44 @@
             MaxWidth = MaxWidth.Medium
         };
 
-        var dialog = await DialogService.ShowAsync<NewBookingDialog>("New Booking", parameters, options);
+        var dialog = await DialogService.ShowAsync<NewBookingDialog>("New booking", parameters, options);
         var result = await dialog.Result;
 
         if (result?.Canceled == false)
             await LoadDashboardAsync();
     }
 
-    private string GetAgendaStatus(BooknovaApiClient.BookingDto b)
+    private string GetAgendaStatus(BooknovaApiClient.BookingDto booking)
     {
         var now = DateTime.Now;
-        if (b.StartsAt <= now && b.EndsAt >= now) return "in";
-        if (b.StartsAt > now && b.StartsAt <= now.AddMinutes(30)) return "next";
+        if (booking.StartsAt <= now && booking.EndsAt >= now) return "in";
+        if (booking.StartsAt > now && booking.StartsAt <= now.AddMinutes(30)) return "next";
         return "other";
     }
 
-    private static string GetDurationLabel(BooknovaApiClient.BookingDto b)
+    private static string GetDurationLabel(BooknovaApiClient.BookingDto booking)
     {
-        var mins = (int)(b.EndsAt - b.StartsAt).TotalMinutes;
-        return mins >= 60 ? $"{mins / 60}h{(mins % 60 > 0 ? $" {mins % 60}m" : "")}" : $"{mins}m";
+        var minutes = (int)(booking.EndsAt - booking.StartsAt).TotalMinutes;
+        return minutes >= 60 ? $"{minutes / 60}h{(minutes % 60 > 0 ? $" {minutes % 60}m" : "")}" : $"{minutes}m";
     }
 
-    private static string SlotColor(BooknovaApiClient.BookingDto b) =>
-        SlotColors[Math.Abs(b.Id.GetHashCode()) % SlotColors.Length];
+    private static string StatusBackground(string status) => status switch
+    {
+        "Confirmed" => "#F5F3FF",
+        "Pending" => "#FFFBEB",
+        "Completed" => "#ECFDF5",
+        "Cancelled" => "#FEF2F2",
+        "NoShow" => "#F3F4F6",
+        _ => "#F9FAFB"
+    };
+
+    private static string StatusColor(string status) => status switch
+    {
+        "Confirmed" => "#7C3AED",
+        "Pending" => "#D97706",
+        "Completed" => "#059669",
+        "Cancelled" => "#DC2626",
+        "NoShow" => "#6B7280",
+        _ => "#374151"
+    };
 }

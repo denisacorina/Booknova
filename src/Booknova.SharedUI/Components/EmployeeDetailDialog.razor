@@ -1,6 +1,6 @@
 @inject BooknovaApiClient Api
 
-<MudDialog Style="border-radius: 16px;">
+<MudDialog Class="bn-dialog-shell">
     <TitleContent>
         <div class="d-flex align-center gap-3">
             <div style="width: 44px; height: 44px; border-radius: 50%; background: @_avatarBg; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex-shrink: 0;">
@@ -38,6 +38,36 @@
                                  Adornment="Adornment.End" AdornmentText="%" />
             </MudItem>
         </MudGrid>
+
+        <div style="border: 1px solid #EEF0F3; border-radius: 14px; background: #FAFAFB; padding: 14px; margin-bottom: 20px;">
+            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 4px;">Advance payment</div>
+            <div style="font-size: 12px; color: #6B7280; margin-bottom: 12px;">Override the salon default for this employee when their services are booked.</div>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="5">
+                    <MudSwitch @bind-Value="_useSalonAdvancePaymentPolicy"
+                               Color="Color.Primary"
+                               Disabled="@_isSaving"
+                               Label="Use salon default" />
+                </MudItem>
+                <MudItem xs="12" sm="3">
+                    <MudSwitch @bind-Value="_requiresAdvancePayment"
+                               Color="Color.Primary"
+                               Disabled="@(_isSaving || _useSalonAdvancePaymentPolicy)"
+                               Label="Require" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudNumericField @bind-Value="_advancePaymentAmount"
+                                     Label="Amount"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Min="0"
+                                     Adornment="Adornment.Start"
+                                     AdornmentText="€"
+                                     ReadOnly="@(_useSalonAdvancePaymentPolicy || !_requiresAdvancePayment)"
+                                     Disabled="@_isSaving" />
+                </MudItem>
+            </MudGrid>
+        </div>
 
         <!-- Stats row -->
         <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
@@ -124,6 +154,9 @@
     private string? _phone;
     private string? _specialty;
     private decimal _commissionPct;
+    private bool _useSalonAdvancePaymentPolicy = true;
+    private bool _requiresAdvancePayment;
+    private decimal _advancePaymentAmount;
     private List<ScheduleDay> _schedule = [];
 
     private string FullName => $"{_firstName} {_lastName}".Trim();
@@ -142,6 +175,9 @@
         _phone     = Employee.Phone;
         _specialty = Employee.Specialty;
         _commissionPct = Employee.CommissionPercentage;
+        _useSalonAdvancePaymentPolicy = Employee.UsesSalonAdvancePaymentPolicy;
+        _requiresAdvancePayment = Employee.RequiresAdvancePayment;
+        _advancePaymentAmount = Employee.AdvancePaymentAmount;
         _isActive  = Employee.IsActive;
         _schedule  = BuildSchedule(Employee.Schedule);
         _isLoading = false;
@@ -165,7 +201,10 @@
                     _firstName.Trim(), _lastName.Trim(),
                     string.IsNullOrWhiteSpace(_phone) ? null : _phone.Trim(),
                     string.IsNullOrWhiteSpace(_specialty) ? null : _specialty.Trim(),
-                    _commissionPct));
+                    _commissionPct,
+                    _useSalonAdvancePaymentPolicy,
+                    _requiresAdvancePayment,
+                    _advancePaymentAmount));
 
             updated = await Api.UpdateEmployeeScheduleAsync(Employee.Id,
                 new BooknovaApiClient.UpdateEmployeeScheduleRequest(

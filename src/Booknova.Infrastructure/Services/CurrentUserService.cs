@@ -12,12 +12,14 @@ public class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICur
     {
         get
         {
-            var claim = User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var claim = User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? User?.FindFirst("sub")?.Value;
             return Guid.TryParse(claim, out var id) ? id : null;
         }
     }
 
-    public string? Email => User?.FindFirst(ClaimTypes.Email)?.Value;
+    public string? Email => User?.FindFirst(ClaimTypes.Email)?.Value
+        ?? User?.FindFirst("email")?.Value;
     public bool IsAuthenticated => User?.Identity?.IsAuthenticated ?? false;
     public IEnumerable<string> Roles => User?.Claims
         .Where(c => c.Type == ClaimTypes.Role)

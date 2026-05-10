@@ -2,20 +2,20 @@
 @layout AppLayout
 @inject BooknovaApiClient Api
 
-<PageTitle>Reports — Booknova</PageTitle>
+<PageTitle>Reports - Booknova</PageTitle>
 
-<!-- Header -->
-<div class="d-flex justify-space-between align-center mb-5" style="flex-wrap: wrap; gap: 12px;">
+<div class="bn-page-header">
     <div>
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Reports</div>
-        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">Revenue, bookings &amp; performance analytics</div>
+        <div class="bn-eyebrow">Analytics</div>
+        <div class="bn-page-title">Reports</div>
+        <div class="bn-page-subtitle">@_periodDates</div>
     </div>
     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
         @foreach (var range in _ranges)
         {
             var active = _activeRange == range.Key;
             <button @onclick="() => SelectRange(range.Key)"
-                    style="padding: 7px 16px; border-radius: 10px; font-size: 13px; font-weight: @(active ? "700" : "500"); border: 1px solid @(active ? "#7C3AED" : "#E5E7EB"); background: @(active ? "#7C3AED" : "#FFFFFF"); color: @(active ? "#FFFFFF" : "#374151"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif; transition: all 0.15s;">
+                    style="padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: @(active ? "800" : "600"); border: 1px solid @(active ? "#1E1B4B" : "#E5E7EB"); background: @(active ? "#1E1B4B" : "#FFFFFF"); color: @(active ? "#FFFFFF" : "#374151"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
                 @range.Value
             </button>
         }
@@ -25,18 +25,14 @@
 @if (_isLoading)
 {
     <MudGrid Spacing="3" Class="mb-5">
-        @for (var i = 0; i < 6; i++)
+        @for (var i = 0; i < 4; i++)
         {
-            <MudItem xs="6" md="2">
-                <MudSkeleton Height="88px" Style="border-radius: 16px;" />
+            <MudItem xs="12" sm="6" md="3">
+                <MudSkeleton Height="126px" Style="border-radius: 14px;" />
             </MudItem>
         }
     </MudGrid>
-    <MudSkeleton Height="280px" Style="border-radius: 16px; margin-bottom: 20px;" />
-    <MudGrid Spacing="3">
-        <MudItem xs="12" md="7"><MudSkeleton Height="200px" Style="border-radius: 16px;" /></MudItem>
-        <MudItem xs="12" md="5"><MudSkeleton Height="200px" Style="border-radius: 16px;" /></MudItem>
-    </MudGrid>
+    <MudSkeleton Height="320px" Style="border-radius: 14px;" />
 }
 else if (_data is null)
 {
@@ -44,193 +40,146 @@ else if (_data is null)
 }
 else
 {
-    <!-- KPI row: 6 cards -->
     <MudGrid Spacing="3" Class="mb-5">
-        <!-- Revenue -->
-        <MudItem xs="6" md="2">
-            <div style="background: linear-gradient(145deg, #FFFFFF 0%, #FAF7FF 100%); border: 1px solid rgba(124,58,237,0.14); border-radius: 16px; padding: 16px 18px; height: 100%;">
-                <div style="font-size: 11px; color: #7C3AED; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px;">Revenue</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: #111827; letter-spacing: -0.5px;">@_data.TotalRevenue.ToString("C0")</div>
-                @if (_data.GrowthPercent.HasValue)
-                {
-                    var pos = _data.GrowthPercent.Value >= 0;
-                    <div style="font-size: 11px; color: @(pos ? "#10B981" : "#EF4444"); font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 3px;">
-                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            @if (pos) { <path d="M18 15l-6-6-6 6"/> } else { <path d="M6 9l6 6 6-6"/> }
-                        </svg>
-                        @(Math.Abs(_data.GrowthPercent.Value))% vs prev.
-                    </div>
-                }
+        <MudItem xs="12" sm="6" md="3">
+            <div class="bn-kpi">
+                <div class="bn-kpi-label">Revenue</div>
+                <div class="bn-kpi-value">@_data.TotalRevenue.ToString("C0")</div>
+                <div class="bn-kpi-note">@GrowthLabel</div>
             </div>
         </MudItem>
-
-        <!-- Avg booking value -->
-        <MudItem xs="6" md="2">
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 16px 18px; height: 100%;">
-                <div style="font-size: 11px; color: #6B7280; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px;">Avg Value</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: #111827; letter-spacing: -0.5px;">@_avgBookingValue</div>
-                <div style="font-size: 11px; color: #9CA3AF; margin-top: 6px;">per completed booking</div>
+        <MudItem xs="12" sm="6" md="3">
+            <div class="bn-kpi">
+                <div class="bn-kpi-label">Bookings</div>
+                <div class="bn-kpi-value">@_data.TotalBookings</div>
+                <div class="bn-kpi-note">@_data.CompletedCount completed</div>
             </div>
         </MudItem>
-
-        <!-- Completion rate -->
-        <MudItem xs="6" md="2">
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 16px 18px; height: 100%;">
-                <div style="font-size: 11px; color: #6B7280; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px;">Completion</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: @(_completionRate >= 70 ? "#10B981" : _completionRate >= 50 ? "#F59E0B" : "#EF4444"); letter-spacing: -0.5px;">@_completionRate%</div>
-                <div style="font-size: 11px; color: #9CA3AF; margin-top: 6px;">of all bookings</div>
+        <MudItem xs="12" sm="6" md="3">
+            <div class="bn-kpi">
+                <div class="bn-kpi-label">Average value</div>
+                <div class="bn-kpi-value">@_avgBookingValue</div>
+                <div class="bn-kpi-note">per completed booking</div>
             </div>
         </MudItem>
-
-        <!-- Total bookings -->
-        <MudItem xs="6" md="2">
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 16px 18px; height: 100%;">
-                <div style="font-size: 11px; color: #6B7280; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px;">Bookings</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: #111827; letter-spacing: -0.5px;">@_data.TotalBookings</div>
-                <div style="font-size: 11px; color: #9CA3AF; margin-top: 6px;">@_data.CompletedCount completed</div>
-            </div>
-        </MudItem>
-
-        <!-- Cancelled + no-show -->
-        <MudItem xs="6" md="2">
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 16px 18px; height: 100%;">
-                <div style="font-size: 11px; color: #6B7280; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px;">Missed</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: #EF4444; letter-spacing: -0.5px;">@(_data.NoShowCount + _data.CancelledCount)</div>
-                <div style="font-size: 11px; color: #9CA3AF; margin-top: 6px;">@_data.NoShowCount no-show · @_data.CancelledCount cancel</div>
-            </div>
-        </MudItem>
-
-        <!-- Daily avg revenue -->
-        <MudItem xs="6" md="2">
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 16px 18px; height: 100%;">
-                <div style="font-size: 11px; color: #6B7280; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px;">Daily Avg</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: #111827; letter-spacing: -0.5px;">@_dailyAvgRevenue</div>
-                <div style="font-size: 11px; color: #9CA3AF; margin-top: 6px;">revenue / day</div>
+        <MudItem xs="12" sm="6" md="3">
+            <div class="bn-kpi">
+                <div class="bn-kpi-label">Completion</div>
+                <div class="bn-kpi-value">@_completionRate%</div>
+                <div class="bn-kpi-note">@(_data.NoShowCount + _data.CancelledCount) missed or cancelled</div>
             </div>
         </MudItem>
     </MudGrid>
 
-    <!-- Revenue chart (full width) -->
-    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px; margin-bottom: 20px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 8px;">
-            <div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 17px; font-weight: 600; color: #111827;">Daily revenue</div>
-                <div style="font-size: 12px; color: #9CA3AF; margin-top: 2px;">@_periodDates</div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
-                <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6B7280;">
-                    <div style="width: 24px; height: 3px; border-radius: 2px; background: #7C3AED;"></div>
-                    Revenue
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="8">
+            <div class="bn-card bn-card-padded">
+                <div class="d-flex justify-space-between align-center mb-4">
+                    <div>
+                        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827;">Daily revenue</div>
+                        <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">Revenue and booking volume by day</div>
+                    </div>
+                    <span class="bn-status-pill" style="background: #F5F3FF; color: #7C3AED;">@_dailyAvgRevenue daily avg</span>
                 </div>
-                @if (_data.GrowthPercent.HasValue)
-                {
-                    var g = _data.GrowthPercent.Value;
-                    var positive = g >= 0;
-                    <span style="font-size: 12px; font-weight: 700; color: @(positive ? "#10B981" : "#EF4444"); background: @(positive ? "#D1FAE5" : "#FEE2E2"); padding: 4px 10px; border-radius: 999px;">
-                        @(positive ? "+" : "")@g% vs prev.
-                    </span>
-                }
-            </div>
-        </div>
-        @((MarkupString)_revenueChartSvg)
-    </div>
 
-    <MudGrid Spacing="3" Class="mb-5">
-        <!-- Top services - left -->
-        <MudItem xs="12" md="7">
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px; height: 100%;">
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 17px; font-weight: 600; color: #111827; margin-bottom: 20px;">Top services by revenue</div>
-                @if (_data.TopServices.Count == 0)
+                @if (_data.DailyRevenue.Count == 0)
                 {
-                    <div style="text-align: center; color: #9CA3AF; padding: 32px 0; font-size: 13px;">No completed bookings with services in this period</div>
+                    <div style="padding: 40px 0; text-align: center; color: #6B7280;">No revenue in this period.</div>
                 }
                 else
                 {
-                    var maxRev = (double)_data.TopServices.Max(s => s.Revenue);
-                    if (maxRev == 0) maxRev = 1;
-                    var totalSvcRev = _data.TopServices.Sum(s => s.Revenue);
-                    var rankColors = new[] { "#F59E0B", "#9CA3AF", "#CD7F32", "#7C3AED", "#10B981", "#3B82F6", "#EF4444", "#6B7280" };
-                    <div style="display: flex; flex-direction: column; gap: 14px;">
-                        @{int idx = 0;}
-                        @foreach (var svc in _data.TopServices)
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        @foreach (var day in _data.DailyRevenue)
                         {
-                            var barPct = (int)Math.Round((double)svc.Revenue / maxRev * 100);
-                            var sharePct = totalSvcRev > 0 ? (int)Math.Round((double)svc.Revenue / (double)totalSvcRev * 100) : 0;
-                            var rankColor = rankColors[Math.Min(idx, rankColors.Length - 1)];
-                            <div>
-                                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
-                                    <div style="width: 22px; height: 22px; border-radius: 6px; background: @(rankColor)18; color: @rankColor; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">@(idx + 1)</div>
-                                    <div style="flex: 1; min-width: 0;">
-                                        <div style="font-size: 13px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@svc.ServiceName</div>
-                                    </div>
-                                    <div style="flex-shrink: 0; text-align: right;">
-                                        <div style="font-size: 13px; font-weight: 700; color: #111827;">@svc.Revenue.ToString("C0")</div>
-                                        <div style="font-size: 10px; color: #9CA3AF;">@svc.Count booking@(svc.Count == 1 ? "" : "s") · @sharePct% of total</div>
-                                    </div>
+                            var percent = RevenuePercent(day.Revenue);
+                            <div style="display: grid; grid-template-columns: 86px 1fr 96px; gap: 12px; align-items: center;">
+                                <div style="font-size: 12px; font-weight: 700; color: #374151;">@day.Date.ToString("dd MMM")</div>
+                                <div style="height: 30px; border-radius: 8px; background: #F3F4F6; overflow: hidden;">
+                                    <div style="height: 100%; width: @(percent)%; background: #7C3AED; border-radius: 8px;"></div>
                                 </div>
-                                <div style="height: 7px; border-radius: 4px; background: #F3F4F6; overflow: hidden;">
-                                    <div style="height: 100%; width: @(barPct)%; background: linear-gradient(90deg, @rankColor, @(rankColor)AA); border-radius: 4px; transition: width 0.4s ease;"></div>
+                                <div style="text-align: right;">
+                                    <div style="font-size: 13px; font-weight: 800; color: #111827;">@day.Revenue.ToString("C0")</div>
+                                    <div style="font-size: 11px; color: #6B7280;">@day.BookingCount booking@(day.BookingCount == 1 ? "" : "s")</div>
                                 </div>
                             </div>
-                            idx++;
                         }
                     </div>
                 }
             </div>
         </MudItem>
 
-        <!-- Status breakdown - right -->
-        <MudItem xs="12" md="5">
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px; height: 100%;">
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 17px; font-weight: 600; color: #111827; margin-bottom: 20px;">Booking breakdown</div>
+        <MudItem xs="12" md="4">
+            <div class="bn-card bn-card-padded" style="height: 100%;">
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827; margin-bottom: 16px;">Booking status</div>
                 @if (_data.TotalBookings == 0)
                 {
-                    <div style="text-align: center; color: #9CA3AF; padding: 32px 0; font-size: 13px;">No bookings in this period</div>
+                    <div style="color: #6B7280; font-size: 13px;">No bookings in this period.</div>
                 }
                 else
                 {
-                    <!-- Mini donut -->
-                    <div style="display: flex; justify-content: center; margin-bottom: 20px;">
-                        @((MarkupString)_donutSvg)
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        @foreach (var item in StatusItems)
+                        {
+                            var percent = (int)Math.Round(item.Count * 100.0 / _data.TotalBookings);
+                            <div>
+                                <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px;">
+                                    <span style="font-size: 13px; font-weight: 700; color: #374151;">@item.Label</span>
+                                    <span style="font-size: 12px; color: #6B7280;">@item.Count - @percent%</span>
+                                </div>
+                                <div style="height: 8px; border-radius: 999px; background: #F3F4F6; overflow: hidden;">
+                                    <div style="height: 100%; width: @(percent)%; border-radius: 999px; background: @item.Color;"></div>
+                                </div>
+                            </div>
+                        }
                     </div>
-                    @foreach (var (label, count, color) in _statusItems)
-                    {
-                        var pct = (int)Math.Round(count * 100.0 / _data.TotalBookings);
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                            <div style="width: 10px; height: 10px; border-radius: 3px; background: @color; flex-shrink: 0;"></div>
-                            <div style="font-size: 13px; color: #374151; font-weight: 500; flex: 1;">@label</div>
-                            <div style="font-size: 13px; color: #111827; font-weight: 700;">@count</div>
-                            <div style="font-size: 12px; color: #9CA3AF; width: 36px; text-align: right;">@pct%</div>
-                        </div>
-                    }
                 }
             </div>
         </MudItem>
-    </MudGrid>
 
-    <!-- Forecast / summary bar -->
-    @if (_data.TotalRevenue > 0)
-    {
-        <div style="background: linear-gradient(135deg, #1E1B4B 0%, #6D28D9 60%, #F59E8B 140%); border-radius: 16px; padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
-            <div>
-                <div style="font-size: 11px; color: rgba(255,255,255,0.6); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px;">Performance summary</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 24px; font-weight: 700; color: #fff; letter-spacing: -0.5px;">@_data.TotalRevenue.ToString("C0") earned</div>
-                <div style="font-size: 13px; color: rgba(255,255,255,0.7); margin-top: 4px;">
-                    @_data.CompletedCount completed · @_completionRate% completion · @_avgBookingValue avg value
+        <MudItem xs="12" md="8">
+            <div class="bn-card bn-card-padded">
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827; margin-bottom: 16px;">Top services</div>
+                @if (_data.TopServices.Count == 0)
+                {
+                    <div style="color: #6B7280; font-size: 13px;">No completed service revenue in this period.</div>
+                }
+                else
+                {
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        @foreach (var service in _data.TopServices)
+                        {
+                            var percent = ServicePercent(service.Revenue);
+                            <div style="display: grid; grid-template-columns: 1fr 92px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F3F4F6;">
+                                <div style="min-width: 0;">
+                                    <div style="font-size: 13px; font-weight: 800; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@service.ServiceName</div>
+                                    <div style="height: 8px; border-radius: 999px; background: #F3F4F6; overflow: hidden; margin-top: 8px;">
+                                        <div style="height: 100%; width: @(percent)%; background: #059669; border-radius: 999px;"></div>
+                                    </div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="font-size: 13px; font-weight: 800; color: #111827;">@service.Revenue.ToString("C0")</div>
+                                    <div style="font-size: 11px; color: #6B7280;">@service.Count booking@(service.Count == 1 ? "" : "s")</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <div class="bn-card bn-card-padded">
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827; margin-bottom: 16px;">Summary</div>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <MetricRow Label="Previous revenue" Value="@_data.PreviousPeriodRevenue.ToString("C0")" />
+                    <MetricRow Label="Confirmed" Value="@_data.ConfirmedCount.ToString()" />
+                    <MetricRow Label="Pending" Value="@_data.PendingCount.ToString()" />
+                    <MetricRow Label="No-shows" Value="@_data.NoShowCount.ToString()" />
+                    <MetricRow Label="Cancelled" Value="@_data.CancelledCount.ToString()" />
                 </div>
             </div>
-            @if (_data.GrowthPercent.HasValue)
-            {
-                var g = _data.GrowthPercent.Value;
-                var pos = g >= 0;
-                <div style="background: rgba(255,255,255,0.12); border-radius: 14px; padding: 16px 24px; text-align: center; backdrop-filter: blur(8px);">
-                    <div style="font-size: 11px; color: rgba(255,255,255,0.65); font-weight: 600; margin-bottom: 4px;">vs. prev. period</div>
-                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 800; color: @(pos ? "#86EFAC" : "#FCA5A5");">@(pos ? "+" : "")@g%</div>
-                    <div style="font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px;">prev. @_data.PreviousPeriodRevenue.ToString("C0")</div>
-                </div>
-            }
-        </div>
-    }
+        </MudItem>
+    </MudGrid>
 }
 
 @code {
@@ -238,20 +187,33 @@ else
     private BooknovaApiClient.ReportSummaryDto? _data;
     private Guid? _salonId;
     private string _activeRange = "7d";
-    private string _revenueChartSvg = "";
-    private string _donutSvg = "";
-    private string _avgBookingValue = "—";
-    private string _dailyAvgRevenue = "—";
+    private string _avgBookingValue = "-";
+    private string _dailyAvgRevenue = "-";
     private int _completionRate;
     private string _periodDates = "";
-    private (string Label, int Count, string Color)[] _statusItems = [];
 
     private static readonly Dictionary<string, string> _ranges = new()
     {
-        ["7d"]  = "7 days",
+        ["7d"] = "7 days",
         ["30d"] = "30 days",
         ["90d"] = "90 days",
     };
+
+    private string GrowthLabel => _data?.GrowthPercent is null
+        ? "No previous comparison"
+        : $"{(_data.GrowthPercent >= 0 ? "+" : "")}{_data.GrowthPercent}% vs previous";
+
+    private (string Label, int Count, string Color)[] StatusItems =>
+        _data is null
+            ? []
+            :
+            [
+                ("Completed", _data.CompletedCount, "#059669"),
+                ("Confirmed", _data.ConfirmedCount, "#7C3AED"),
+                ("Pending", _data.PendingCount, "#D97706"),
+                ("Cancelled", _data.CancelledCount, "#DC2626"),
+                ("No-show", _data.NoShowCount, "#6B7280")
+            ];
 
     protected override async Task OnInitializedAsync()
     {
@@ -276,12 +238,7 @@ else
         _data = await Api.GetReportSummaryAsync(_salonId.Value, from, to);
 
         if (_data is not null)
-        {
             BuildDerivedMetrics(from, to);
-            BuildRevenueChart();
-            BuildStatusItems();
-            BuildDonutChart();
-        }
 
         _isLoading = false;
     }
@@ -292,7 +249,7 @@ else
 
         _avgBookingValue = _data.CompletedCount > 0
             ? (_data.TotalRevenue / _data.CompletedCount).ToString("C0")
-            : "—";
+            : "-";
 
         _completionRate = _data.TotalBookings > 0
             ? (int)Math.Round(_data.CompletedCount * 100.0 / _data.TotalBookings)
@@ -301,135 +258,29 @@ else
         var days = (to.ToDateTime(TimeOnly.MinValue) - from.ToDateTime(TimeOnly.MinValue)).Days + 1;
         _dailyAvgRevenue = days > 0
             ? (_data.TotalRevenue / days).ToString("C0")
-            : "—";
+            : "-";
 
-        _periodDates = $"{from:d MMM} – {to:d MMM yyyy}";
+        _periodDates = $"{from:dd MMM yyyy} to {to:dd MMM yyyy}";
     }
 
-    private void BuildRevenueChart()
+    private int RevenuePercent(decimal revenue)
     {
-        if (_data is null || _data.DailyRevenue.Count == 0) { _revenueChartSvg = ""; return; }
-
-        var daily  = _data.DailyRevenue;
-        var maxRev = (double)daily.Max(d => d.Revenue);
-        if (maxRev == 0) maxRev = 1;
-
-        const int W = 600, H = 200, padL = 54, padR = 12, padT = 14, padB = 32;
-        var innerW = W - padL - padR;
-        var innerH = H - padT - padB;
-        var count = daily.Count;
-        var step  = count > 1 ? innerW / (double)(count - 1) : 0;
-
-        var pts = daily.Select((d, i) =>
-        {
-            var x = padL + i * step;
-            var y = padT + innerH * (1 - (double)d.Revenue / maxRev);
-            return (x, y, d);
-        }).ToList();
-
-        var linePoints = string.Join(" ", pts.Select(p => FormattableString.Invariant($"{p.x:F1},{p.y:F1}")));
-        var areaPoints = FormattableString.Invariant($"{pts[0].x:F1},{padT + innerH} ") + linePoints + FormattableString.Invariant($" {pts[^1].x:F1},{padT + innerH}");
-
-        var sb = new System.Text.StringBuilder();
-        sb.Append($"""<svg viewBox="0 0 {W} {H}" width="100%" style="display:block;overflow:visible;">""");
-        sb.Append("""<defs><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7C3AED" stop-opacity="0.22"/><stop offset="100%" stop-color="#7C3AED" stop-opacity="0.01"/></linearGradient></defs>""");
-
-        // Gridlines + Y labels
-        for (var gi = 0; gi <= 3; gi++)
-        {
-            var fraction = gi / 3.0;
-            var gy = padT + innerH * fraction;
-            var label = ((maxRev * (1 - fraction)) < 1000)
-                ? ((int)(maxRev * (1 - fraction))).ToString()
-                : FormattableString.Invariant($"{maxRev * (1 - fraction) / 1000.0:F1}k");
-            sb.Append(FormattableString.Invariant($"""<line x1="{padL}" y1="{gy:F1}" x2="{W - padR}" y2="{gy:F1}" stroke="#F3F4F6" stroke-width="1"/>"""));
-            sb.Append(FormattableString.Invariant($"""<text x="{padL - 6}" y="{gy + 4:F1}" text-anchor="end" style="font-size:10px;fill:#9CA3AF;font-family:Inter,system-ui,sans-serif;">{label}</text>"""));
-        }
-
-        // Area + line
-        sb.Append(FormattableString.Invariant($"""<polygon points="{areaPoints}" fill="url(#rg)"/>"""));
-        sb.Append(FormattableString.Invariant($"""<polyline points="{linePoints}" fill="none" stroke="#7C3AED" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>"""));
-
-        // Dots
-        foreach (var (x, y, d) in pts)
-        {
-            if (d.Revenue > 0)
-            {
-                sb.Append(FormattableString.Invariant($"""<circle cx="{x:F1}" cy="{y:F1}" r="3.5" fill="#fff" stroke="#7C3AED" stroke-width="2"/>"""));
-            }
-        }
-
-        // X labels
-        var labelStep = Math.Max(1, (int)Math.Ceiling(count / 8.0));
-        for (var i = 0; i < pts.Count; i += labelStep)
-        {
-            var (lx, _, ld) = pts[i];
-            var lbl = ld.Date.ToString("dd MMM");
-            sb.Append(FormattableString.Invariant($"""<text x="{lx:F1}" y="{H - 4}" text-anchor="middle" style="font-size:10px;fill:#9CA3AF;font-family:Inter,system-ui,sans-serif;">{lbl}</text>"""));
-        }
-
-        sb.Append("</svg>");
-        _revenueChartSvg = sb.ToString();
+        if (_data is null || _data.DailyRevenue.Count == 0) return 0;
+        var max = _data.DailyRevenue.Max(x => x.Revenue);
+        return max <= 0 ? 0 : Math.Max(3, (int)Math.Round(revenue / max * 100));
     }
 
-    private void BuildStatusItems()
+    private int ServicePercent(decimal revenue)
     {
-        if (_data is null) { _statusItems = []; return; }
-        _statusItems =
-        [
-            ("Completed",  _data.CompletedCount,  "#10B981"),
-            ("Confirmed",  _data.ConfirmedCount,  "#7C3AED"),
-            ("Pending",    _data.PendingCount,    "#F59E0B"),
-            ("Cancelled",  _data.CancelledCount,  "#EF4444"),
-            ("No-show",    _data.NoShowCount,     "#6B7280"),
-        ];
-        _statusItems = [.. _statusItems.Where(x => x.Count > 0).OrderByDescending(x => x.Count)];
-    }
-
-    private void BuildDonutChart()
-    {
-        if (_data is null || _data.TotalBookings == 0) { _donutSvg = ""; return; }
-
-        const double R = 44, r = 30, cx = 56, cy = 56;
-        var total = _data.TotalBookings;
-        var sb = new System.Text.StringBuilder();
-        sb.Append("""<svg viewBox="0 0 112 112" width="112" height="112" style="display:block;">""");
-
-        double angle = -90 * Math.PI / 180;
-        foreach (var (_, count, color) in _statusItems)
-        {
-            if (count == 0) continue;
-            var sweep = 2 * Math.PI * count / total;
-            var x1 = cx + R * Math.Cos(angle);
-            var y1 = cy + R * Math.Sin(angle);
-            var x2 = cx + R * Math.Cos(angle + sweep);
-            var y2 = cy + R * Math.Sin(angle + sweep);
-            var xi1 = cx + r * Math.Cos(angle + sweep);
-            var yi1 = cy + r * Math.Sin(angle + sweep);
-            var xi2 = cx + r * Math.Cos(angle);
-            var yi2 = cy + r * Math.Sin(angle);
-            var large = sweep > Math.PI ? 1 : 0;
-
-            sb.Append(FormattableString.Invariant(
-                $"""<path d="M {x1:F2} {y1:F2} A {R} {R} 0 {large} 1 {x2:F2} {y2:F2} L {xi1:F2} {yi1:F2} A {r} {r} 0 {large} 0 {xi2:F2} {yi2:F2} Z" fill="{color}" stroke="#fff" stroke-width="1.5"/>"""));
-
-            angle += sweep;
-        }
-
-        // Center label
-        sb.Append(FormattableString.Invariant(
-            $"""<text x="{cx}" y="{cy - 4}" text-anchor="middle" style="font-size:16px;font-weight:700;fill:#111827;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">{total}</text>"""));
-        sb.Append(FormattableString.Invariant(
-            $"""<text x="{cx}" y="{cy + 11}" text-anchor="middle" style="font-size:9px;fill:#9CA3AF;font-family:Inter,system-ui,sans-serif;">total</text>"""));
-
-        sb.Append("</svg>");
-        _donutSvg = sb.ToString();
+        if (_data is null || _data.TopServices.Count == 0) return 0;
+        var max = _data.TopServices.Max(x => x.Revenue);
+        return max <= 0 ? 0 : Math.Max(3, (int)Math.Round(revenue / max * 100));
     }
 
     private (DateOnly from, DateOnly to) GetDateRange()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var days  = _activeRange switch { "30d" => 29, "90d" => 89, _ => 6 };
+        var days = _activeRange switch { "30d" => 29, "90d" => 89, _ => 6 };
         return (today.AddDays(-days), today);
     }
 }

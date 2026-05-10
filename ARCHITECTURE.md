@@ -30,6 +30,7 @@
 | 17 | Booking Lifecycle Management Slice | ✅ Done | 2026-05-09 |
 | 18 | UI Polish — dialogs, search/filter, Reports redesign | ✅ Done | 2026-05-10 |
 | 19 | Interface Segregation (ISP) Hardening | ✅ Done | 2026-05-10 |
+| 20 | Employee Schedule Editor Hardening | ✅ Done | 2026-05-10 |
 
 ---
 
@@ -867,6 +868,48 @@ Worker/
 
 ---
 
+### Phase 20 — Employee Schedule Editor Hardening ✅
+
+The Employees page already opened `EmployeeDetailDialog`, and that dialog already exposed a weekly schedule editor. The important implementation work was hardening the backend path so edits replace the real persisted schedule instead of operating on a partially loaded aggregate.
+
+```text
+Application/Common/Interfaces/
+  IEmployeeRepository
+    + GetWithScheduleAsync(employeeId)
+    WHY: schedule edits must load the Employee aggregate with Schedules, Breaks, and Holidays.
+
+Infrastructure/Persistence/Repositories/
+  EmployeeRepository
+    + GetWithScheduleAsync()
+    WHY: BaseRepository.GetByIdAsync uses FindAsync and does not include child collections.
+
+Application/Employees/Commands/UpdateEmployeeSchedule/
+  UpdateEmployeeScheduleCommandHandler
+    BEFORE: loaded Employee with GetByIdAsync
+    AFTER:  loads Employee with GetWithScheduleAsync
+    WHY: Employee.SetSchedule replaces an existing day only when the existing schedule is present
+         in the aggregate collection.
+
+  UpdateEmployeeScheduleCommandValidator
+    + validates employee id, day names, time parsing, and end-after-start ranges.
+
+Application/Employees/Commands/UpdateEmployee/
+  UpdateEmployeeCommandHandler
+    + also loads schedules before returning EmployeeDto, preserving schedule data after profile saves.
+
+SharedUI/
+  Components/EmployeeDetailDialog.razor
+    Existing weekly schedule editor remains the user-facing entry point.
+
+Tests/
+  EmployeeScheduleTests
+    + verifies add, replace, and clear semantics on the Employee aggregate.
+```
+
+**Architectural rule:** aggregate methods that depend on child collections require repositories that load those children explicitly. A generic `GetById` is fine for simple scalar changes, but it is not safe for aggregate operations whose correctness depends on current children being present.
+
+---
+
 ## Architectural Decisions — Explained for Learning
 
 ### Decision 1: Modular Monolith, not Microservices
@@ -1180,7 +1223,6 @@ Growth:            Fly.io vertical scale → separate Worker instance
 | -------- | ---- |
 | 🔴 High | Phase 6: MAUI — MauiProgram.cs + BlazorWebView + Firebase push notifications + QR check-in |
 | 🔴 High | Rescheduling flow — move booking to new slot (re-run availability check before moving) |
-| 🔴 High | Employee schedule editor — per-day hours + breaks in Settings or Employees page |
 | 🟡 Medium | Client booking history — show all past/upcoming bookings per client in a detail view |
 | 🟡 Medium | Refresh token flow — silent token renewal before expiry in AuthStateService |
 | 🟡 Medium | Hangfire dashboard auth — DashboardAuthorizationFilter requiring Admin JWT role |

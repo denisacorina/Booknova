@@ -33,6 +33,9 @@ public class AuthStateService(HttpClient http, IJSRuntime js) : IAuthStateServic
                 RefreshToken = refresh;
                 if (DateTime.TryParse(expStr, null, System.Globalization.DateTimeStyles.RoundtripKind, out var exp))
                     ExpiresAt = exp;
+
+                http.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
             }
         }
         catch

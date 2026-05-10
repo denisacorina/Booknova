@@ -14,6 +14,8 @@ public class Salon : TenantAggregateRoot
     public string? Website { get; private set; }
     public string? LogoUrl { get; private set; }
     public bool IsActive { get; private set; } = true;
+    public bool RequiresAdvancePayment { get; private set; }
+    public decimal AdvancePaymentAmount { get; private set; }
 
     private readonly List<SalonLocation> _locations = [];
     public IReadOnlyList<SalonLocation> Locations => _locations.AsReadOnly();
@@ -40,6 +42,16 @@ public class Salon : TenantAggregateRoot
         Phone = phone;
         ContactEmail = email;
         LogoUrl = logoUrl;
+        SetUpdatedAt();
+    }
+
+    public void SetAdvancePaymentPolicy(bool required, decimal amount)
+    {
+        if (amount < 0) throw new ArgumentException("Advance payment amount cannot be negative.", nameof(amount));
+        if (required && amount <= 0) throw new ArgumentException("Advance payment amount is required when advance payment is enabled.", nameof(amount));
+
+        RequiresAdvancePayment = required;
+        AdvancePaymentAmount = required ? amount : 0;
         SetUpdatedAt();
     }
 

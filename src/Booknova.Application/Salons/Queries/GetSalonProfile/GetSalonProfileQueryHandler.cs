@@ -19,6 +19,8 @@ public sealed class GetSalonProfileQueryHandler(ISalonRepository salonRepository
             salon.Website,
             salon.ContactEmail,
             salon.Phone?.Value,
-            salon.IsActive));
+            salon.IsActive,
+            salon.RequiresAdvancePayment,
+            salon.AdvancePaymentAmount));
     }
 }

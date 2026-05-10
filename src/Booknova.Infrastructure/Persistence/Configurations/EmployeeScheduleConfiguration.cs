@@ -10,6 +10,7 @@ public class EmployeeScheduleConfiguration : IEntityTypeConfiguration<EmployeeSc
     {
         builder.ToTable("EmployeeSchedules");
         builder.HasKey(s => s.Id);
+        builder.Property(s => s.Id).ValueGeneratedNever();
 
         builder.Property(s => s.Day).HasConversion<int>();
         builder.Property(s => s.StartsAt).HasColumnType("time");
@@ -30,6 +31,7 @@ public class BreakConfiguration : IEntityTypeConfiguration<Break>
     {
         builder.ToTable("Breaks");
         builder.HasKey(b => b.Id);
+        builder.Property(b => b.Id).ValueGeneratedNever();
 
         builder.Property(b => b.StartsAt).HasColumnType("time");
         builder.Property(b => b.EndsAt).HasColumnType("time");
@@ -42,6 +44,7 @@ public class HolidayConfiguration : IEntityTypeConfiguration<Holiday>
     {
         builder.ToTable("Holidays");
         builder.HasKey(h => h.Id);
+        builder.Property(h => h.Id).ValueGeneratedNever();
 
         builder.Property(h => h.Note).HasMaxLength(500);
         builder.HasIndex(h => new { h.EmployeeId, h.Date });

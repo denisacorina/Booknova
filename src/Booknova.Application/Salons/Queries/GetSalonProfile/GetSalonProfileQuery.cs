@@ -12,4 +12,6 @@ public sealed record SalonProfileDto(
     string? Website,
     string? ContactEmail,
     string? Phone,
-    bool IsActive);
+    bool IsActive,
+    bool RequiresAdvancePayment = false,
+    decimal AdvancePaymentAmount = 0);

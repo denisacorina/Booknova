@@ -30,6 +30,8 @@ public sealed class UpdateSalonCommandHandler(
             string.IsNullOrWhiteSpace(request.ContactEmail) ? null : request.ContactEmail.Trim(),
             logoUrl: null);
 
+        salon.SetAdvancePaymentPolicy(request.RequiresAdvancePayment, request.AdvancePaymentAmount);
+
         salonRepository.Update(salon);
         await unitOfWork.SaveChangesAsync(ct);
 
@@ -40,6 +42,8 @@ public sealed class UpdateSalonCommandHandler(
             salon.Website,
             salon.ContactEmail,
             salon.Phone?.Value,
-            salon.IsActive));
+            salon.IsActive,
+            salon.RequiresAdvancePayment,
+            salon.AdvancePaymentAmount));
     }
 }

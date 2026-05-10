@@ -32,7 +32,9 @@ public sealed class GetClientBookingsQueryHandler(
                 booking.TimeSlot.Start,
                 booking.TimeSlot.End,
                 booking.Status.ToString(),
-                booking.TotalPrice.Amount));
+                booking.TotalPrice.Amount,
+                booking.AdvancePaymentRequired,
+                booking.AdvancePaymentAmount));
         }
 
         return Result.Success<IList<ClientBookingDto>>(items);

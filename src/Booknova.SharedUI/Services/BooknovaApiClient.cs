@@ -166,7 +166,7 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
             var response = await http.GetAsync(url, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                nav.NavigateTo("/login", forceLoad: true, replace: true);
+                NavigateToLogin();
                 return default;
             }
 
@@ -185,7 +185,7 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
             var response = await http.PostAsJsonAsync(url, body, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                nav.NavigateTo("/login", forceLoad: true, replace: true);
+                NavigateToLogin();
                 return default;
             }
 
@@ -204,7 +204,7 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
             var response = await http.PatchAsJsonAsync(url, body, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                nav.NavigateTo("/login", forceLoad: true, replace: true);
+                NavigateToLogin();
                 return default;
             }
 
@@ -223,7 +223,7 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
             var response = await http.PutAsJsonAsync(url, body, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                nav.NavigateTo("/login", forceLoad: true, replace: true);
+                NavigateToLogin();
                 return default;
             }
 
@@ -242,7 +242,7 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
             var response = await http.PostAsJsonAsync(url, body, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                nav.NavigateTo("/login", forceLoad: true, replace: true);
+                NavigateToLogin();
                 return false;
             }
 
@@ -259,7 +259,7 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
             var response = await http.PatchAsJsonAsync(url, body, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                nav.NavigateTo("/login", forceLoad: true, replace: true);
+                NavigateToLogin();
                 return false;
             }
 
@@ -276,7 +276,7 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
             var response = await http.DeleteAsync(url, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                nav.NavigateTo("/login", forceLoad: true, replace: true);
+                NavigateToLogin();
                 return false;
             }
 
@@ -309,6 +309,16 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
             http.DefaultRequestHeaders.TryAddWithoutValidation("X-Tenant-Id", authState.TenantId.Value.ToString());
     }
 
+    private void NavigateToLogin()
+    {
+        var path = new Uri(nav.Uri).AbsolutePath;
+        var loginPath = path.StartsWith("/client-portal", StringComparison.OrdinalIgnoreCase)
+            ? "/client-portal/login"
+            : "/login";
+
+        nav.NavigateTo(loginPath, forceLoad: true, replace: true);
+    }
+
     public record LoginRequest(string Email, string Password);
     public record RegisterRequest(string FirstName, string LastName, string Email, string Password);
     public record TokenResponse(string AccessToken, string RefreshToken, DateTime ExpiresAt,
@@ -316,7 +326,8 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
 
     public record BookingDto(Guid Id, Guid SalonId, Guid EmployeeId, IList<Guid> ServiceIds,
                               string ClientName, string ServiceName, string EmployeeName,
-                              DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount);
+                              DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount,
+                              bool AdvancePaymentRequired = false, decimal AdvancePaymentAmount = 0);
     public record UpdateBookingStatusRequest(string Status);
     public record RescheduleBookingRequest(Guid EmployeeId, DateTime StartsAt, DateTime EndsAt);
 
@@ -330,15 +341,28 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
 
     public record SalonDto(Guid Id, string Name, Guid? MainLocationId);
     public record SalonProfileDto(Guid Id, string Name, string? Description, string? Website,
-                                   string? ContactEmail, string? Phone, bool IsActive);
+                                   string? ContactEmail, string? Phone, bool IsActive,
+                                   bool RequiresAdvancePayment = false, decimal AdvancePaymentAmount = 0);
     public record UpdateSalonRequest(string Name, string? Description, string? Website,
-                                      string? ContactEmail, string? Phone);
+                                      string? ContactEmail, string? Phone,
+                                      bool RequiresAdvancePayment = false, decimal AdvancePaymentAmount = 0);
     public record EmployeeDto(Guid Id, string FullName, string Role, string? Phone, bool IsActive,
                               IList<EmployeeScheduleDto>? Schedule = null,
-                              string? Specialty = null, decimal CommissionPercentage = 0);
+                              string? Specialty = null, decimal CommissionPercentage = 0,
+                              bool UsesSalonAdvancePaymentPolicy = true,
+                              bool RequiresAdvancePayment = false,
+                              decimal AdvancePaymentAmount = 0);
     public record EmployeeScheduleDto(string Day, string StartsAt, string EndsAt);
     public record CreateEmployeeRequest(Guid SalonId, string FirstName, string LastName, string? Phone, string Specialty);
-    public record UpdateEmployeeRequest(string FirstName, string LastName, string? Phone, string? Specialty = null, decimal? CommissionPercentage = null);
+    public record UpdateEmployeeRequest(
+        string FirstName,
+        string LastName,
+        string? Phone,
+        string? Specialty = null,
+        decimal? CommissionPercentage = null,
+        bool? UseSalonAdvancePaymentPolicy = null,
+        bool? RequiresAdvancePayment = null,
+        decimal? AdvancePaymentAmount = null);
     public record UpdateEmployeeScheduleRequest(IList<EmployeeScheduleItemRequest> Schedule);
     public record EmployeeScheduleItemRequest(string Day, string StartsAt, string EndsAt, bool IsOff);
     public record ServiceDto(Guid Id, string Name, string Category, int DurationMinutes, decimal Price, bool IsActive);
@@ -352,7 +376,8 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
     public record ClientListDto(Guid Id, string FullName, string? Email, string? Phone,
                                 string VipLevel, int NoShowCount, bool IsBlacklisted);
     public record ClientBookingDto(Guid Id, string ServiceName, string EmployeeName,
-                                   DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount);
+                                   DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount,
+                                   bool AdvancePaymentRequired = false, decimal AdvancePaymentAmount = 0);
 
     public record ReportSummaryDto(
         decimal TotalRevenue, int TotalBookings,
@@ -374,7 +399,8 @@ public class BooknovaApiClient(HttpClient http, NavigationManager nav, IAuthStat
         await GetAsync<ClientProfileDto>("api/client/profile", ct);
 
     public record MyBookingDto(Guid Id, string ServiceName, string EmployeeName, string SalonName,
-        DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount);
+        DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount,
+        bool AdvancePaymentRequired = false, decimal AdvancePaymentAmount = 0);
 
     public record ClientProfileDto(string? Email, Guid? UserId, Guid? ClientId);
 }

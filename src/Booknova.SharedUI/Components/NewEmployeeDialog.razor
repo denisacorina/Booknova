@@ -1,19 +1,14 @@
 @inject BooknovaApiClient Api
 
-<MudDialog>
+<MudDialog Class="bn-dialog-shell">
     <TitleContent>
-        <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
+        <div class="bn-dialog-title">
+            <div class="bn-dialog-icon">
+                <MudIcon Icon="@Icons.Material.Outlined.GroupAdd" />
             </div>
             <div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 17px; font-weight: 700; color: #111827;">New employee</div>
-                <div style="font-size: 12px; color: #6B7280; margin-top: 1px;">Mon–Fri 09:00–17:00 schedule by default</div>
+                <div class="bn-dialog-heading">New employee</div>
+                <div class="bn-dialog-subtitle">Add a staff member with a usable weekday schedule.</div>
             </div>
         </div>
     </TitleContent>
@@ -24,56 +19,45 @@
                 <MudAlert Severity="Severity.Warning" Dense="true">@_error</MudAlert>
             }
 
-            <MudGrid Spacing="2">
-                <MudItem xs="12" sm="6">
-                    <MudTextField @bind-Value="_firstName"
-                                  Label="First name"
-                                  Variant="Variant.Outlined"
-                                  Margin="Margin.Dense"
-                                  Disabled="@_isSaving"
-                                  Required="true" />
-                </MudItem>
-                <MudItem xs="12" sm="6">
-                    <MudTextField @bind-Value="_lastName"
-                                  Label="Last name"
-                                  Variant="Variant.Outlined"
-                                  Margin="Margin.Dense"
-                                  Disabled="@_isSaving"
-                                  Required="true" />
-                </MudItem>
-            </MudGrid>
+            <div class="bn-form-panel">
+                <div class="bn-section-label mb-3">Profile</div>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_firstName" Label="First name" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_lastName" Label="Last name" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_phone" Label="Phone" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="string" @bind-Value="_specialty" Label="Specialty" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true">
+                            @foreach (var specialty in Specialties)
+                            {
+                                <MudSelectItem Value="@specialty">@specialty</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </div>
 
-            <MudTextField @bind-Value="_phone"
-                          Label="Phone (optional)"
-                          Variant="Variant.Outlined"
-                          Margin="Margin.Dense"
-                          Disabled="@_isSaving" />
-
-            <MudSelect T="string" @bind-Value="_specialty"
-                       Label="Specialty"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Disabled="@_isSaving"
-                       Required="true">
-                @foreach (var specialty in Specialties)
-                {
-                    <MudSelectItem Value="@specialty">@specialty</MudSelectItem>
-                }
-            </MudSelect>
+            <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #F9FAFB; border: 1px solid #EEF0F3;">
+                <MudIcon Icon="@Icons.Material.Outlined.EventAvailable" Style="color: #7C3AED;" />
+                <div>
+                    <div style="font-size: 13px; font-weight: 700; color: #111827;">Default availability</div>
+                    <div style="font-size: 12px; color: #6B7280;">Monday to Friday, 09:00 to 17:00. Edit it from employee details.</div>
+                </div>
+            </div>
         </MudStack>
     </DialogContent>
     <DialogActions>
-        <MudButton Variant="Variant.Text" Disabled="@_isSaving" OnClick="Cancel"
-                   Style="text-transform: none; color: #6B7280; flex: 1; height: 44px; border-radius: 12px;">
-            Cancel
-        </MudButton>
-        <MudButton Variant="Variant.Filled"
-                   Color="Color.Primary"
-                   Disabled="@(!CanCreate || _isSaving)"
-                   OnClick="CreateAsync"
-                   Style="border-radius: 12px; flex: 2; height: 44px; text-transform: none; font-weight: 700;">
-            @(_isSaving ? "Creating..." : "Create employee")
-        </MudButton>
+        <div class="bn-dialog-actions">
+            <MudButton Variant="Variant.Text" Disabled="@_isSaving" OnClick="Cancel" Style="color: #6B7280; flex: 1;">Cancel</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanCreate || _isSaving)" OnClick="CreateAsync" Style="flex: 2;">
+                @(_isSaving ? "Creating..." : "Create employee")
+            </MudButton>
+        </div>
     </DialogActions>
 </MudDialog>
 
