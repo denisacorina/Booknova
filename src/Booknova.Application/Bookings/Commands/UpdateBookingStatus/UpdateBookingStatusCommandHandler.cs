@@ -6,6 +6,7 @@ namespace Booknova.Application.Bookings.Commands.UpdateBookingStatus;
 
 public sealed class UpdateBookingStatusCommandHandler(
     IBookingRepository bookingRepository,
+    IClientRepository clientRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateBookingStatusCommand, Result>
 {
@@ -27,6 +28,8 @@ public sealed class UpdateBookingStatusCommandHandler(
                     break;
                 case "noshow":
                     booking.MarkNoShow();
+                    var client = await clientRepository.GetByIdAsync(booking.ClientId, ct);
+                    client?.RecordNoShow();
                     break;
                 default:
                     return Result.Invalid(new ValidationError("Status must be Confirmed, Completed, or NoShow."));

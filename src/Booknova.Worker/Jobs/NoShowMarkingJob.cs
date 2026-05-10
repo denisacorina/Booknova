@@ -3,7 +3,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Booknova.Worker.Jobs;
 
-public class NoShowMarkingJob(IBookingJobRepository bookings, IUnitOfWork uow, ILogger<NoShowMarkingJob> logger)
+public class NoShowMarkingJob(
+    IBookingJobRepository bookings,
+    IClientRepository clients,
+    IUnitOfWork uow,
+    ILogger<NoShowMarkingJob> logger)
 {
     // Runs every 15 minutes — marks confirmed bookings that ended > 30 min ago as NoShow
     public async Task RunAsync(CancellationToken ct = default)
@@ -14,6 +18,8 @@ public class NoShowMarkingJob(IBookingJobRepository bookings, IUnitOfWork uow, I
         foreach (var booking in expired)
         {
             booking.MarkNoShow();
+            var client = await clients.GetByIdAsync(booking.ClientId, ct);
+            client?.RecordNoShow();
             logger.LogInformation(
                 "AUTO NO-SHOW — BookingId: {Id}, Employee: {EmployeeId}, EndedAt: {End:g}",
                 booking.Id, booking.EmployeeId, booking.TimeSlot.End);
