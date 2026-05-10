@@ -13,6 +13,10 @@ public sealed class BookingHubNotifier(IHubContext<BookingHub> hub) : IBookingHu
         hub.Clients.Group($"tenant:{tenantId}")
            .SendAsync("BookingCancelled", bookingId, ct);
 
+    public Task BookingRescheduledAsync(Guid tenantId, Guid bookingId, CancellationToken ct = default) =>
+        hub.Clients.Group($"tenant:{tenantId}")
+           .SendAsync("BookingRescheduled", bookingId, ct);
+
     public Task BookingStatusChangedAsync(Guid tenantId, Guid bookingId, string newStatus, CancellationToken ct = default) =>
         hub.Clients.Group($"tenant:{tenantId}")
            .SendAsync("BookingStatusChanged", new { bookingId, newStatus }, ct);

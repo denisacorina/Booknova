@@ -1,5 +1,7 @@
 using Booknova.Application.Bookings.Commands.CancelBooking;
 using Booknova.Application.Bookings.Commands.CreateBooking;
+using Booknova.Application.Bookings.Commands.CreateHold;
+using Booknova.Application.Bookings.Commands.ReleaseHold;
 using Booknova.Application.Bookings.Commands.RescheduleBooking;
 using Booknova.Application.Bookings.Commands.UpdateBookingStatus;
 using Booknova.Application.Bookings.Queries.GetAvailableSlots;
@@ -86,9 +88,32 @@ public static class BookingEndpoints
         })
         .WithName("RescheduleBooking");
 
+        group.MapPost("/holds", async (CreateHoldRequest request, ISender sender) =>
+        {
+            var result = await sender.Send(new CreateHoldCommand(
+                request.EmployeeId,
+                request.ServiceId,
+                request.StartsAt,
+                request.EndsAt,
+                request.SessionKey));
+
+            return result.Status == Ardalis.Result.ResultStatus.Ok
+                ? Results.Created($"/api/bookings/holds/{result.Value}", new { id = result.Value })
+                : result.ToHttpResult();
+        })
+        .WithName("CreateHold");
+
+        group.MapDelete("/holds/{sessionKey}", async (string sessionKey, ISender sender) =>
+        {
+            var result = await sender.Send(new ReleaseHoldCommand(sessionKey));
+            return result.ToHttpResult();
+        })
+        .WithName("ReleaseHold");
+
         return app;
     }
 
     public sealed record UpdateBookingStatusRequest(string Status);
     public sealed record RescheduleBookingRequest(Guid EmployeeId, DateTime StartsAt, DateTime EndsAt);
+    public sealed record CreateHoldRequest(Guid EmployeeId, Guid ServiceId, DateTime StartsAt, DateTime EndsAt, string SessionKey);
 }

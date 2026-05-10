@@ -20,6 +20,28 @@ public class EmailNotificationService(
         FromName:    config["Email:FromName"]    ?? "Booknova",
         Enabled: bool.Parse(config["Email:Enabled"] ?? "false"));
 
+    public async Task SendBookingRescheduledAsync(BookingRescheduledNotification n, CancellationToken ct = default)
+    {
+        var subject = $"Booking rescheduled — {n.SalonName}";
+        var body = $"""
+            Hi {n.ClientName},
+
+            Your appointment has been rescheduled:
+
+              Service:   {n.ServiceName}
+              With:      {n.EmployeeName}
+              Salon:     {n.SalonName}
+              New Date:  {n.NewStartsAt:dddd, MMMM d} at {n.NewStartsAt:h:mm tt}
+
+            If you have any questions, please contact us.
+
+            The Booknova Team
+            """;
+
+        await SendAsync(n.ClientEmail, subject, body, ct);
+        logger.LogInformation("Reschedule notice sent to {Email}", n.ClientEmail);
+    }
+
     public async Task SendBookingReminderAsync(BookingReminderNotification n, CancellationToken ct = default)
     {
         var windowLabel = n.Window == ReminderWindow.OneHour ? "1 hour" : "24 hours";

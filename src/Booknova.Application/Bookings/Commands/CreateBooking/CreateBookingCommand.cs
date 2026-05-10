@@ -11,4 +11,5 @@ public sealed record CreateBookingCommand(
     Guid? ServiceId,
     IList<Guid>? ServiceIds,
     DateTime StartsAt,
-    string? Notes) : IRequest<Result<Guid>>;
+    string? Notes,
+    string? HoldSessionKey = null) : IRequest<Result<Guid>>;

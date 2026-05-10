@@ -55,6 +55,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddScoped<IBookingJobRepository, BookingRepository>();
+        services.AddScoped<ITemporaryHoldRepository, TemporaryHoldRepository>();
         services.AddScoped<ISalonRepository, SalonRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();

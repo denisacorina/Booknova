@@ -3,13 +3,16 @@ using Booknova.Application.Common.Interfaces;
 using Booknova.Domain.Bookings;
 using Booknova.Domain.Bookings.ValueObjects;
 using MediatR;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace Booknova.Application.Bookings.Commands.CreateBooking;
 
 public sealed class CreateBookingCommandHandler(
     IBookingRepository bookingRepository,
+    ITemporaryHoldRepository holdRepository,
     IRepository<Domain.Services.Service> serviceRepository,
     ICurrentTenantService currentTenant,
+    IDistributedCache cache,
     IUnitOfWork unitOfWork)
     : IRequestHandler<CreateBookingCommand, Result<Guid>>
 {
@@ -43,6 +46,10 @@ public sealed class CreateBookingCommandHandler(
         var hasOverlap = await bookingRepository.HasOverlapAsync(request.EmployeeId, timeSlot, ct: ct);
         if (hasOverlap) return Result.Conflict("The selected time slot is no longer available");
 
+        var hasHoldOverlap = await holdRepository.HasActiveOverlapAsync(
+            request.EmployeeId, timeSlot, excludeSessionKey: request.HoldSessionKey, ct);
+        if (hasHoldOverlap) return Result.Conflict("The selected time slot is currently held by another user");
+
         var booking = new Booking(
             tenantId, request.SalonId, request.LocationId,
             request.EmployeeId, request.ClientId,
@@ -59,6 +66,19 @@ public sealed class CreateBookingCommandHandler(
 
         await bookingRepository.AddAsync(booking, ct);
         await unitOfWork.SaveChangesAsync(ct);
+
+        if (request.HoldSessionKey is not null)
+        {
+            var hold = await holdRepository.GetBySessionKeyAsync(request.HoldSessionKey, ct);
+            if (hold is not null)
+            {
+                holdRepository.Delete(hold);
+                await unitOfWork.SaveChangesAsync(ct);
+
+                var redisKey = $"hold:{tenantId}:{request.EmployeeId}:{timeSlot.Start:O}";
+                await cache.RemoveAsync(redisKey, ct);
+            }
+        }
 
         return Result.Success(booking.Id);
     }

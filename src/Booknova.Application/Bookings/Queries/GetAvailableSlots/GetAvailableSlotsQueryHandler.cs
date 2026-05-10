@@ -7,6 +7,7 @@ namespace Booknova.Application.Bookings.Queries.GetAvailableSlots;
 
 public sealed class GetAvailableSlotsQueryHandler(
     IBookingRepository bookingRepository,
+    ITemporaryHoldRepository holdRepository,
     IEmployeeRepository employeeRepository,
     IRepository<Domain.Services.Service> serviceRepository)
     : IRequestHandler<GetAvailableSlotsQuery, Result<IList<TimeSlot>>>
@@ -37,6 +38,7 @@ public sealed class GetAvailableSlotsQueryHandler(
         if (schedule is null) return Result.Success<IList<TimeSlot>>([]);
 
         var existingBookings = await bookingRepository.GetByEmployeeAndDateAsync(request.EmployeeId, request.Date, ct);
+        var activeHolds = await holdRepository.GetActiveByEmployeeAndDateAsync(request.EmployeeId, request.Date, ct);
         var slots = new List<TimeSlot>();
 
         var current = request.Date.ToDateTime(schedule.StartsAt);
@@ -48,7 +50,8 @@ public sealed class GetAvailableSlotsQueryHandler(
             var candidate = new TimeSlot(current, slotEnd);
 
             var isBlocked = existingBookings.Any(b =>
-                b.TimeSlot.Overlaps(candidate));
+                b.TimeSlot.Overlaps(candidate))
+                || activeHolds.Any(h => h.TimeSlot.Overlaps(candidate));
 
             var isDuringBreak = schedule.Breaks.Any(br =>
                 current < request.Date.ToDateTime(br.EndsAt) &&
