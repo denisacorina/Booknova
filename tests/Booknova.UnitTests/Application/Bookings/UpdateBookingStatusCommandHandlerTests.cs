@@ -40,7 +40,7 @@ public class UpdateBookingStatusCommandHandlerTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(1, client.NoShowCount);
-        Assert.Equal(Domain.Bookings.Enums.BookingStatus.NoShow, booking.Status);
+        Assert.Equal(Booknova.Domain.Bookings.Enums.BookingStatus.NoShow, booking.Status);
         await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }
