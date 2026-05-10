@@ -1,6 +1,9 @@
+using Booknova.Application.Clients.Commands.AddClientNote;
 using Booknova.Application.Clients.Commands.CreateClient;
+using Booknova.Application.Clients.Commands.SetClientPreference;
 using Booknova.Application.Clients.Commands.UpdateClient;
 using Booknova.Application.Clients.Queries.GetClientBookings;
+using Booknova.Application.Clients.Queries.GetClientDetails;
 using Booknova.Application.Clients.Queries.GetClients;
 using Booknova.Application.Clients.Queries.GetMyBookings;
 using Booknova.Application.Clients.Queries.SearchClients;
@@ -48,6 +51,27 @@ public static class ClientEndpoints
         })
         .WithName("GetClientBookings");
 
+        group.MapGet("/{id:guid}", async (Guid id, ISender sender) =>
+        {
+            var result = await sender.Send(new GetClientDetailsQuery(id));
+            return result.ToHttpResult();
+        })
+        .WithName("GetClientDetails");
+
+        group.MapPost("/{id:guid}/notes", async (Guid id, AddClientNoteRequest request, ISender sender) =>
+        {
+            var result = await sender.Send(new AddClientNoteCommand(id, request.Content));
+            return result.ToHttpResult();
+        })
+        .WithName("AddClientNote");
+
+        group.MapPut("/{id:guid}/preferences/{key}", async (Guid id, string key, SetClientPreferenceRequest request, ISender sender) =>
+        {
+            var result = await sender.Send(new SetClientPreferenceCommand(id, key, request.Value));
+            return result.ToHttpResult();
+        })
+        .WithName("SetClientPreference");
+
         group.MapPatch("/{id:guid}", async (Guid id, UpdateClientRequest request, ISender sender) =>
         {
             var result = await sender.Send(new UpdateClientCommand(
@@ -82,4 +106,6 @@ public static class ClientEndpoints
     }
 
     private record UpdateClientRequest(string? VipLevel, bool? Blacklist, string? BlacklistReason);
+    private record AddClientNoteRequest(string Content);
+    private record SetClientPreferenceRequest(string Value);
 }
