@@ -38,7 +38,7 @@ public sealed class SetClientPreferenceCommandHandler(
         clientRepository.Update(client);
         await unitOfWork.SaveChangesAsync(ct);
 
-        var value = client.Preferences.First(preference => preference.Key == key).Value;
+        var value = client.Preferences.FirstOrDefault(preference => preference.Key == key)?.Value ?? request.Value.Trim();
         return Result.Success(new ClientPreferenceDto(client.Id, key, value));
     }
 }

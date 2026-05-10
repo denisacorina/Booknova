@@ -1,12 +1,14 @@
 using Ardalis.Result;
 using Booknova.Application.Common.Interfaces;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Booknova.Application.Bookings.Commands.UpdateBookingStatus;
 
 public sealed class UpdateBookingStatusCommandHandler(
     IBookingRepository bookingRepository,
     IClientRepository clientRepository,
+    ILogger<UpdateBookingStatusCommandHandler> logger,
     IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateBookingStatusCommand, Result>
 {
@@ -29,7 +31,10 @@ public sealed class UpdateBookingStatusCommandHandler(
                 case "noshow":
                     booking.MarkNoShow();
                     var client = await clientRepository.GetByIdAsync(booking.ClientId, ct);
-                    client?.RecordNoShow();
+                    if (client is null)
+                        logger.LogWarning("Could not record no-show count because client {ClientId} was not found", booking.ClientId);
+                    else
+                        client.RecordNoShow();
                     break;
                 default:
                     return Result.Invalid(new ValidationError("Status must be Confirmed, Completed, or NoShow."));

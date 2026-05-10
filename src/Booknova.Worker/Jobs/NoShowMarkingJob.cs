@@ -19,7 +19,17 @@ public class NoShowMarkingJob(
         {
             booking.MarkNoShow();
             var client = await clients.GetByIdAsync(booking.ClientId, ct);
-            client?.RecordNoShow();
+            if (client is null)
+            {
+                logger.LogWarning(
+                    "AUTO NO-SHOW — BookingId: {Id} marked no-show but client {ClientId} was not found",
+                    booking.Id,
+                    booking.ClientId);
+            }
+            else
+            {
+                client.RecordNoShow();
+            }
             logger.LogInformation(
                 "AUTO NO-SHOW — BookingId: {Id}, Employee: {EmployeeId}, EndedAt: {End:g}",
                 booking.Id, booking.EmployeeId, booking.TimeSlot.End);

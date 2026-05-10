@@ -4,6 +4,7 @@ using Booknova.Domain.Bookings;
 using Booknova.Domain.Bookings.ValueObjects;
 using Booknova.Domain.Clients;
 using Booknova.Domain.Shared.ValueObjects;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 
 namespace Booknova.UnitTests.Application.Bookings;
@@ -15,6 +16,7 @@ public class UpdateBookingStatusCommandHandlerTests
     {
         var bookingRepository = Substitute.For<IBookingRepository>();
         var clientRepository = Substitute.For<IClientRepository>();
+        var logger = Substitute.For<ILogger<UpdateBookingStatusCommandHandler>>();
         var unitOfWork = Substitute.For<IUnitOfWork>();
 
         var tenantId = Guid.NewGuid();
@@ -34,7 +36,7 @@ public class UpdateBookingStatusCommandHandlerTests
         bookingRepository.GetByIdAsync(booking.Id, Arg.Any<CancellationToken>()).Returns(booking);
         clientRepository.GetByIdAsync(client.Id, Arg.Any<CancellationToken>()).Returns(client);
 
-        var handler = new UpdateBookingStatusCommandHandler(bookingRepository, clientRepository, unitOfWork);
+        var handler = new UpdateBookingStatusCommandHandler(bookingRepository, clientRepository, logger, unitOfWork);
 
         var result = await handler.Handle(new UpdateBookingStatusCommand(booking.Id, "NoShow"), CancellationToken.None);
 
