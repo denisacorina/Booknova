@@ -11,7 +11,7 @@ public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
     public AppDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql("Host=localhost;Port=5432;Database=booknova_dev;Username=postgres;Password=postgres")
+            .UseNpgsql("Host=localhost;Port=5432;Database=booknova;Username=booknova;Password=booknova_dev")
             .Options;
 
         return new AppDbContext(options, new NullTenantService(), new NullPublisher());

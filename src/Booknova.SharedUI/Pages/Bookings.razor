@@ -1,38 +1,79 @@
 @page "/bookings"
+@page "/salon/bookings"
+@page "/employee/bookings"
+@page "/receptionist/bookings"
+@page "/manager/bookings"
+@page "/owner/bookings"
+@page "/superadmin/bookings"
+@page "/employee/{SalonSlug}/bookings"
+@page "/receptionist/{SalonSlug}/bookings"
+@page "/manager/{SalonSlug}/bookings"
+@page "/owner/{SalonSlug}/bookings"
+@page "/superadmin/{SalonSlug}/bookings"
 @layout AppLayout
 @inject BooknovaApiClient Api
 @inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
 
-<PageTitle>Bookings — Booknova</PageTitle>
+<style>
+    @@media (max-width: 900px) {
+        .aura-bk-header-actions {
+            width: 100%;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
 
-<div class="d-flex justify-space-between align-center mb-5">
+        .aura-bk-date-nav {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    .aura-bk-table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .aura-bk-table-grid {
+        min-width: 980px;
+    }
+
+    @@media (max-width: 700px) {
+        .aura-bk-table-grid {
+            min-width: 860px;
+        }
+    }
+</style>
+
+<PageTitle>Bookings — Aura</PageTitle>
+
+<!-- Hero Banner -->
+<div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%);border-radius:18px;padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;overflow:hidden;position:relative;">
+    <div style="position:absolute;top:-40px;right:60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(184,153,104,0.15) 0%,transparent 70%);pointer-events:none;"></div>
     <div>
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Bookings</div>
-        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">
-            @_allBookings.Count appointment@(_allBookings.Count == 1 ? "" : "s") · @_selectedDate.ToString("dddd, MMMM d")
-        </div>
+        <div style="font-size:11px;font-weight:700;color:rgba(232,214,172,0.7);letter-spacing:0.07em;text-transform:uppercase;margin-bottom:5px;">Schedule</div>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:26px;font-weight:800;color:#fff;margin-bottom:4px;">Bookings</div>
+        <div style="font-size:13px;color:rgba(232,214,172,0.8);">@_totalCount appointment@(_totalCount == 1 ? "" : "s") &middot; @_selectedDate.ToString("dddd, MMMM d")</div>
     </div>
-    <div class="d-flex gap-2 align-center">
+    <div class="aura-bk-header-actions" style="display:flex;gap:8px;align-items:center;">
         <!-- Date nav -->
-        <div style="display: flex; align-items: center; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; overflow: hidden;">
-            <button @onclick="PrevDay" style="padding: 6px 10px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
+        <div class="aura-bk-date-nav" style="display:flex;align-items:center;background:rgba(255,255,255,0.1);border:1px solid rgba(232,214,172,0.2);border-radius:10px;overflow:hidden;">
+            <button @onclick="PrevDay" style="padding:8px 12px;border:none;background:transparent;cursor:pointer;color:rgba(232,214,172,0.8);display:flex;align-items:center;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             </button>
-            <span style="font-size: 13px; font-weight: 600; color: #111827; padding: 0 8px; min-width: 90px; text-align: center;">
+            <span style="font-size:13px;font-weight:700;color:#E8D6AC;padding:0 10px;min-width:90px;text-align:center;font-family:'Inter',system-ui,sans-serif;">
                 @(_selectedDate == DateTime.Today ? "Today" : _selectedDate == DateTime.Today.AddDays(1) ? "Tomorrow" : _selectedDate == DateTime.Today.AddDays(-1) ? "Yesterday" : _selectedDate.ToString("MMM d"))
             </span>
-            <button @onclick="NextDay" style="padding: 6px 10px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
+            <button @onclick="NextDay" style="padding:8px 12px;border:none;background:transparent;cursor:pointer;color:rgba(232,214,172,0.8);display:flex;align-items:center;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
             </button>
         </div>
-        <MudButton Variant="Variant.Filled"
-                   Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add"
-                   Disabled="@(_salonId is null)"
-                   OnClick="OpenNewBookingDialogAsync"
-                   Style="border-radius: 10px; text-transform: none; font-weight: 600;">
+        <button @onclick="OpenNewBookingDialogAsync" disabled="@(_salonId is null)"
+                style="padding:10px 18px;border-radius:10px;border:none;background:#B89968;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',system-ui,sans-serif;display:flex;align-items:center;gap:6px;white-space:nowrap;opacity:@(_salonId is null ? "0.5" : "1");">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             New booking
-        </MudButton>
+        </button>
     </div>
 </div>
 
@@ -41,24 +82,36 @@
     <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4" Dense="true">@_errorMessage</MudAlert>
 }
 
-<!-- Status filter chips -->
-<div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px;">
-    @foreach (var f in _statusFilters)
-    {
-        var isActive = _statusFilter == f;
-        var count = f == "All" ? _allBookings.Count : _allBookings.Count(b => b.Status == f);
-        <button @onclick="() => SetStatusFilter(f)"
-                style="padding: 6px 14px; border-radius: 8px; border: 1px solid @(isActive ? "rgba(124,58,237,0.3)" : "#E5E7EB"); background: @(isActive ? "#F5F3FF" : "#FFFFFF"); color: @(isActive ? "#7C3AED" : "#6B7280"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif; display: flex; align-items: center; gap: 6px;">
-            @f
-            <span style="padding: 1px 6px; border-radius: 999px; background: @(isActive ? "rgba(124,58,237,0.12)" : "#F3F4F6"); color: @(isActive ? "#7C3AED" : "#9CA3AF"); font-size: 10px; font-weight: 700;">@count</span>
-        </button>
-    }
+<!-- Filter bar -->
+<div style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;padding:14px 20px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;">
+        @foreach (var f in _statusFilters)
+        {
+            var isActive = _statusFilter == f;
+            var count = f == "All" ? _allBookings.Count : _allBookings.Count(b => b.Status == f);
+            <button @onclick="async () => await SetStatusFilter(f)"
+                    style="padding:5px 14px;border-radius:999px;border:1px solid @(isActive ? "rgba(14,61,44,0.3)" : "#E5DECC");background:@(isActive ? "#F0F7F4" : "#FAFAFB");color:@(isActive ? "#0E3D2C" : "#6B7567");font-size:12px;font-weight:@(isActive ? "700" : "500");cursor:pointer;font-family:'Inter',system-ui,sans-serif;display:flex;align-items:center;gap:5px;transition:all 0.15s;">
+                @f
+                <span style="padding:1px 6px;border-radius:999px;background:@(isActive ? "rgba(14,61,44,0.12)" : "#F0EADB");color:@(isActive ? "#0E3D2C" : "#A09886");font-size:10px;font-weight:700;">@count</span>
+            </button>
+        }
+    </div>
+    <!-- Search -->
+    <div style="position:relative;min-width:200px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+             style="position:absolute;left:10px;top:50%;transform:translateY(-50%);pointer-events:none;">
+            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input type="text" placeholder="Search client…" value="@_search"
+               @oninput="e => { ApplySearch(e.Value?.ToString() ?? string.Empty); PersistFiltersToUrl(); }"
+               style="width:100%;padding:7px 12px 7px 30px;border:1px solid #E5DECC;border-radius:10px;font-size:13px;color:#2F3D35;background:#FAFAFB;box-sizing:border-box;outline:none;font-family:'Inter',system-ui,sans-serif;" />
+    </div>
 </div>
 
-<!-- Table -->
-<div class="booknova-responsive-table" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden;">
+<!-- Bookings table -->
+<div class="aura-bk-table-scroll" style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;overflow:hidden;">
     <!-- Header -->
-    <div style="display: grid; grid-template-columns: 2fr 1.5fr 1.2fr 1fr 1fr 100px 32px; padding: 14px 24px; border-bottom: 1px solid #EEF0F3; font-size: 11px; color: #6B7280; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; background: #FAFAFB;">
+    <div class="aura-bk-table-grid" style="display:grid;grid-template-columns:2fr 1.5fr 1.2fr 1fr 1fr 110px auto 32px;padding:13px 24px;border-bottom:1px solid #F0EADB;font-size:10px;color:#6B7567;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;background:#FAFAFB;">
         <div>Client</div>
         <div>Service</div>
         <div>Employee</div>
@@ -66,87 +119,157 @@
         <div>Amount</div>
         <div>Status</div>
         <div></div>
+        <div></div>
     </div>
 
     @if (_isLoading)
     {
         @for (var i = 0; i < 5; i++)
         {
-            <div style="display: grid; grid-template-columns: 2fr 1.5fr 1.2fr 1fr 1fr 100px 32px; padding: 14px 24px; border-bottom: 1px solid #EEF0F3; align-items: center;">
+            <div class="aura-bk-table-grid" style="display:grid;grid-template-columns:2fr 1.5fr 1.2fr 1fr 1fr 110px auto 32px;padding:14px 24px;border-bottom:1px solid #F0EADB;align-items:center;">
                 <div class="d-flex align-center gap-3">
                     <MudSkeleton SkeletonType="SkeletonType.Circle" Width="32px" Height="32px" />
-                    <MudSkeleton Width="100px" />
+                    <MudSkeleton Width="100px" Style="border-radius:8px;" />
                 </div>
-                <MudSkeleton Width="90px" />
-                <MudSkeleton Width="80px" />
-                <MudSkeleton Width="60px" />
-                <MudSkeleton Width="40px" />
-                <MudSkeleton Width="70px" />
+                <MudSkeleton Width="90px" Style="border-radius:8px;" />
+                <MudSkeleton Width="80px" Style="border-radius:8px;" />
+                <MudSkeleton Width="60px" Style="border-radius:8px;" />
+                <MudSkeleton Width="45px" Style="border-radius:8px;" />
+                <MudSkeleton Width="72px" Style="border-radius:999px;" />
+                <div></div>
                 <div></div>
             </div>
         }
     }
     else
     {
-        @for (var idx = 0; idx < _bookings.Count; idx++)
+        @for (var idx = 0; idx < _filtered.Count; idx++)
         {
-            var booking = _bookings[idx];
-            var isLast = idx == _bookings.Count - 1;
-            <div style="display: grid; grid-template-columns: 2fr 1.5fr 1.2fr 1fr 1fr 100px 32px; padding: 14px 24px; border-bottom: @(isLast ? "none" : "1px solid #EEF0F3"); align-items: center; font-size: 13px;">
+            var booking = _filtered[idx];
+            var isLast = idx == _filtered.Count - 1;
+            <div class="aura-bk-table-grid"
+                 style="display:grid;grid-template-columns:2fr 1.5fr 1.2fr 1fr 1fr 110px auto 32px;padding:12px 24px;border-bottom:@(isLast ? "none" : "1px solid #F0EADB");align-items:center;font-size:13px;background:@(_quickActionId == booking.Id ? "#FDFBF8" : "#fff");transition:background 0.15s;"
+                 onmouseover="this.style.background='#FDFBF8'" onmouseout="this.style.background='@(_quickActionId == booking.Id ? "#FDFBF8" : "#fff")'">
                 <div class="d-flex align-center gap-3">
-                    <div style="width: 32px; height: 32px; border-radius: 50%; background: @ClientAvatarBg(booking.ClientName); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;">
+                    <div style="width:32px;height:32px;border-radius:50%;background:@ClientAvatarBg(booking.ClientName);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">
                         @GetInitials(booking.ClientName)
                     </div>
-                    <div style="font-weight: 600; color: #111827;">@booking.ClientName</div>
+                    <div style="font-weight:700;color:#14201A;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@booking.ClientName</div>
                 </div>
-                <div style="color: #374151;">@booking.ServiceName</div>
-                <div style="color: #6B7280; font-size: 12px;">@booking.EmployeeName</div>
-                <div style="color: #374151; font-size: 12px; font-weight: 500;">
+                <div style="color:#2F3D35;font-family:'Inter',system-ui,sans-serif;">@booking.ServiceName</div>
+                <div style="color:#6B7567;font-size:12px;font-family:'Inter',system-ui,sans-serif;">@booking.EmployeeName</div>
+                <div style="color:#2F3D35;font-size:12px;font-weight:500;font-family:'Inter',system-ui,sans-serif;">
                     @booking.StartsAt.ToString("HH:mm")
-                    <span style="color: #9CA3AF;">–</span>
+                    <span style="color:#B89968;">&ndash;</span>
                     @booking.EndsAt.ToString("HH:mm")
                 </div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; color: #111827;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:700;color:#14201A;">
                     @booking.TotalAmount.ToString("C0")
                 </div>
                 <div>
                     <span style="@StatusPillStyle(booking.Status)">@booking.Status</span>
                 </div>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="cursor: pointer;" @onclick="() => OpenBookingDetailsAsync(booking)">
+                <!-- Quick actions -->
+                <div style="display:flex;gap:5px;justify-content:flex-end;">
+                    @if (booking.Status == "Pending")
+                    {
+                        <button @onclick="() => QuickConfirmAsync(booking)" disabled="@(_quickActionId == booking.Id)"
+                                style="padding:4px 11px;border-radius:7px;border:none;background:rgba(14,61,44,0.1);color:#0E3D2C;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'Inter',system-ui,sans-serif;">
+                            @(_quickActionId == booking.Id ? "…" : "Confirm")
+                        </button>
+                    }
+                    else if (booking.Status == "Confirmed")
+                    {
+                        <button @onclick="() => QuickCompleteAsync(booking)" disabled="@(_quickActionId == booking.Id)"
+                                style="padding:4px 11px;border-radius:7px;border:none;background:rgba(20,87,63,0.1);color:#14573F;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'Inter',system-ui,sans-serif;">
+                            @(_quickActionId == booking.Id ? "…" : "Complete")
+                        </button>
+                    }
+                </div>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="cursor:pointer;" @onclick="() => OpenBookingDetailsAsync(booking)">
                     <path d="M9 6l6 6-6 6"/>
                 </svg>
             </div>
         }
 
-        @if (_bookings.Count == 0)
+        @if (_filtered.Count == 0)
         {
-            <div class="d-flex flex-column align-center gap-2 pa-10">
-                <MudIcon Icon="@Icons.Material.Outlined.CalendarToday" Size="Size.Large" Style="color: #D1D5DB;" />
-                <div style="font-size: 15px; font-weight: 600; color: #374151; margin-top: 4px;">No bookings for this day</div>
-                <div style="font-size: 13px; color: #9CA3AF;">Create a new booking or pick a different date.</div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 16px;text-align:center;">
+                <div style="width:44px;height:44px;border-radius:12px;background:#F6F3ED;display:flex;align-items:center;justify-content:center;margin-bottom:4px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7567" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:700;color:#2F3D35;">
+                    @(_search.Length > 0 ? $"No bookings matching \"{_search}\"" : "No bookings for this day")
+                </div>
+                <div style="font-size:13px;color:#A09886;font-family:'Inter',system-ui,sans-serif;">
+                    @(_search.Length > 0 ? "Try a different name." : "Create a new booking or pick a different date.")
+                </div>
             </div>
         }
     }
 </div>
 
+@if (!_isLoading && _totalPages > 1)
+{
+    <div style="display:flex;justify-content:center;padding:16px 0;">
+        <MudPagination Color="Color.Primary" Count="@_totalPages" Selected="@_currentPage"
+                       SelectedChanged="@(p => OnPageChangedAsync(p))" />
+    </div>
+}
+
 @code {
+    [Parameter] public string? SalonSlug { get; set; }
+
     private bool _isLoading = true;
     private string? _errorMessage;
     private Guid? _salonId;
     private DateTime _selectedDate = DateTime.Today;
     private List<BooknovaApiClient.BookingDto> _allBookings = [];
-    private List<BooknovaApiClient.BookingDto> _bookings = [];
+    private List<BooknovaApiClient.BookingDto> _filtered = [];
     private string _statusFilter = "All";
-    private static readonly string[] _statusFilters = ["All", "Pending", "Confirmed", "Completed", "Cancelled", "NoShow"];
+    private string _search = "";
+    private Guid? _quickActionId;
+    private int _currentPage = 1;
+    private int _totalCount;
+    private int _totalPages = 1;
+    private const int PageSize = 25;
+    private static readonly string[] _statusFilters = ["All", "Pending", "Confirmed", "Completed", "Cancelled", "NoShow", "InProgress"];
 
-    private void SetStatusFilter(string f)
+    private async Task SetStatusFilter(string f)
     {
         _statusFilter = f;
-        _bookings = f == "All" ? _allBookings : [.. _allBookings.Where(b => b.Status == f)];
+        _currentPage = 1;
+        ApplySearch(_search);
+        PersistFiltersToUrl();
+        await LoadBookingsAsync();
+    }
+
+    private void ApplySearch(string search)
+    {
+        _search = search;
+        var byStatus = _statusFilter == "All" ? _allBookings : _allBookings.Where(b => b.Status == _statusFilter).ToList();
+        _filtered = string.IsNullOrWhiteSpace(search)
+            ? byStatus
+            : [.. byStatus.Where(b => b.ClientName.Contains(search, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    private void PersistFiltersToUrl()
+    {
+        var uri = Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["status"] = _statusFilter == "All" ? null : _statusFilter,
+            ["q"] = string.IsNullOrWhiteSpace(_search) ? null : _search
+        });
+        Nav.NavigateTo(uri, replace: true);
     }
 
     protected override async Task OnInitializedAsync()
     {
+        var uri = new Uri(Nav.Uri);
+        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        _statusFilter = query["status"] ?? "All";
+        _search = query["q"] ?? "";
+
         var salons = await Api.GetSalonsAsync();
         _salonId = salons?.FirstOrDefault()?.Id;
         await LoadBookingsAsync();
@@ -155,12 +278,14 @@
     private async Task PrevDay()
     {
         _selectedDate = _selectedDate.AddDays(-1);
+        _currentPage = 1;
         await LoadBookingsAsync();
     }
 
     private async Task NextDay()
     {
         _selectedDate = _selectedDate.AddDays(1);
+        _currentPage = 1;
         await LoadBookingsAsync();
     }
 
@@ -179,18 +304,71 @@
         try
         {
             var date = DateOnly.FromDateTime(_selectedDate);
-            _allBookings = [.. (await Api.GetBookingsAsync(_salonId.Value, date) ?? [])
-                .OrderBy(b => b.StartsAt)];
-            SetStatusFilter(_statusFilter);
+            var paged = await Api.GetBookingsAsync(_salonId.Value, date, _currentPage, PageSize);
+            if (paged is not null)
+            {
+                _allBookings = [.. paged.Items.OrderBy(b => b.StartsAt)];
+                _totalCount = paged.TotalCount;
+                _totalPages = paged.TotalPages;
+            }
+            else
+            {
+                _allBookings = [];
+                _totalCount = 0;
+                _totalPages = 1;
+            }
+            ApplySearch(_search);
         }
         catch
         {
-            _errorMessage = "Could not load bookings.";
+            _errorMessage = Api.LastError ?? "Unable to load bookings.";
         }
         finally
         {
             _isLoading = false;
         }
+    }
+
+    private async Task OnPageChangedAsync(int page)
+    {
+        _currentPage = page;
+        await LoadBookingsAsync();
+    }
+
+    private async Task QuickConfirmAsync(BooknovaApiClient.BookingDto booking)
+    {
+        _quickActionId = booking.Id;
+        try
+        {
+            if (await Api.UpdateBookingStatusAsync(booking.Id, "Confirmed"))
+            {
+                Snackbar.Add("Booking confirmed successfully.", Severity.Success);
+                await LoadBookingsAsync();
+            }
+            else
+            {
+                Snackbar.Add(Api.LastError ?? "Unable to confirm the booking.", Severity.Error);
+            }
+        }
+        finally { _quickActionId = null; }
+    }
+
+    private async Task QuickCompleteAsync(BooknovaApiClient.BookingDto booking)
+    {
+        _quickActionId = booking.Id;
+        try
+        {
+            if (await Api.UpdateBookingStatusAsync(booking.Id, "Completed"))
+            {
+                Snackbar.Add("Booking completed successfully.", Severity.Success);
+                await LoadBookingsAsync();
+            }
+            else
+            {
+                Snackbar.Add(Api.LastError ?? "Unable to complete the booking.", Severity.Error);
+            }
+        }
+        finally { _quickActionId = null; }
     }
 
     private async Task OpenNewBookingDialogAsync()
@@ -213,7 +391,10 @@
         var result = await dialog.Result;
 
         if (result?.Canceled == false)
+        {
+            Snackbar.Add("Booking created successfully.", Severity.Success);
             await LoadBookingsAsync();
+        }
     }
 
     private async Task OpenBookingDetailsAsync(BooknovaApiClient.BookingDto booking)
@@ -238,7 +419,7 @@
             await LoadBookingsAsync();
     }
 
-    private static readonly string[] AvatarColors = ["#1E1B4B", "#7C3AED", "#F59E8B", "#10B981", "#3B82F6", "#EF4444"];
+    private static readonly string[] AvatarColors = ["#0E3D2C", "#B89968", "#B89968", "#10B981", "#14573F", "#EF4444"];
 
     private static string ClientAvatarBg(string name) =>
         AvatarColors[Math.Abs(name.GetHashCode()) % AvatarColors.Length];
@@ -256,11 +437,12 @@
 
     private static string StatusPillStyle(string status) => status switch
     {
-        "Confirmed" => "padding: 3px 8px; border-radius: 999px; background: rgba(59,130,246,0.1); color: #2563EB; font-size: 11px; font-weight: 600;",
-        "Completed" => "padding: 3px 8px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669; font-size: 11px; font-weight: 600;",
-        "Pending"   => "padding: 3px 8px; border-radius: 999px; background: rgba(245,158,11,0.1); color: #D97706; font-size: 11px; font-weight: 600;",
-        "Cancelled" => "padding: 3px 8px; border-radius: 999px; background: rgba(239,68,68,0.1); color: #DC2626; font-size: 11px; font-weight: 600;",
-        "NoShow"    => "padding: 3px 8px; border-radius: 999px; background: rgba(107,114,128,0.1); color: #4B5563; font-size: 11px; font-weight: 600;",
-        _           => "padding: 3px 8px; border-radius: 999px; background: #F3F4F6; color: #6B7280; font-size: 11px; font-weight: 600;",
+        "Confirmed"  => "padding:3px 10px;border-radius:999px;background:rgba(14,61,44,0.1);color:#0E3D2C;font-size:11px;font-weight:700;",
+        "Completed"  => "padding:3px 10px;border-radius:999px;background:rgba(20,87,63,0.1);color:#14573F;font-size:11px;font-weight:700;",
+        "Pending"    => "padding:3px 10px;border-radius:999px;background:rgba(184,153,104,0.15);color:#7A6030;font-size:11px;font-weight:700;",
+        "Cancelled"  => "padding:3px 10px;border-radius:999px;background:rgba(239,68,68,0.1);color:#DC2626;font-size:11px;font-weight:700;",
+        "NoShow"     => "padding:3px 10px;border-radius:999px;background:rgba(107,114,128,0.1);color:#4B5563;font-size:11px;font-weight:700;",
+        "InProgress" => "padding:3px 10px;border-radius:999px;background:rgba(124,58,237,0.1);color:#7C3AED;font-size:11px;font-weight:700;",
+        _            => "padding:3px 10px;border-radius:999px;background:#F0EADB;color:#6B7567;font-size:11px;font-weight:700;",
     };
 }

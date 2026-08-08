@@ -1,130 +1,265 @@
 @inject BooknovaApiClient Api
 
-<MudDialog Class="bn-dialog-shell">
+<MudDialog Class="aura-modal" Style="border-radius:20px; overflow:hidden; border:1px solid #EDE8DC; background:#FFFFFF;">
     <TitleContent>
-        <div class="d-flex align-center gap-3">
-            <div style="width: 44px; height: 44px; border-radius: 50%; background: @_avatarBg; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex-shrink: 0;">
-                @_initials
+        <div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); padding:20px 24px; color:#fff; margin:-4px -24px 0 -24px;">
+            <!-- Avatar + name row -->
+            <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+                <div style="width:52px; height:52px; border-radius:50%; background:rgba(184,153,104,0.25); border:2.5px solid #B89968; color:#E8D6AC; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:800; flex-shrink:0; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
+                    @_initials
+                </div>
+                <div style="min-width:0; flex:1;">
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:18px; font-weight:800; color:#fff; line-height:1.2;">@FullName</div>
+                    <div style="font-size:12px; color:rgba(232,214,172,0.8); margin-top:2px;">@(_specialty ?? "Staff")</div>
+                </div>
+                <span style="flex-shrink:0; padding:3px 10px; border-radius:999px; background:rgba(232,214,172,0.15); color:#E8D6AC; font-size:11px; font-weight:700;">@_employeeType</span>
             </div>
-            <div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 700; color: #111827; line-height: 1.2;">@FullName</div>
-                <div style="font-size: 12px; color: #6B7280;">@(_specialty ?? "Staff")</div>
+            <!-- Compact stats strip -->
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:@(_isActive ? "rgba(16,185,129,0.15)" : "rgba(255,255,255,0.07)"); border:1px solid rgba(255,255,255,0.1);">
+                    <span style="font-size:10px; color:rgba(232,214,172,0.75); font-weight:700; text-transform:uppercase; letter-spacing:0.45px;">Status</span>
+                    <span style="font-size:12px; font-weight:800; color:@(_isActive ? "#6EE7B7" : "#E8D6AC"); font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@(_isActive ? "Active" : "Inactive")</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.1);">
+                    <span style="font-size:10px; color:rgba(232,214,172,0.75); font-weight:700; text-transform:uppercase; letter-spacing:0.45px;">Working days</span>
+                    <span style="font-size:12px; font-weight:800; color:#E8D6AC; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@_schedule.Count(d => !d.IsOff)</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.1);">
+                    <span style="font-size:10px; color:rgba(232,214,172,0.75); font-weight:700; text-transform:uppercase; letter-spacing:0.45px;">Commission</span>
+                    <span style="font-size:12px; font-weight:800; color:#E8D6AC; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@_commissionPct%</span>
+                </div>
             </div>
         </div>
     </TitleContent>
     <DialogContent>
-        @if (_error is not null)
-        {
-            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
-        }
-
-        <!-- Profile fields -->
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px;">Profile</div>
-        <MudGrid Spacing="2" Class="mb-4">
-            <MudItem xs="12" sm="4">
-                <MudTextField @bind-Value="_firstName" Label="First name" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" />
-            </MudItem>
-            <MudItem xs="12" sm="4">
-                <MudTextField @bind-Value="_lastName" Label="Last name" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" />
-            </MudItem>
-            <MudItem xs="12" sm="4">
-                <MudTextField @bind-Value="_phone" Label="Phone" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" />
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudTextField @bind-Value="_specialty" Label="Specialty" Placeholder="e.g. Hair, Nails, Beard…" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" />
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudNumericField @bind-Value="_commissionPct" Label="Commission %" Min="0" Max="100" Step="1" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving"
-                                 Adornment="Adornment.End" AdornmentText="%" />
-            </MudItem>
-        </MudGrid>
-
-        <div style="border: 1px solid #EEF0F3; border-radius: 14px; background: #FAFAFB; padding: 14px; margin-bottom: 20px;">
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 4px;">Advance payment</div>
-            <div style="font-size: 12px; color: #6B7280; margin-bottom: 12px;">Override the salon default for this employee when their services are booked.</div>
-            <MudGrid Spacing="2">
-                <MudItem xs="12" sm="5">
-                    <MudSwitch @bind-Value="_useSalonAdvancePaymentPolicy"
-                               Color="Color.Primary"
-                               Disabled="@_isSaving"
-                               Label="Use salon default" />
-                </MudItem>
-                <MudItem xs="12" sm="3">
-                    <MudSwitch @bind-Value="_requiresAdvancePayment"
-                               Color="Color.Primary"
-                               Disabled="@(_isSaving || _useSalonAdvancePaymentPolicy)"
-                               Label="Require" />
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudNumericField @bind-Value="_advancePaymentAmount"
-                                     Label="Amount"
-                                     Variant="Variant.Outlined"
-                                     Margin="Margin.Dense"
-                                     Min="0"
-                                     Adornment="Adornment.Start"
-                                     AdornmentText="€"
-                                     ReadOnly="@(_useSalonAdvancePaymentPolicy || !_requiresAdvancePayment)"
-                                     Disabled="@_isSaving" />
-                </MudItem>
-            </MudGrid>
-        </div>
-
-        <!-- Stats row -->
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
-            <div style="flex: 1; min-width: 90px; background: @(_isActive ? "#F0FDF4" : "#FAFAFB"); border-radius: 12px; padding: 12px 10px; text-align: center;">
-                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Status</div>
-                <div style="font-size: 14px; font-weight: 700; color: @(_isActive ? "#059669" : "#6B7280");">@(_isActive ? "Active" : "Inactive")</div>
-            </div>
-            <div style="flex: 1; min-width: 90px; background: #FAFAFB; border-radius: 12px; padding: 12px 10px; text-align: center;">
-                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Working days</div>
-                <div style="font-size: 14px; font-weight: 700; color: #111827;">@_schedule.Count(d => !d.IsOff)</div>
-            </div>
-            <div style="flex: 1; min-width: 90px; background: #FAFAFB; border-radius: 12px; padding: 12px 10px; text-align: center;">
-                <div style="font-size: 10px; color: #6B7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">Commission</div>
-                <div style="font-size: 14px; font-weight: 700; color: #111827;">@_commissionPct%</div>
-            </div>
-        </div>
-
-        <!-- Weekly schedule -->
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px;">Weekly schedule</div>
-
-        @if (_isLoading)
-        {
-            @for (var i = 0; i < 5; i++)
+        <div style="padding:16px 0 4px 0;">
+            @if (_error is not null)
             {
-                <MudSkeleton Class="mb-2" Height="44px" Style="border-radius: 8px;" />
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
             }
-        }
-        else
-        {
-            <div style="display: flex; flex-direction: column; gap: 6px;">
-                @foreach (var day in _schedule)
-                {
-                    <div style="display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 10px; border: 1px solid @(day.IsOff ? "#EEF0F3" : "#E0E7FF"); background: @(day.IsOff ? "#FAFAFA" : "#F5F3FF");">
-                        <div style="font-size: 12px; font-weight: 700; color: @(day.IsOff ? "#9CA3AF" : "#374151");">@day.DayName</div>
-                        @if (day.IsOff)
+
+            <!-- Profile fields -->
+            <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:0 0 10px;">Profile</div>
+            <div style="background:#fff; border:1px solid #EDE8DC; border-radius:12px; padding:16px; margin-bottom:16px;">
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="4">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">First name</div>
+                        <MudTextField @bind-Value="_firstName" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Style="border-radius:10px;" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Last name</div>
+                        <MudTextField @bind-Value="_lastName" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Style="border-radius:10px;" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Phone</div>
+                        <MudTextField @bind-Value="_phone" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Style="border-radius:10px;" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Specialty</div>
+                        <MudTextField @bind-Value="_specialty" Placeholder="e.g. Hair, Nails, Beard…" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Style="border-radius:10px;" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Commission %</div>
+                        <MudNumericField @bind-Value="_commissionPct" Min="0" Max="100" Step="1" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving"
+                                         Adornment="Adornment.End" AdornmentText="%" Style="border-radius:10px;" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Employee type</div>
+                        <MudSelect T="string" @bind-Value="_employeeType" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Style="border-radius:10px;">
+                            <MudSelectItem Value="@("Employed")">Employed (Salon staff)</MudSelectItem>
+                            <MudSelectItem Value="@("RoomRenter")">Room renter (Independent)</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </div>
+
+            <!-- Advance payment section -->
+            <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:16px 0 10px;">Advance payment</div>
+            <div style="border:1px solid #EDE8DC; border-radius:12px; background:#FAFAFB; padding:16px; margin-bottom:16px;">
+                <div style="font-size:12px; color:#6B7567; margin-bottom:12px; font-family:'Inter',system-ui,sans-serif;">Override the salon default for this employee when their services are booked.</div>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="5">
+                        <MudSwitch @bind-Value="_useSalonAdvancePaymentPolicy"
+                                   Color="Color.Primary"
+                                   Disabled="@_isSaving"
+                                   Label="Use salon default" />
+                    </MudItem>
+                    <MudItem xs="12" sm="3">
+                        <MudSwitch @bind-Value="_requiresAdvancePayment"
+                                   Color="Color.Primary"
+                                   Disabled="@(_isSaving || _useSalonAdvancePaymentPolicy)"
+                                   Label="Require" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudNumericField @bind-Value="_advancePaymentAmount"
+                                         Label="Amount"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         Min="0"
+                                         Adornment="Adornment.Start"
+                                         AdornmentText="€"
+                                         ReadOnly="@(_useSalonAdvancePaymentPolicy || !_requiresAdvancePayment)"
+                                         Disabled="@_isSaving" />
+                    </MudItem>
+                </MudGrid>
+            </div>
+
+            <!-- Service discounts section -->
+            <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:16px 0 10px;">Service discounts</div>
+            <div style="border:1px solid #EDE8DC; border-radius:12px; background:#FFFFFF; padding:16px; margin-bottom:16px;">
+                <div style="font-size:12px; color:#6B7567; margin-bottom:12px; font-family:'Inter',system-ui,sans-serif;">Employee-specific promotions per service and date window.</div>
+
+                <MudGrid Spacing="2" Class="mb-2">
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="Guid" @bind-Value="_promoServiceId" Label="Service" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving">
+                            @foreach (var svc in _services)
+                            {
+                                <MudSelectItem Value="@svc.Id">@svc.Name (@svc.Price.ToString("C0"))</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="3">
+                        <MudNumericField @bind-Value="_promoDiscount" Label="Discount %" Min="0" Max="100" Step="1" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" />
+                    </MudItem>
+                    <MudItem xs="12" sm="5">
+                        <MudTextField @bind-Value="_promoTitle" Label="Title" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudDatePicker Date="_promoStartDate" DateChanged="OnPromoStartDateChanged" Label="Start date" Margin="Margin.Dense" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12" sm="2">
+                        <MudTimePicker Time="_promoStartTime" TimeChanged="OnPromoStartTimeChanged" Label="Start time" Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudDatePicker Date="_promoEndDate" DateChanged="OnPromoEndDateChanged" Label="End date" Margin="Margin.Dense" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12" sm="2">
+                        <MudTimePicker Time="_promoEndTime" TimeChanged="OnPromoEndTimeChanged" Label="End time" Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudButton Variant="Variant.Outlined" OnClick="CreatePromotionAsync" Disabled="@_isSaving"
+                           Style="border-radius:10px; text-transform:none; border:1.5px solid #E5DECC; color:#0E3D2C; font-weight:700;">
+                    Add discount
+                </MudButton>
+
+                <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px;">
+                    @if (_promotions.Count == 0)
+                    {
+                        <div style="font-size:12px; color:#A09886; font-family:'Inter',system-ui,sans-serif; padding:8px 0;">No discounts defined.</div>
+                    }
+                    else
+                    {
+                        @foreach (var promo in _promotions.OrderByDescending(x => x.StartsAt))
                         {
-                            <span style="font-size: 12px; color: #9CA3AF; font-style: italic;">Day off</span>
-                        }
-                        else
-                        {
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <MudTextField @bind-Value="day.Start" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width: 88px;" Disabled="@_isSaving" />
-                                <span style="font-size: 11px; color: #9CA3AF;">–</span>
-                                <MudTextField @bind-Value="day.End" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width: 88px;" Disabled="@_isSaving" />
-                                <span style="padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669; font-size: 10px; font-weight: 700; white-space: nowrap;">Working</span>
+                            <div style="display:flex; align-items:center; gap:8px; justify-content:space-between; border:1px solid #F0EADB; border-radius:10px; padding:8px 10px; background:#FAFAFB;">
+                                <div>
+                                    <div style="font-size:12px; font-weight:700; color:#14201A; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@promo.Title - @promo.DiscountPercent%</div>
+                                    <div style="font-size:11px; color:#6B7567; font-family:'Inter',system-ui,sans-serif;">@ServiceNameFor(promo.ServiceId) | @promo.StartsAt.ToLocalTime().ToString("dd MMM yyyy HH:mm") - @promo.EndsAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <MudSwitch T="bool" Value="@promo.IsActive" ValueChanged="@(v => TogglePromotionAsync(promo, v))" Color="Color.Primary" />
+                                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeletePromotionAsync(promo.Id))" />
+                                </div>
                             </div>
                         }
-                        <MudCheckBox @bind-Value="day.IsOff" Dense="true" Label="Off" Disabled="@_isSaving" Color="Color.Primary" />
+                    }
+                </div>
+            </div>
+
+            <!-- Weekly schedule section -->
+            <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:16px 0 10px;">Weekly schedule</div>
+
+            @if (_isLoading)
+            {
+                @for (var i = 0; i < 5; i++)
+                {
+                    <MudSkeleton Class="mb-2" Height="44px" Style="border-radius:8px;" />
+                }
+            }
+            else
+            {
+                <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:20px;">
+                    @foreach (var day in _schedule)
+                    {
+                        <div style="display:grid; grid-template-columns:96px 1fr auto; gap:10px; align-items:center; padding:10px 14px; border-radius:10px; border:1px solid @(day.IsOff ? "#F0EADB" : "rgba(14,61,44,0.15)"); background:@(day.IsOff ? "#FAFAFB" : "rgba(14,61,44,0.04)");">
+                            <div style="font-size:12px; font-weight:700; color:@(day.IsOff ? "#A09886" : "#2F3D35"); font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@day.DayName</div>
+                            @if (day.IsOff)
+                            {
+                                <span style="font-size:12px; color:#A09886; font-style:italic; font-family:'Inter',system-ui,sans-serif;">Day off</span>
+                            }
+                            else
+                            {
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <MudTextField @bind-Value="day.Start" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:88px;" Disabled="@_isSaving" />
+                                    <span style="font-size:11px; color:#A09886;">–</span>
+                                    <MudTextField @bind-Value="day.End" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:88px;" Disabled="@_isSaving" />
+                                    <span style="padding:2px 7px; border-radius:999px; background:rgba(14,61,44,0.1); color:#0E3D2C; font-size:10px; font-weight:700; white-space:nowrap;">Working</span>
+                                </div>
+                            }
+                            <MudCheckBox @bind-Value="day.IsOff" Dense="true" Label="Off" Disabled="@_isSaving" Color="Color.Primary" />
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- Holidays & time off section -->
+            <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:0 0 10px;">Holidays &amp; time off</div>
+            <div style="border:1px solid #EDE8DC; border-radius:12px; background:#FAFAFB; padding:16px; margin-bottom:4px;">
+                <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-bottom:12px;">
+                    <div style="flex:1; min-width:140px;">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:4px; font-family:'Inter',system-ui,sans-serif;">Date</div>
+                        <input type="date"
+                               value="@_newHolidayDate.ToString("yyyy-MM-dd")"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                               @onchange="e => { if (DateOnly.TryParse(e.Value?.ToString(), out var d)) _newHolidayDate = d; }"
+                               style="width:100%; padding:8px 10px; border:1.5px solid #E5DECC; border-radius:9px; font-size:13px; box-sizing:border-box; color:#14201A;" />
+                    </div>
+                    <div style="flex:2; min-width:160px;">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:4px; font-family:'Inter',system-ui,sans-serif;">Note (optional)</div>
+                        <input type="text" @bind="_newHolidayNote" placeholder="e.g. Vacation, sick leave…"
+                               style="width:100%; padding:8px 10px; border:1.5px solid #E5DECC; border-radius:9px; font-size:13px; box-sizing:border-box; color:#14201A;" />
+                    </div>
+                    <button @onclick="AddHolidayAsync" disabled="@_holidayAdding"
+                            style="padding:8px 16px; border:0; border-radius:9px; background:linear-gradient(135deg,#072418,#0E3D2C); color:#E8D6AC; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; height:36px;">
+                        @(_holidayAdding ? "Adding…" : "Add")
+                    </button>
+                </div>
+
+                @if (_holidays.Count == 0)
+                {
+                    <div style="font-size:12px; color:#A09886; text-align:center; padding:8px 0; font-family:'Inter',system-ui,sans-serif;">No holidays or time off scheduled.</div>
+                }
+                else
+                {
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        @foreach (var h in _holidays.OrderByDescending(x => x.Date))
+                        {
+                            var hLocal = h;
+                            <div style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:9px; background:#fff; border:1px solid #F0EADB;">
+                                <div style="width:36px; height:36px; border-radius:8px; background:rgba(184,153,104,0.1); display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid rgba(184,153,104,0.2);">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><line x1="12" y1="13" x2="12" y2="17"/><line x1="10" y1="15" x2="14" y2="15"/></svg>
+                                </div>
+                                <div style="flex:1; min-width:0;">
+                                    <div style="font-size:13px; font-weight:700; color:#14201A; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@h.Date.ToString("dddd, d MMMM yyyy")</div>
+                                    @if (!string.IsNullOrWhiteSpace(h.Note))
+                                    {
+                                        <div style="font-size:11px; color:#6B7567; margin-top:1px; font-family:'Inter',system-ui,sans-serif;">@h.Note</div>
+                                    }
+                                </div>
+                                <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small"
+                                               OnClick="@(() => RemoveHolidayAsync(hLocal.Id))" />
+                            </div>
+                        }
                     </div>
                 }
             </div>
-        }
+        </div>
     </DialogContent>
     <DialogActions>
-        <div style="display: flex; gap: 8px; width: 100%; flex-wrap: wrap;">
+        <div style="padding:14px 24px; border-top:1px solid #F0EADB; display:flex; gap:8px; background:#FAFAFB; width:100%; flex-wrap:wrap;">
             <MudButton OnClick="@(() => Dialog.Cancel())" Variant="Variant.Text"
-                       Style="color: #6B7280; text-transform: none; height: 44px; border-radius: 12px; flex: 1; min-width: 70px;">
+                       Style="border:1.5px solid #E5DECC; border-radius:10px; text-transform:none; font-weight:600; color:#6B7567; padding:8px 16px; height:44px; flex:1; min-width:70px;">
                 Close
             </MudButton>
             <MudButton Variant="Variant.Outlined" Disabled="@_isSaving" OnClick="ToggleStatusAsync"
@@ -132,7 +267,7 @@
                 @(_isActive ? "Deactivate" : "Activate")
             </MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@_isSaving" OnClick="SaveAsync"
-                       Style="border-radius: 12px; text-transform: none; font-weight: 700; height: 44px; flex: 2; min-width: 120px;">
+                       Style="background:linear-gradient(135deg,#072418,#0E3D2C); color:#E8D6AC; border-radius:10px; text-transform:none; font-weight:700; padding:8px 20px; height:44px; flex:2; min-width:120px; border:0;">
                 @(_isSaving ? "Saving…" : "Save changes")
             </MudButton>
         </div>
@@ -148,22 +283,36 @@
     private bool _isActive;
     private string? _error;
     private string _initials = "?";
-    private string _avatarBg = "#7C3AED";
+    private string _avatarBg = "#B89968";
     private string _firstName = "";
     private string _lastName = "";
     private string? _phone;
     private string? _specialty;
     private decimal _commissionPct;
+    private string _employeeType = "Employed";
     private bool _useSalonAdvancePaymentPolicy = true;
     private bool _requiresAdvancePayment;
     private decimal _advancePaymentAmount;
     private List<ScheduleDay> _schedule = [];
+    private List<BooknovaApiClient.ServiceDto> _services = [];
+    private List<BooknovaApiClient.EmployeeServicePromotionDto> _promotions = [];
+    private List<BooknovaApiClient.HolidayDto> _holidays = [];
+    private DateOnly _newHolidayDate = DateOnly.FromDateTime(DateTime.Today);
+    private string _newHolidayNote = "";
+    private bool _holidayAdding;
+    private Guid _promoServiceId = Guid.Empty;
+    private decimal _promoDiscount = 10;
+    private string _promoTitle = "Employee discount";
+    private DateTime? _promoStartDate;
+    private TimeSpan? _promoStartTime = new TimeSpan(9, 0, 0);
+    private DateTime? _promoEndDate;
+    private TimeSpan? _promoEndTime = new TimeSpan(18, 0, 0);
 
     private string FullName => $"{_firstName} {_lastName}".Trim();
     private string _toggleBtnStyle => _isActive
-        ? "border-radius: 12px; text-transform: none; color: #DC2626; border-color: #DC2626; flex: 1; min-width: 100px; height: 44px;"
-        : "border-radius: 12px; text-transform: none; color: #059669; border-color: #059669; flex: 1; min-width: 100px; height: 44px;";
-    private static readonly string[] AvatarColors = ["#1E1B4B", "#7C3AED", "#F59E8B", "#10B981", "#3B82F6"];
+        ? "border-radius:10px; text-transform:none; color:#DC2626; border-color:#DC2626; border-width:1.5px; flex:1; min-width:100px; height:44px;"
+        : "border-radius:10px; text-transform:none; color:#059669; border-color:#059669; border-width:1.5px; flex:1; min-width:100px; height:44px;";
+    private static readonly string[] AvatarColors = ["#0E3D2C", "#B89968", "#B89968", "#10B981", "#3B82F6"];
 
     protected override async Task OnInitializedAsync()
     {
@@ -175,14 +324,119 @@
         _phone     = Employee.Phone;
         _specialty = Employee.Specialty;
         _commissionPct = Employee.CommissionPercentage;
+        _employeeType = string.IsNullOrWhiteSpace(Employee.EmployeeType) ? "Employed" : Employee.EmployeeType;
         _useSalonAdvancePaymentPolicy = Employee.UsesSalonAdvancePaymentPolicy;
         _requiresAdvancePayment = Employee.RequiresAdvancePayment;
         _advancePaymentAmount = Employee.AdvancePaymentAmount;
         _isActive  = Employee.IsActive;
         _schedule  = BuildSchedule(Employee.Schedule);
+        await LoadPromotionContextAsync();
         _isLoading = false;
-        await Task.CompletedTask;
     }
+
+    private async Task LoadPromotionContextAsync()
+    {
+        var salons = await Api.GetSalonsAsync();
+        var salon = salons?.FirstOrDefault();
+        if (salon is null)
+        {
+            _error = Api.LastError ?? "Salon context was not found.";
+            return;
+        }
+
+        _services = (await Api.GetServicesAsync(salon.Id))?.Where(x => x.IsActive).ToList() ?? [];
+        var promotionsTask = Api.GetEmployeePromotionsAsync(Employee.Id);
+        var holidaysTask = Api.GetEmployeeHolidaysAsync(Employee.Id);
+        await Task.WhenAll(promotionsTask, holidaysTask);
+        _promotions = promotionsTask.Result?.ToList() ?? [];
+        _holidays = holidaysTask.Result?.ToList() ?? [];
+        _promoServiceId = _services.FirstOrDefault()?.Id ?? Guid.Empty;
+        _promoStartDate = DateTime.Today;
+        _promoEndDate = DateTime.Today.AddDays(7);
+    }
+
+    private async Task AddHolidayAsync()
+    {
+        _holidayAdding = true;
+        try
+        {
+            var added = await Api.AddEmployeeHolidayAsync(Employee.Id,
+                new BooknovaApiClient.AddHolidayRequest(_newHolidayDate,
+                    string.IsNullOrWhiteSpace(_newHolidayNote) ? null : _newHolidayNote.Trim()));
+            if (added is null)
+            {
+                _error = Api.LastError ?? "Holiday could not be added.";
+                return;
+            }
+            _holidays = [added, .. _holidays];
+            _newHolidayNote = "";
+            _newHolidayDate = DateOnly.FromDateTime(DateTime.Today);
+        }
+        finally { _holidayAdding = false; }
+    }
+
+    private async Task RemoveHolidayAsync(Guid holidayId)
+    {
+        if (!await Api.RemoveEmployeeHolidayAsync(Employee.Id, holidayId))
+        {
+            _error = Api.LastError ?? "Holiday could not be removed.";
+            return;
+        }
+        _holidays = [.. _holidays.Where(h => h.Id != holidayId)];
+    }
+
+    private async Task CreatePromotionAsync()
+    {
+        if (_promoServiceId == Guid.Empty || _promoStartDate is null || _promoEndDate is null)
+            return;
+
+        var startsAt = _promoStartDate.Value.Date.Add(_promoStartTime ?? TimeSpan.Zero);
+        var endsAt = _promoEndDate.Value.Date.Add(_promoEndTime ?? new TimeSpan(23, 59, 0));
+        var created = await Api.CreateEmployeePromotionAsync(Employee.Id, new BooknovaApiClient.CreateEmployeeServicePromotionRequest(
+            _promoServiceId,
+            string.IsNullOrWhiteSpace(_promoTitle) ? "Employee discount" : _promoTitle.Trim(),
+            _promoDiscount,
+            DateTime.SpecifyKind(startsAt, DateTimeKind.Utc),
+            DateTime.SpecifyKind(endsAt, DateTimeKind.Utc)));
+        if (created is null)
+        {
+            _error = Api.LastError ?? "Promotion could not be created.";
+            return;
+        }
+
+        _promotions = [created, .. _promotions];
+    }
+
+    private async Task TogglePromotionAsync(BooknovaApiClient.EmployeeServicePromotionDto promo, bool isActive)
+    {
+        var updated = await Api.UpdateEmployeePromotionAsync(Employee.Id, promo.Id,
+            new BooknovaApiClient.UpdateEmployeeServicePromotionRequest(
+                promo.Title, promo.DiscountPercent, promo.StartsAt, promo.EndsAt, isActive));
+        if (updated is null)
+        {
+            _error = Api.LastError ?? "Promotion status could not be updated.";
+            return;
+        }
+        _promotions = [.. _promotions.Where(x => x.Id != promo.Id), updated];
+    }
+
+    private async Task DeletePromotionAsync(Guid promotionId)
+    {
+        if (!await Api.DeleteEmployeePromotionAsync(Employee.Id, promotionId))
+        {
+            _error = Api.LastError ?? "Promotion could not be removed.";
+            return;
+        }
+        _promotions = [.. _promotions.Where(x => x.Id != promotionId)];
+    }
+
+    private string ServiceNameFor(Guid serviceId) =>
+        _services.FirstOrDefault(s => s.Id == serviceId)?.Name ?? "Service";
+
+    private void OnPromoStartDateChanged(DateTime? value) => _promoStartDate = value;
+    private void OnPromoEndDateChanged(DateTime? value) => _promoEndDate = value;
+    private void OnPromoStartTimeChanged(TimeSpan? value) => _promoStartTime = value;
+    private void OnPromoEndTimeChanged(TimeSpan? value) => _promoEndTime = value;
 
     private async Task SaveAsync()
     {
@@ -201,6 +455,7 @@
                     _firstName.Trim(), _lastName.Trim(),
                     string.IsNullOrWhiteSpace(_phone) ? null : _phone.Trim(),
                     string.IsNullOrWhiteSpace(_specialty) ? null : _specialty.Trim(),
+                    _employeeType,
                     _commissionPct,
                     _useSalonAdvancePaymentPolicy,
                     _requiresAdvancePayment,
@@ -214,7 +469,7 @@
 
             if (updated is null)
             {
-                _error = "Employee could not be saved.";
+                _error = Api.LastError ?? "Employee could not be saved.";
                 return;
             }
 
@@ -231,7 +486,7 @@
             var next = !_isActive;
             if (!await Api.SetEmployeeStatusAsync(Employee.Id, next))
             {
-                _error = "Status could not be updated.";
+                _error = Api.LastError ?? "Status could not be updated.";
                 return;
             }
             _isActive = next;
@@ -264,3 +519,4 @@
         public bool   IsOff   { get; set; } = isOff;
     }
 }
+

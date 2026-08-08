@@ -1,0 +1,2448 @@
+﻿@page "/client-portal/salon/{Slug}"
+@page "/client-portal/salon/{Slug}/{SalonId:guid}"
+@layout ClientLayout
+@inject BooknovaApiClient Api
+@inject IAuthStateService AuthState
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>@(_salon?.Name ?? "Salon Details") — Aura</PageTitle>
+
+<style>
+    .cp-sd-root {
+        background: #FAFAFB;
+        min-height: 100vh;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Hero */
+    .cp-sd-hero {
+        position: relative;
+        width: 100%;
+        height: 280px;
+        overflow: hidden;
+        background: #0E3D2C;
+    }
+
+    @@media (min-width: 768px) {
+        .cp-sd-hero {
+            height: 360px;
+        }
+    }
+
+    .cp-sd-hero-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .cp-sd-hero-gradient {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(10,8,40,0.85) 0%, rgba(10,8,40,0.2) 55%, transparent 100%);
+    }
+
+    .cp-sd-hero-back {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.18);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border: none;
+        color: #fff;
+        text-decoration: none;
+    }
+
+    .cp-sd-hero-meta {
+        position: absolute;
+        bottom: 20px;
+        left: 16px;
+        right: 16px;
+    }
+
+    .cp-sd-hero-name {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        color: #fff;
+        line-height: 1.15;
+        margin: 0 0 6px;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    @@media (min-width: 768px) {
+        .cp-sd-hero-name {
+            font-size: 34px;
+        }
+    }
+
+    .cp-sd-hero-rating {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255,255,255,0.15);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 20px;
+        padding: 4px 10px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .cp-sd-hero-star {
+        color: #FBBF24;
+        font-size: 14px;
+    }
+
+    /* Sticky action bar */
+    .cp-sd-action-bar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: #fff;
+        border-bottom: 1px solid #E5DECC;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    @@media (max-width: 680px) {
+        .cp-sd-action-bar {
+            flex-wrap: wrap;
+            padding: 10px 12px;
+        }
+
+        .cp-sd-book-btn {
+            order: 2;
+            flex-basis: 100%;
+        }
+
+        .cp-sd-fav-btn {
+            order: 1;
+        }
+    }
+
+    .cp-sd-book-btn {
+        flex: 1;
+        padding: 11px 0;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        color: #E8D6AC;
+        border: 1px solid rgba(232,214,172,0.28);
+        border-radius: 10px;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        display: block;
+        transition: box-shadow 0.2s, color 0.2s;
+        box-shadow: 0 4px 14px rgba(14,61,44,0.25);
+    }
+
+    .cp-sd-book-btn:hover {
+        color: #fff;
+        box-shadow: 0 6px 20px rgba(14,61,44,0.35);
+    }
+
+    .cp-sd-fav-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid #E5DECC;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: border-color 0.2s, background 0.2s;
+        color: #A09886;
+        font-size: 20px;
+    }
+
+    .cp-sd-fav-btn.active {
+        border-color: #B89968;
+        background: #FFF7F5;
+        color: #EF4444;
+    }
+
+    /* Gallery */
+    .cp-sd-gallery-strip {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding: 16px 16px 4px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .cp-sd-gallery-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .cp-sd-gallery-img {
+        flex-shrink: 0;
+        width: 140px;
+        height: 100px;
+        border-radius: 10px;
+        object-fit: cover;
+        border: 1px solid #E5DECC;
+    }
+
+    /* Content padding wrapper */
+    .cp-sd-content {
+        padding: 0 16px 32px;
+        max-width: 960px;
+        margin: 0 auto;
+    }
+
+    @@media (min-width: 768px) {
+        .cp-sd-content {
+            padding: 0 24px 48px;
+        }
+    }
+
+    /* Section headings */
+    .cp-sd-section-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        color: #0E3D2C;
+        margin: 24px 0 14px;
+    }
+
+    /* Cards */
+    .cp-sd-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 16px;
+        padding: 16px;
+    }
+
+    /* Services grid — 2-col on desktop */
+    .cp-sd-services-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    @@media (max-width: 680px) {
+        .cp-sd-services-grid { grid-template-columns: 1fr; }
+    }
+
+    .cp-sd-service-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 14px;
+        padding: 14px;
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        transition: box-shadow 0.2s, border-color 0.2s;
+    }
+
+    .cp-sd-service-card:hover {
+        border-color: #B89968;
+        box-shadow: 0 4px 16px rgba(184,153,104,0.15);
+        color: inherit;
+    }
+
+    .cp-sd-service-name {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        line-height: 1.3;
+    }
+
+    .cp-sd-service-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(184,153,104,0.12);
+        color: #B89968;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid rgba(184,153,104,0.2);
+    }
+
+    .cp-sd-service-meta {
+        font-size: 12px;
+        color: #6B7567;
+    }
+
+    .cp-sd-service-price {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        color: #0E3D2C;
+        margin-top: auto;
+    }
+
+    .cp-sd-service-book-link {
+        font-size: 12px;
+        font-weight: 700;
+        color: #B89968;
+        text-decoration: none;
+        align-self: flex-start;
+    }
+
+    .cp-sd-service-book-link:hover {
+        color: #0E3D2C;
+    }
+
+    /* Team horizontal scroll */
+    .cp-sd-team-scroll {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .cp-sd-team-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    .cp-sd-team-card {
+        flex-shrink: 0;
+        width: 110px;
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 14px;
+        padding: 14px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        text-align: center;
+    }
+
+    .cp-sd-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: #0E3D2C;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 16px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .cp-sd-team-name {
+        font-size: 12px;
+        font-weight: 700;
+        color: #14201A;
+        line-height: 1.3;
+        word-break: break-word;
+    }
+
+    .cp-sd-team-role {
+        font-size: 11px;
+        color: #6B7567;
+    }
+
+    /* Location cards */
+    .cp-sd-location-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 14px;
+        padding: 14px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+    .cp-sd-location-card:last-child {
+        margin-bottom: 0;
+    }
+
+    .cp-sd-location-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        margin-bottom: 2px;
+    }
+
+    .cp-sd-location-sub {
+        font-size: 12px;
+        color: #6B7567;
+    }
+
+    .cp-sd-directions-link {
+        font-size: 12px;
+        font-weight: 700;
+        color: #B89968;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .cp-sd-directions-link:hover {
+        color: #0E3D2C;
+    }
+
+    /* Hours table */
+    .cp-sd-hours-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #F0EADB;
+        font-size: 13px;
+    }
+
+    .cp-sd-hours-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .cp-sd-hours-day {
+        color: #2F3D35;
+        font-weight: 600;
+    }
+
+    .cp-sd-hours-time {
+        color: #6B7567;
+    }
+
+    .cp-sd-hours-closed {
+        color: #A09886;
+        font-style: italic;
+    }
+
+    /* Placeholder cards */
+    .cp-sd-placeholder-card {
+        background: #F9FAFB;
+        border: 1px dashed #D1D5DB;
+        border-radius: 14px;
+        padding: 24px 16px;
+        text-align: center;
+        color: #A09886;
+        font-size: 14px;
+    }
+
+    .cp-sd-placeholder-icon {
+        font-size: 28px;
+        margin-bottom: 8px;
+    }
+
+    /* Review cards (salon detail preview) */
+    .cp-sd-review-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+        transition: box-shadow 0.2s;
+    }
+
+    .cp-sd-review-card:last-of-type {
+        margin-bottom: 0;
+    }
+
+    .cp-sd-review-card:hover {
+        box-shadow: 0 4px 16px rgba(14,61,44,0.07);
+    }
+
+    /* Policy card */
+    .cp-sd-policy-card {
+        background: #E8F0EB;
+        border: 1px solid rgba(14,61,44,0.15);
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .cp-sd-policy-icon {
+        font-size: 22px;
+        flex-shrink: 0;
+    }
+
+    .cp-sd-policy-text {
+        font-size: 13px;
+        color: #0E3D2C;
+        line-height: 1.6;
+    }
+
+    /* Skeleton */
+    .cp-sd-skeleton-hero {
+        height: 280px;
+        background: linear-gradient(90deg, #e0e0e0 25%, #f0f0f0 50%, #e0e0e0 75%);
+        background-size: 200% 100%;
+        animation: cp-sd-shimmer 1.4s infinite;
+    }
+
+    @@media (min-width: 768px) {
+        .cp-sd-skeleton-hero {
+            height: 360px;
+        }
+    }
+
+    .cp-sd-skeleton-bar {
+        height: 56px;
+        background: #F3F4F6;
+        border-bottom: 1px solid #E5DECC;
+        margin-bottom: 16px;
+    }
+
+    .cp-sd-skeleton-row {
+        height: 28px;
+        border-radius: 8px;
+        background: linear-gradient(90deg, #e0e0e0 25%, #f0f0f0 50%, #e0e0e0 75%);
+        background-size: 200% 100%;
+        animation: cp-sd-shimmer 1.4s infinite;
+        margin-bottom: 10px;
+    }
+
+    .cp-sd-skeleton-row.short {
+        width: 60%;
+    }
+    .cp-sd-skeleton-row.headline {
+        width: 50%;
+        margin-bottom: 20px;
+    }
+    .cp-sd-skeleton-wrap {
+        padding: 0 16px;
+    }
+
+    .cp-sd-skeleton-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 0 16px 16px;
+    }
+    @@media (max-width: 680px) {
+        .cp-sd-skeleton-cards { grid-template-columns: 1fr; }
+    }
+
+    .cp-sd-skeleton-card-block {
+        height: 90px;
+        border-radius: 14px;
+        background: linear-gradient(90deg, #e0e0e0 25%, #f0f0f0 50%, #e0e0e0 75%);
+        background-size: 200% 100%;
+        animation: cp-sd-shimmer 1.4s infinite;
+    }
+
+    @@keyframes cp-sd-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* Error */
+    .cp-sd-error {
+        margin: 24px 16px;
+        padding: 16px;
+        border: 1px solid #FECACA;
+        background: #FEF2F2;
+        color: #B91C1C;
+        border-radius: 12px;
+        font-size: 14px;
+    }
+
+    /* Import Cormorant */
+    @@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    /* Tabs */
+    .cp-sd-tabs {
+        display: flex;
+        gap: 0;
+        border-bottom: 1.5px solid #E5DECC;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin-bottom: 24px;
+    }
+    .cp-sd-tabs::-webkit-scrollbar { display: none; }
+    .cp-sd-tab {
+        padding: 12px 20px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #6B7567;
+        cursor: pointer;
+        border: none;
+        background: none;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1.5px;
+        white-space: nowrap;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        transition: color 0.15s;
+        flex-shrink: 0;
+        letter-spacing: 0.01em;
+    }
+    .cp-sd-tab.active { color: #0E3D2C; border-bottom-color: #B89968; }
+
+    /* Editorial photo grid (desktop) */
+    .cp-sd-photo-grid {
+        display: none;
+    }
+    @@media (min-width: 1024px) {
+        .cp-sd-photo-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            grid-template-rows: 150px 150px;
+            gap: 6px;
+            margin: 16px 0 0;
+        }
+        .cp-sd-gallery-strip { display: none; }
+    }
+    .cp-sd-photo-grid-main {
+        grid-row: span 2;
+        border-radius: 18px 6px 6px 18px;
+        object-fit: cover;
+        width: 100%;
+        height: 100%;
+    }
+    .cp-sd-photo-grid-sm {
+        border-radius: 6px;
+        object-fit: cover;
+        width: 100%;
+        height: 100%;
+    }
+    .cp-sd-photo-grid-sm:nth-child(3) { border-radius: 6px 18px 0 0; }
+    .cp-sd-photo-grid-sm:nth-child(5) { border-radius: 0 0 18px 6px; }
+
+    /* Editorial hero title block */
+    .cp-sd-title-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6B7567;
+        margin-bottom: 8px;
+    }
+    .cp-sd-title-main {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 36px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        line-height: 1.05;
+        color: #14201A;
+        margin: 0 0 12px;
+    }
+    .cp-sd-title-main em {
+        font-family: 'Cormorant Garamond', serif;
+        font-style: italic;
+        font-weight: 500;
+        color: #B89968;
+        letter-spacing: -0.5px;
+    }
+    .cp-sd-title-meta {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        font-size: 13px;
+        color: #6B7567;
+        flex-wrap: wrap;
+    }
+    .cp-sd-title-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .cp-sd-title-rating {
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cp-sd-title-city {
+        font-family: 'Cormorant Garamond',serif;
+        font-style: italic;
+        color: #3D4A3E;
+    }
+    .cp-sd-title-meta-item-open {
+        color: #0E3D2C;
+        font-weight: 600;
+    }
+    .cp-sd-title-live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #0E3D2C;
+        display: inline-block;
+        box-shadow: 0 0 8px rgba(14,61,44,0.5);
+    }
+    .cp-sd-title-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-top: 22px;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .cp-sd-title-actions {
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+    .cp-sd-title-fav-btn {
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid #E5DECC;
+        background: #fff;
+        color: #6B7567;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+    .cp-sd-title-fav-btn.active {
+        border-color: rgba(239,68,68,0.35);
+        color: #ef4444;
+        background: #FFF7F5;
+    }
+
+    /* Desktop 2-column layout */
+    @@media (min-width: 1024px) {
+        .cp-sd-content {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 32px;
+            align-items: start;
+            max-width: 1200px;
+        }
+        .cp-sd-main-col { min-width: 0; }
+        .cp-sd-sidebar-col { display: block !important; }
+    }
+    .cp-sd-main-col { min-width: 0; }
+    .cp-sd-sidebar-col { display: none; }
+    .cp-sd-main-col-full {
+        grid-column: 1/-1;
+    }
+    .cp-sd-content-top {
+        padding-top: 24px;
+        padding-bottom: 0;
+    }
+
+    @@media (max-width: 1023px) {
+        .cp-sd-content {
+            max-width: 100%;
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+
+        .cp-sd-card,
+        .cp-sd-service-card,
+        .cp-sd-service-list-card {
+            border-radius: 12px;
+        }
+    }
+
+    /* Booking sidebar card */
+    .cp-sd-sidebar-card {
+        position: sticky;
+        top: 80px;
+        background: linear-gradient(180deg, #ffffff 0%, #fdfaf5 100%);
+        border-radius: 24px;
+        border: 1px solid #E5DECC;
+        padding: 26px 22px 22px;
+        box-shadow: 0 32px 64px -24px rgba(14,61,44,0.18), 0 0 0 1px rgba(184,153,104,0.06);
+        overflow: hidden;
+        position: relative;
+    }
+    .cp-sd-sidebar-eyebrow {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #6B7567;
+    }
+    .cp-sd-sidebar-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        line-height: 1.05;
+        margin: 8px 0 0;
+        color: #14201A;
+    }
+    .cp-sd-sidebar-title em {
+        font-family: 'Cormorant Garamond', serif;
+        font-style: italic;
+        font-weight: 500;
+        color: #B89968;
+    }
+    .cp-sd-live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(232,214,172,0.3);
+        border: 1px solid rgba(184,153,104,0.35);
+        font-size: 10px;
+        font-weight: 700;
+        color: #8A6D3C;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+    .cp-sd-date-chip {
+        flex: 1;
+        padding: 12px 0 10px;
+        border-radius: 14px;
+        text-align: center;
+        cursor: pointer;
+        border: 1.5px solid #E5DECC;
+        background: #fff;
+        transition: all 0.15s;
+    }
+    .cp-sd-date-chip.active {
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        border-color: transparent;
+        box-shadow: inset 0 -2px 0 rgba(184,153,104,0.5), 0 4px 12px rgba(14,61,44,0.25);
+    }
+    .cp-sd-date-chip-day {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.6;
+    }
+    .cp-sd-date-chip.active .cp-sd-date-chip-day { color: #E8D6AC; opacity: 0.75; }
+    .cp-sd-date-chip-num {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 20px;
+        font-weight: 700;
+        margin-top: 3px;
+        color: #14201A;
+    }
+    .cp-sd-date-chip.active .cp-sd-date-chip-num { color: #fff; }
+    .cp-sd-time-chip {
+        padding: 9px 0;
+        border-radius: 10px;
+        text-align: center;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        background: #E8F0EB;
+        color: #0E3D2C;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        display: block;
+        transition: background 0.15s;
+    }
+    .cp-sd-time-chip:hover { background: #0E3D2C; color: #E8D6AC; }
+    .cp-sd-time-chip.active { background: #0E3D2C; color: #E8D6AC; }
+    .cp-sd-date-chip.unavailable { opacity: 0.38; cursor: not-allowed; text-decoration: line-through; }
+    .cp-sd-trust-badges {
+        display: flex;
+        justify-content: space-around;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #F0EADB;
+    }
+    .cp-sd-trust-badge {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        color: #6B7567;
+        font-weight: 600;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .cp-sd-sidebar-cta {
+        display: block;
+        width: 100%;
+        padding: 13px 0;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        color: #E8D6AC;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        border: 1px solid rgba(232,214,172,0.28);
+        box-shadow: 0 8px 20px rgba(14,61,44,0.28);
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        margin-top: 18px;
+    }
+    .cp-sd-sidebar-cta-disabled {
+        background: #F0EADB;
+        color: #B89968;
+        border-color: #E5DECC;
+        box-shadow: none;
+        cursor: default;
+    }
+    .cp-sd-sidebar-cancel {
+        font-size: 11px;
+        color: #6B7567;
+        text-align: center;
+        margin-top: 10px;
+        font-family: 'Cormorant Garamond', serif;
+        font-style: italic;
+    }
+    .cp-sd-sidebar-toprow,
+    .cp-sd-sidebar-monthrow,
+    .cp-sd-sidebar-times-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .cp-sd-sidebar-toprow {
+        margin-bottom: 14px;
+    }
+    .cp-sd-sidebar-monthrow {
+        margin-bottom: 10px;
+    }
+    .cp-sd-sidebar-date-grid {
+        display: flex;
+        gap: 5px;
+        margin-bottom: 18px;
+    }
+    .cp-sd-sidebar-time-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(70px,1fr));
+        gap: 6px;
+        margin-bottom: 18px;
+    }
+    .cp-sd-sidebar-selection {
+        border-top: 1px solid #E5DECC;
+        padding-top: 14px;
+        margin-bottom: 4px;
+    }
+
+    /* Service card v2 — editorial 2-col grid */
+    .cp-sd-svc-v2 {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 16px;
+        padding: 16px 16px 14px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        user-select: none;
+    }
+    .cp-sd-svc-v2:hover {
+        border-color: #B89968;
+        box-shadow: 0 4px 20px rgba(14,61,44,0.1);
+    }
+    .cp-sd-svc-v2.selected {
+        border-color: #0E3D2C;
+        box-shadow: 0 4px 20px rgba(14,61,44,0.15);
+    }
+    .cp-sd-svc-v2-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 4px;
+    }
+    .cp-sd-svc-v2-head {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 3px;
+    }
+    .cp-sd-svc-v2-top-bar {
+        position: absolute;
+        top: 0; left: 20px;
+        width: 28px; height: 3px;
+        background: #B89968;
+        border-radius: 0 0 3px 3px;
+    }
+    .cp-sd-svc-v2-name {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        color: #14201A;
+        line-height: 1.3;
+    }
+    .cp-sd-svc-v2-dur {
+        font-family: 'Cormorant Garamond', serif;
+        font-style: italic;
+        font-size: 13px;
+        color: #6B7567;
+        margin-top: 4px;
+    }
+    .cp-sd-svc-v2-price {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+        color: #14201A;
+        letter-spacing: -0.5px;
+        white-space: nowrap;
+    }
+    .cp-sd-reserve-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 7px 16px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        color: #E8D6AC;
+        font-size: 12px;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        border: 1px solid rgba(232,214,172,0.28);
+        box-shadow: 0 3px 10px rgba(14,61,44,0.22);
+        white-space: nowrap;
+        text-decoration: none;
+        margin-top: 8px;
+    }
+    .cp-sd-most-chosen-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: rgba(184,153,104,0.12);
+        color: #8A6D3C;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-left: 8px;
+    }
+
+    /* Category divider */
+    .cp-sd-category-divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 20px 0 12px;
+    }
+    .cp-sd-category-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #0E3D2C;
+        white-space: nowrap;
+    }
+    .cp-sd-category-line {
+        flex: 1;
+        height: 1px;
+        background: #E5DECC;
+    }
+    .cp-sd-specialist-card {
+        background: #fff;
+        border: 1.5px solid #E5DECC;
+        border-radius: 14px;
+        padding: 16px;
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+    .cp-sd-specialist-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: #B89968;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 18px;
+        font-weight: 800;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .cp-sd-specialist-avatar.match {
+        background: #0E3D2C;
+    }
+    .cp-sd-contact-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid #F0EADB;
+    }
+    .cp-sd-contact-row:last-child { border-bottom: none; }
+    .cp-sd-contact-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #E8F0EB;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .cp-sd-slot-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid #F0EADB;
+    }
+    .cp-sd-slot-row:last-child { border-bottom: none; }
+    .cp-sd-slot-book {
+        font-size: 12px;
+        font-weight: 700;
+        color: #B89968;
+        text-decoration: none;
+        border: 1px solid rgba(14,61,44,0.2);
+        background: #E8F0EB;
+        border-radius: 999px;
+        padding: 5px 10px;
+        white-space: nowrap;
+    }
+    .cp-sd-slot-book:hover { color: #0E3D2C; border-color: #B89968; }
+    .cp-sd-promo-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: #B89968;
+        background: #FAF3E0;
+        border: 1px solid rgba(184,153,104,0.3);
+        border-radius: 999px;
+        padding: 6px 10px;
+        margin: 0 8px 8px 0;
+    }
+    .cp-sd-hours-note {
+        margin-top: 4px;
+    }
+    .cp-sd-emp-card {
+        background: #fff;
+        border: 1.5px solid #EDE6D7;
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 14px;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .cp-sd-emp-card.has-selection {
+        border-color: #B89968;
+        box-shadow: 0 4px 16px rgba(184,153,104,0.15);
+    }
+    .cp-sd-svc-pill {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1.5px solid #EDE6D7;
+        background: #FAFAF7;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 12px;
+        color: #2F3D35;
+        cursor: pointer;
+        transition: all 0.15s;
+        text-align: left;
+        width: 100%;
+        margin-bottom: 6px;
+    }
+    .cp-sd-svc-pill.selected {
+        border-color: #0E3D2C;
+        background: rgba(14,61,44,0.07);
+        color: #0E3D2C;
+        font-weight: 700;
+    }
+    .cp-sd-svc-pill:hover:not(.selected) { border-color: #B89968; background: #FAF3E0; }
+    .cp-sd-find-slots-btn {
+        width: 100%;
+        padding: 11px 16px;
+        border-radius: 12px;
+        background: linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);
+        color: #E8D6AC;
+        border: 1px solid rgba(232,214,172,0.28);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 12px;
+        transition: opacity 0.15s;
+    }
+    .cp-sd-find-slots-btn:disabled { opacity: 0.5; cursor: default; }
+    .cp-sd-slot-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: #FAFAF7;
+        border: 1px solid #EDE6D7;
+        margin: 4px;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 12px;
+        color: #14201A;
+        text-decoration: none;
+        gap: 8px;
+        transition: border-color 0.15s, background 0.15s;
+    }
+    .cp-sd-slot-chip:hover { border-color: #B89968; background: #FAF3E0; color: #0E3D2C; }
+    .cp-sd-all-services-label {
+        margin: 16px 0 8px;
+        font-size: 12px;
+        color: #6B7567;
+    }
+    .cp-sd-services-grid-gap {
+        margin-bottom: 8px;
+    }
+    .cp-sd-match-banner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 16px 0;
+    }
+    .cp-sd-match-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #0E3D2C;
+        flex-shrink: 0;
+    }
+    .cp-sd-match-text {
+        font-size: 12px;
+        color: #0E3D2C;
+        font-weight: 700;
+    }
+    .cp-sd-empty-specialists {
+        text-align: center;
+        padding: 48px 0;
+        color: #A09886;
+        font-size: 14px;
+    }
+    .cp-sd-emp-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+    .cp-sd-emp-meta {
+        flex: 1;
+        min-width: 0;
+    }
+    .cp-sd-emp-name {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        color: #14201A;
+    }
+    .cp-sd-emp-role {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 1px;
+    }
+    .cp-sd-emp-match-tag {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 8px;
+        border-radius: 20px;
+        background: rgba(14,61,44,0.08);
+        color: #0E3D2C;
+        font-size: 10px;
+        font-weight: 700;
+    }
+    .cp-sd-services-title {
+        margin-bottom: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #6B7567;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+    }
+    .cp-sd-svc-pill-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+    }
+    .cp-sd-svc-pill-check {
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        border: 1.5px solid #C8C0B0;
+        background: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .cp-sd-svc-pill.selected .cp-sd-svc-pill-check {
+        border-color: #0E3D2C;
+        background: #0E3D2C;
+    }
+    .cp-sd-svc-pill-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .cp-sd-svc-pill-cat {
+        font-size: 10px;
+        color: #A09886;
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: #F5F0E8;
+        white-space: nowrap;
+    }
+    .cp-sd-svc-pill-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+        margin-left: 8px;
+    }
+    .cp-sd-svc-pill-dur {
+        font-size: 11px;
+        color: #6B7567;
+        white-space: nowrap;
+    }
+    .cp-sd-svc-pill-price {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 13px;
+        font-weight: 800;
+        color: #B89968;
+        white-space: nowrap;
+    }
+    .cp-sd-svc-pill.selected .cp-sd-svc-pill-price {
+        color: #0E3D2C;
+    }
+    .cp-sd-empty-services,
+    .cp-sd-slots-loading,
+    .cp-sd-slots-empty {
+        font-size: 12px;
+        color: #A09886;
+        padding: 10px 0;
+        text-align: center;
+    }
+    .cp-sd-slots-loading {
+        color: #6B7567;
+        padding: 16px 0;
+    }
+    .cp-sd-selection-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #FAF7ED;
+        border: 1px solid rgba(184,153,104,0.2);
+        margin-top: 10px;
+        gap: 10px;
+    }
+    .cp-sd-selection-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cp-sd-selection-meta {
+        font-size: 11px;
+        color: #6B7567;
+        margin-top: 1px;
+    }
+    .cp-sd-selection-book {
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: #0E3D2C;
+        color: #E8D6AC;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        border: 1px solid rgba(232,214,172,0.28);
+        white-space: nowrap;
+    }
+    .cp-sd-slots-title {
+        margin-top: 12px;
+        margin-bottom: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #6B7567;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+    }
+    .cp-sd-slots-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        margin: -4px;
+    }
+    .cp-sd-slot-day {
+        color: #6B7567;
+    }
+    .cp-sd-slot-time {
+        font-weight: 700;
+        color: #0E3D2C;
+    }
+    .cp-sd-rev-summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+    }
+    .cp-sd-rev-summary-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #FAF3E0;
+        border: 1px solid rgba(184,153,104,0.3);
+        border-radius: 20px;
+        padding: 5px 12px;
+    }
+    .cp-sd-rev-summary-score {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #B89968;
+    }
+    .cp-sd-rev-summary-count {
+        font-size: 12px;
+        color: #6B7567;
+    }
+    .cp-sd-rev-stars {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 4px;
+    }
+    .cp-sd-rev-verified {
+        margin-left: 6px;
+        padding: 2px 7px;
+        border-radius: 12px;
+        background: #E8F0EB;
+        border: 1px solid rgba(14,61,44,0.2);
+        color: #0E3D2C;
+        font-size: 10px;
+        font-weight: 700;
+    }
+    .cp-sd-rev-comment {
+        font-size: 13px;
+        color: #2F3D35;
+        line-height: 1.5;
+        margin-bottom: 6px;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .cp-sd-rev-ref {
+        font-size: 11px;
+        color: #A09886;
+    }
+    .cp-sd-rev-see-all {
+        display: inline-block;
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #B89968;
+        text-decoration: none;
+    }
+    .cp-sd-rev-empty-icon-wrap {
+        margin-bottom: 10px;
+    }
+    .cp-sd-rev-empty-text {
+        font-size: 14px;
+        color: #6B7567;
+    }
+    .cp-sd-placeholder-title {
+        font-weight: 700;
+        color: #2F3D35;
+    }
+    .cp-sd-placeholder-copy {
+        margin-top: 6px;
+    }
+    .cp-sd-placeholder-link {
+        display: inline-block;
+        margin-top: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #B89968;
+        text-decoration: none;
+    }
+    .cp-sd-hero-rating-count {
+        opacity: 0.75;
+    }
+    .cp-sd-waitlist-btn {
+        padding: 11px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(184,153,104,0.3);
+        background: #FAF3E0;
+        color: #B89968;
+        font-size: 12px;
+        font-weight: 800;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    .cp-sd-contact-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #14201A;
+    }
+    .cp-sd-contact-city {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 2px;
+    }
+    .cp-sd-contact-map-link {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 12px;
+        color: #B89968;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .cp-sd-live-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #B89968;
+        display: inline-block;
+    }
+    .cp-sd-sidebar-help {
+        font-size: 12px;
+        color: #6B7567;
+        margin: 5px 0 20px;
+        font-family: 'Cormorant Garamond',serif;
+        font-style: italic;
+        line-height: 1.4;
+    }
+    .cp-sd-sidebar-month {
+        color: #0E3D2C;
+    }
+    .cp-sd-sidebar-arrows {
+        display: flex;
+        gap: 2px;
+    }
+    .cp-sd-sidebar-arrow {
+        border: none;
+        background: none;
+        color: #6B7567;
+        font-size: 15px;
+        cursor: pointer;
+        padding: 2px 5px;
+        border-radius: 6px;
+    }
+    .cp-sd-sidebar-time-caption {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #6B7567;
+    }
+    .cp-sd-sidebar-selection-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #6B7567;
+        margin-bottom: 10px;
+    }
+    .cp-sd-sidebar-selection-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 4px;
+        gap: 8px;
+    }
+    .cp-sd-sidebar-selection-name {
+        font-family: 'Plus Jakarta Sans',sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+        max-width: 160px;
+        line-height: 1.3;
+    }
+    .cp-sd-sidebar-selection-price {
+        font-family: 'Plus Jakarta Sans',sans-serif;
+        font-size: 24px;
+        font-weight: 800;
+        color: #14201A;
+        letter-spacing: -0.5px;
+    }
+    .cp-sd-sidebar-selection-price sup {
+        font-size: 13px;
+        vertical-align: super;
+    }
+    .cp-sd-sidebar-selection-sub {
+        font-size: 11px;
+        color: #6B7567;
+        margin-bottom: 14px;
+    }
+</style>
+
+<div class="cp-sd-root">
+
+    @if (_loading)
+    {
+        <div class="cp-sd-skeleton-hero"></div>
+        <div class="cp-sd-skeleton-bar"></div>
+        <div class="cp-sd-skeleton-wrap">
+            <div class="cp-sd-skeleton-row headline"></div>
+            <div class="cp-sd-skeleton-row"></div>
+            <div class="cp-sd-skeleton-row short"></div>
+        </div>
+        <div class="cp-sd-skeleton-cards">
+            <div class="cp-sd-skeleton-card-block"></div>
+            <div class="cp-sd-skeleton-card-block"></div>
+            <div class="cp-sd-skeleton-card-block"></div>
+            <div class="cp-sd-skeleton-card-block"></div>
+        </div>
+    }
+    else if (_error is not null)
+    {
+        <div class="cp-sd-error">@_error</div>
+    }
+    else if (_salon is not null)
+    {
+        @* Hero — mobile only *@
+        <div class="cp-sd-hero">
+            <img class="cp-sd-hero-img" src="@ResolveImage(_salon)" alt="@_salon.Name" />
+            <div class="cp-sd-hero-gradient"></div>
+            <a href="/client-portal/salons" class="cp-sd-hero-back" aria-label="Back">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </a>
+            <div class="cp-sd-hero-meta">
+                <h1 class="cp-sd-hero-name">@_salon.Name</h1>
+                <div class="cp-sd-hero-rating">
+                    <span class="cp-sd-hero-star">&#9733;</span>
+                    <span>@_salon.AverageRating.ToString("0.0")</span>
+                    <span class="cp-sd-hero-rating-count">(@_salon.ReviewCount reviews)</span>
+                </div>
+            </div>
+        </div>
+
+        @* Sticky action bar *@
+        <div class="cp-sd-action-bar">
+            <a href="@BuildBookUrl()" class="cp-sd-book-btn">Book now</a>
+            <a href="@($"{BuildBookUrl()}&waitlist=1")" class="cp-sd-waitlist-btn">
+                Join waitlist
+            </a>
+            <button class="cp-sd-fav-btn @(_isFavorite ? "active" : "")"
+                    @onclick="ToggleFavorite"
+                    aria-label="@(_isFavorite ? "Remove from favorites" : "Add to favorites")">
+                @if (_isFavorite)
+                {
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                }
+                else
+                {
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                }
+            </button>
+        </div>
+
+        @* Desktop photo grid *@
+        <div class="cp-sd-content cp-sd-content-top">
+            <div class="cp-sd-main-col cp-sd-main-col-full">
+                <div class="cp-sd-photo-grid">
+                    <img class="cp-sd-photo-grid-main" src="@ResolveImage(_salon)" alt="@_salon.Name" />
+                    <img class="cp-sd-photo-grid-sm" src="@($"https://picsum.photos/seed/{SalonId:N}-a/400/200")" alt="" />
+                    <img class="cp-sd-photo-grid-sm" src="@($"https://picsum.photos/seed/{SalonId:N}-b/400/200")" alt="" />
+                    <img class="cp-sd-photo-grid-sm" src="@($"https://picsum.photos/seed/{SalonId:N}-c/400/200")" alt="" />
+                    <img class="cp-sd-photo-grid-sm" src="@($"https://picsum.photos/seed/{SalonId:N}-d/400/200")" alt="" />
+                </div>
+
+                @* Desktop title block (below photo grid) *@
+                <div class="cp-sd-title-row">
+                    <div>
+                        <div class="cp-sd-title-eyebrow">
+                            @if (!string.IsNullOrWhiteSpace(ServiceCategory)) { <span>@ServiceCategory · </span> }
+                            Pro on Aura
+                        </div>
+                        <h1 class="cp-sd-title-main">
+                            @{
+                                var nameParts = _salon.Name.Split(' ', 2);
+                                if (nameParts.Length == 2) {
+                                    @nameParts[0]<text> </text><em>@nameParts[1]@(".")</em>
+                                } else {
+                                    <em>@_salon.Name</em>
+                                }
+                            }
+                        </h1>
+                        <div class="cp-sd-title-meta">
+                            <div class="cp-sd-title-meta-item">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="#B89968"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                <span class="cp-sd-title-rating">@_salon.AverageRating.ToString("0.0")</span>
+                                <span>(@_salon.ReviewCount reviews)</span>
+                            </div>
+                            @if (_salon.Locations.FirstOrDefault() is { } primaryLoc)
+                            {
+                                <div class="cp-sd-title-meta-item">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    <span class="cp-sd-title-city">@primaryLoc.City@(string.IsNullOrEmpty(primaryLoc.Country) ? "" : $", {primaryLoc.Country}")</span>
+                                </div>
+                            }
+                            <div class="cp-sd-title-meta-item cp-sd-title-meta-item-open">
+                                <span class="cp-sd-title-live-dot"></span>
+                                Open today
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cp-sd-title-actions">
+                        <button @onclick="ToggleFavorite" class="cp-sd-title-fav-btn @(_isFavorite ? "active" : "")">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="@(_isFavorite ? "#ef4444" : "none")" stroke="@(_isFavorite ? "#ef4444" : "currentColor")" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                            @(_isFavorite ? "Saved" : "Save")
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Mobile gallery strip *@
+        <div class="cp-sd-gallery-strip">
+            <img class="cp-sd-gallery-img" src="@($"https://picsum.photos/seed/{SalonId:N}-1/300/200")" alt="Gallery 1" />
+            <img class="cp-sd-gallery-img" src="@($"https://picsum.photos/seed/{SalonId:N}-2/300/200")" alt="Gallery 2" />
+            <img class="cp-sd-gallery-img" src="@($"https://picsum.photos/seed/{SalonId:N}-3/300/200")" alt="Gallery 3" />
+        </div>
+
+        <div class="cp-sd-content">
+            @{
+                var activeServices = _services.Where(x => x.IsActive).OrderBy(x => x.Price).ToList();
+                var activeEmployees = _employees.Where(x => x.IsActive).ToList();
+                var quickSlots = BuildQuickSlots().ToList();
+                var catFilter = ServiceCategory; // capture parameter — avoids Razor scoping issue inside mixed-mode else blocks
+            }
+
+            <!-- Main col: tabs + content -->
+            <div class="cp-sd-main-col">
+                <!-- Tab bar -->
+                <div class="cp-sd-tabs">
+                    <button class="cp-sd-tab @(_activeTab == "services" ? "active" : "")" @onclick='() => _activeTab = "services"'>Services</button>
+                    <button class="cp-sd-tab @(_activeTab == "specialists" ? "active" : "")" @onclick='() => _activeTab = "specialists"'>Specialists</button>
+                    <button class="cp-sd-tab @(_activeTab == "reviews" ? "active" : "")" @onclick='() => _activeTab = "reviews"'>Reviews</button>
+                    <button class="cp-sd-tab @(_activeTab == "contact" ? "active" : "")" @onclick='() => _activeTab = "contact"'>Contact & Hours</button>
+                </div>
+
+                <!-- Services tab -->
+                @if (_activeTab == "services")
+                {
+                    @if (activeServices.Count == 0)
+                    {
+                        <div class="cp-sd-placeholder-card">
+                            <div class="cp-sd-placeholder-icon">&#127919;</div>
+                            <div class="cp-sd-placeholder-title">Service menu is being refreshed</div>
+                            <div class="cp-sd-placeholder-copy">You can still book by specialist and preferred time.</div>
+                            <a href="@BuildBookUrl()" class="cp-sd-placeholder-link">Start booking flow &#8250;</a>
+                        </div>
+                    }
+                    else
+                    {
+                        var categories = activeServices
+                            .Select(s => string.IsNullOrWhiteSpace(s.Category) ? "Other" : s.Category)
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .OrderBy(c => c)
+                            .ToList();
+                        var mostBooked = activeServices.OrderByDescending(s => s.Price).FirstOrDefault();
+
+                        @if (!string.IsNullOrWhiteSpace(ServiceCategory))
+                        {
+                            var filtered = activeServices.Where(s => string.Equals(s.Category, ServiceCategory, StringComparison.OrdinalIgnoreCase)).ToList();
+                            if (filtered.Count > 0)
+                            {
+                                <div class="cp-sd-category-divider">
+                                    <span class="cp-sd-category-label">@ServiceCategory</span>
+                                    <span class="cp-sd-category-line"></span>
+                                </div>
+                                <div class="cp-sd-services-grid">
+                                    @foreach (var s in filtered)
+                                    {
+                                        var isMostChosen = s.Id == mostBooked?.Id;
+                                        var sId = s.Id;
+                                        <div class="cp-sd-svc-v2 @(_sidebarServiceId == sId ? "selected" : "")"
+                                             @onclick="() => SelectSidebarService(sId)">
+                                            @if (isMostChosen) { <span class="cp-sd-svc-v2-top-bar"></span> }
+                                            <div>
+                                                <div class="cp-sd-svc-v2-head">
+                                                    <span class="cp-sd-svc-v2-name">@s.Name</span>
+                                                    @if (isMostChosen) { <span class="cp-sd-most-chosen-tag">Most chosen</span> }
+                                                </div>
+                                                <div class="cp-sd-svc-v2-dur">@Duration(s.DurationMinutes)</div>
+                                            </div>
+                                            <div class="cp-sd-svc-v2-foot">
+                                                <span class="cp-sd-svc-v2-price">€@s.Price.ToString("0")</span>
+                                                <span class="cp-sd-reserve-pill">Reserve</span>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="cp-sd-all-services-label">All services</div>
+                            }
+                        }
+
+                        @foreach (var cat in categories)
+                        {
+                            var catSvcs = activeServices.Where(s => string.Equals(string.IsNullOrWhiteSpace(s.Category) ? "Other" : s.Category, cat, StringComparison.OrdinalIgnoreCase)).ToList();
+                            <div class="cp-sd-category-divider">
+                                <span class="cp-sd-category-label">@cat</span>
+                                <span class="cp-sd-category-line"></span>
+                            </div>
+                            <div class="cp-sd-services-grid cp-sd-services-grid-gap">
+                                @foreach (var s in catSvcs)
+                                {
+                                    var isMostChosen2 = s.Id == mostBooked?.Id;
+                                    var sId2 = s.Id;
+                                    <div class="cp-sd-svc-v2 @(_sidebarServiceId == sId2 ? "selected" : "")"
+                                         @onclick="() => SelectSidebarService(sId2)">
+                                        @if (isMostChosen2) { <span class="cp-sd-svc-v2-top-bar"></span> }
+                                        <div>
+                                            <div class="cp-sd-svc-v2-head">
+                                                <span class="cp-sd-svc-v2-name">@s.Name</span>
+                                                @if (isMostChosen2) { <span class="cp-sd-most-chosen-tag">Most chosen</span> }
+                                            </div>
+                                            <div class="cp-sd-svc-v2-dur">@Duration(s.DurationMinutes)</div>
+                                        </div>
+                                        <div class="cp-sd-svc-v2-foot">
+                                            <span class="cp-sd-svc-v2-price">€@s.Price.ToString("0")</span>
+                                            <span class="cp-sd-reserve-pill">Reserve</span>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                }
+
+            <!-- Specialists tab -->
+            @if (_activeTab == "specialists")
+            {
+                var sortedEmps = SortedEmployees();
+                var matchCount = sortedEmps.Count(e => EmployeeMatchesCategory(e.Id));
+                @if (!string.IsNullOrWhiteSpace(ServiceCategory) && matchCount > 0)
+                {
+                    <div class="cp-sd-match-banner">
+                        <div class="cp-sd-match-dot"></div>
+                        <div class="cp-sd-match-text">@matchCount specialist@(matchCount != 1 ? "s" : "") offer "@ServiceCategory"</div>
+                    </div>
+                }
+                @if (sortedEmps.Count == 0)
+                {
+                    <div class="cp-sd-empty-specialists">No specialists listed yet.</div>
+                }
+                else
+                {
+                    @foreach (var emp in sortedEmps)
+                    {
+                        var empOffers = OffersForEmployee(emp.Id);
+                        var selected = GetEmpSelected(emp.Id);
+                        var isMatch = EmployeeMatchesCategory(emp.Id);
+                        var hasSelection = selected.Count > 0;
+                        var isLoadingSlots = _empLoadingSlots.TryGetValue(emp.Id, out var ls) && ls;
+                        var empSlots = _empSlots.TryGetValue(emp.Id, out var sl) ? sl : null;
+                        var total = SelectedServicesTotal(emp.Id);
+                        var dur = SelectedServicesDuration(emp.Id);
+                        var empId = emp.Id;
+                        var initials = Initials(emp.FullName);
+                        <div class="cp-sd-emp-card @(hasSelection ? "has-selection" : "")">
+                            <div class="cp-sd-emp-head">
+                                <div class="cp-sd-specialist-avatar @(isMatch ? "match" : "")">@initials</div>
+                                <div class="cp-sd-emp-meta">
+                                    <div class="cp-sd-emp-name">@emp.FullName</div>
+                                    <div class="cp-sd-emp-role">@emp.Role</div>
+                                    @if (isMatch)
+                                    {
+                                        <div class="cp-sd-emp-match-tag">Offers @ServiceCategory</div>
+                                    }
+                                </div>
+                            </div>
+                            @if (empOffers.Count > 0)
+                            {
+                                <div class="cp-sd-services-title">Services</div>
+                                @foreach (var offer in empOffers.OrderBy(o => o.Category).ThenBy(o => o.ServiceName))
+                                {
+                                    var isSelected = selected.Contains(offer.ServiceId);
+                                    var oid = offer.ServiceId;
+                                    <button type="button" class="cp-sd-svc-pill @(isSelected ? "selected" : "")"
+                                            @onclick="() => ToggleServiceForEmployee(empId, oid)">
+                                        <span class="cp-sd-svc-pill-left">
+                                            <span class="cp-sd-svc-pill-check">
+                                                @if (isSelected) {
+                                                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#E8D6AC" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                                }
+                                            </span>
+                                            <span class="cp-sd-svc-pill-name">@offer.ServiceName</span>
+                                            @if (!string.IsNullOrWhiteSpace(offer.Category))
+                                            {
+                                                <span class="cp-sd-svc-pill-cat">@offer.Category</span>
+                                            }
+                                        </span>
+                                        <span class="cp-sd-svc-pill-right">
+                                            <span class="cp-sd-svc-pill-dur">@Duration(offer.DurationMinutes)</span>
+                                            <span class="cp-sd-svc-pill-price">€@offer.EffectivePrice.ToString("0.##")</span>
+                                        </span>
+                                    </button>
+                                }
+                            }
+                            else
+                            {
+                                <div class="cp-sd-empty-services">No listed services yet.</div>
+                            }
+                            @if (hasSelection)
+                            {
+                                <div class="cp-sd-selection-box">
+                                    <div>
+                                        <div class="cp-sd-selection-title">@selected.Count service@(selected.Count != 1 ? "s" : "") selected</div>
+                                        <div class="cp-sd-selection-meta">€@total.ToString("0.##") · @(dur >= 60 ? $"{dur / 60}h {dur % 60}m" : $"{dur}m")</div>
+                                    </div>
+                                    <a href="@BuildMultiServiceBookUrl(empId)" class="cp-sd-selection-book">Book ?</a>
+                                </div>
+                                <button type="button" class="cp-sd-find-slots-btn" disabled="@isLoadingSlots" @onclick="() => FindSlotsForEmployeeAsync(empId)">
+                                    @(isLoadingSlots ? "Finding slots..." : "? Find available slots")
+                                </button>
+                            }
+                            @if (isLoadingSlots)
+                            {
+                                <div class="cp-sd-slots-loading">Checking availability...</div>
+                            }
+                            else if (empSlots is not null)
+                            {
+                                @if (empSlots.Count == 0)
+                                {
+                                    <div class="cp-sd-slots-empty">No slots in the next 4 days.</div>
+                                }
+                                else
+                                {
+                                    <div class="cp-sd-slots-title">Available slots</div>
+                                    <div class="cp-sd-slots-wrap">
+                                        @foreach (var slot in empSlots)
+                                        {
+                                            var slotBookUrl = BuildMultiServiceBookUrl(empId) + $"&date={slot.Start:yyyy-MM-dd}&time={Uri.EscapeDataString(slot.Start.ToString("HH:mm"))}";
+                                            <a href="@slotBookUrl" class="cp-sd-slot-chip">
+                                                <span class="cp-sd-slot-day">@slot.Start.ToString("ddd d MMM")</span>
+                                                <span class="cp-sd-slot-time">@slot.Start.ToString("HH:mm")</span>
+                                            </a>
+                                        }
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                }
+            }
+
+            <!-- Reviews tab -->
+            @if (_activeTab == "reviews")
+            {
+                var sdAvg = _reviews.Count > 0 ? Math.Round(_reviews.Average(r => (double)r.Rating), 1) : 0.0;
+                if (_reviews.Count > 0)
+                {
+                    <div class="cp-sd-rev-summary">
+                        <div class="cp-sd-rev-summary-pill">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                var fill = i <= (int)Math.Round(sdAvg) ? "#B89968" : "#D1D5DB";
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="@fill" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                                </svg>
+                            }
+                            <span class="cp-sd-rev-summary-score">@sdAvg.ToString("0.0")</span>
+                            <span class="cp-sd-rev-summary-count">(@_reviews.Count @(_reviews.Count == 1 ? "review" : "reviews"))</span>
+                        </div>
+                    </div>
+
+                    @foreach (var rev in _reviews.Take(5))
+                    {
+                        <div class="cp-sd-review-card">
+                            <div class="cp-sd-rev-stars">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    var fill = i <= rev.Rating ? "#B89968" : "#D1D5DB";
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="@fill" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                                    </svg>
+                                }
+                                @if (rev.IsVerified)
+                                {
+                                    <span class="cp-sd-rev-verified">Verified</span>
+                                }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(rev.Comment))
+                            {
+                                <div class="cp-sd-rev-comment">@rev.Comment</div>
+                            }
+                            <div class="cp-sd-rev-ref">Verified booking</div>
+                        </div>
+                    }
+
+                    @if (_reviews.Count > 5)
+                    {
+                        <a href="/client-portal/reviews" class="cp-sd-rev-see-all">
+                            See all @_reviews.Count reviews &#8250;
+                        </a>
+                    }
+                }
+                else
+                {
+                    <div class="cp-sd-placeholder-card">
+                        <div class="cp-sd-rev-empty-icon-wrap">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="#E5DECC" stroke="#D1D5DB" stroke-width="1.5" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="cp-sd-rev-empty-text">No reviews yet — be the first after your visit!</div>
+                    </div>
+                }
+            }
+
+            <!-- Contact & Hours tab -->
+            @if (_activeTab == "contact")
+            {
+                @foreach (var loc in _salon?.Locations ?? [])
+                {
+                    <div class="cp-sd-contact-row">
+                        <div class="cp-sd-contact-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        </div>
+                        <div>
+                            <div class="cp-sd-contact-name">@loc.Name</div>
+                            <div class="cp-sd-contact-city">@loc.City@(string.IsNullOrEmpty(loc.Country) ? "" : $", {loc.Country}")</div>
+                            <a href="https://www.google.com/maps/search/?api=1&query=@Uri.EscapeDataString($"{loc.Name} {loc.City}")" target="_blank"
+                               class="cp-sd-contact-map-link">Get directions ?</a>
+                        </div>
+                    </div>
+                }
+
+                <div class="cp-sd-section-title">Working Hours</div>
+                <div class="cp-sd-card">
+                    @{
+                        var _mainLoc = _salon?.Locations?.FirstOrDefault(l => l.IsMainLocation)
+                                    ?? _salon?.Locations?.FirstOrDefault();
+                        var _wh = _mainLoc?.WorkingHours;
+                        var _orderedDays = new[] {
+                            DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                            DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+                        };
+                    }
+                    @foreach (var _day in _orderedDays)
+                    {
+                        var _entry = _wh?.FirstOrDefault(h => h.Day == _day);
+                        <div class="cp-sd-hours-row">
+                            <span class="cp-sd-hours-day">@_day</span>
+                            @if (_entry == null)
+                            {
+                                <span class="cp-sd-hours-time">–</span>
+                            }
+                            else if (!_entry.IsOpen)
+                            {
+                                <span class="cp-sd-hours-closed">Closed</span>
+                            }
+                            else
+                            {
+                                <span class="cp-sd-hours-time">@_entry.OpensAt.ToString("HH:mm") – @_entry.ClosesAt.ToString("HH:mm")</span>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="cp-sd-section-title">Cancellation Policy</div>
+                <div class="cp-sd-policy-card">
+                    <div class="cp-sd-policy-icon">&#9989;</div>
+                    <div class="cp-sd-policy-text">
+                        <strong>Free cancellation</strong> up to 24 hours before your appointment.<br />
+                        Cancellations made less than 24h in advance may incur a fee.
+                    </div>
+                </div>
+
+                <div class="cp-sd-section-title">Promotions</div>
+                <div class="cp-sd-card">
+                    @foreach (var promo in BuildPromotionChips())
+                    {
+                        <span class="cp-sd-promo-chip">@promo</span>
+                    }
+                    <div class="cp-sd-hours-time cp-sd-hours-note">
+                        Promotions are applied during checkout when eligible.
+                    </div>
+                </div>
+            }
+
+            </div><!-- /cp-sd-main-col -->
+
+            <!-- Booking sidebar — desktop only -->
+            <div class="cp-sd-sidebar-col">
+                <div class="cp-sd-sidebar-card">
+                    @{
+                        var firstEmp = _employees.FirstOrDefault(e => e.IsActive);
+                        var firstEmpName = firstEmp?.FullName?.Split(' ').FirstOrDefault() ?? "specialist";
+                        var sidebarSvc = _services.FirstOrDefault(s => s.IsActive && s.Id == _sidebarServiceId)
+                                         ?? _services.FirstOrDefault(s => s.IsActive);
+                        var sidebarDate = DateTime.Today.AddDays(_sidebarDateIndex);
+                        var effectiveSidebarServiceId = _sidebarServiceId ?? sidebarSvc?.Id;
+                        var sidebarHasSelection = effectiveSidebarServiceId.HasValue && _sidebarTime is not null;
+                    }
+
+                    <!-- Header row -->
+                    <div class="cp-sd-sidebar-toprow">
+                        <span class="cp-sd-sidebar-eyebrow">RESERVE</span>
+                        <span class="cp-sd-live-badge">
+                            <span class="cp-sd-live-dot"></span>
+                            LIVE AVAILABILITY
+                        </span>
+                    </div>
+
+                    <h2 class="cp-sd-sidebar-title">Pick a <em>moment.</em></h2>
+                    <p class="cp-sd-sidebar-help">
+                        Free cancellation up to 24 hours before.
+                    </p>
+
+                    <!-- Month label -->
+                    <div class="cp-sd-sidebar-monthrow">
+                        <span class="cp-sd-sidebar-eyebrow cp-sd-sidebar-month">@DateTime.Today.ToString("MMMM").ToUpperInvariant()</span>
+                        <div class="cp-sd-sidebar-arrows">
+                            <button @onclick="() => { if (_sidebarDateIndex > 0) _sidebarDateIndex--; }"
+                                    class="cp-sd-sidebar-arrow">&#8249;</button>
+                            <button @onclick="() => { if (_sidebarDateIndex < 3) _sidebarDateIndex++; }"
+                                    class="cp-sd-sidebar-arrow">&#8250;</button>
+                        </div>
+                    </div>
+
+                    <!-- Date chips -->
+                    <div class="cp-sd-sidebar-date-grid">
+                        @for (int di = 0; di < 4; di++)
+                        {
+                            var dDate = DateTime.Today.AddDays(di);
+                            var isDateActive = _sidebarDateIndex == di;
+                            var capturedDi = di;
+                            <div class="cp-sd-date-chip @(isDateActive ? "active" : "")"
+                                 @onclick="() => { _sidebarDateIndex = capturedDi; _sidebarTime = null; }">
+                                <div class="cp-sd-date-chip-day">@dDate.ToString("ddd").ToUpperInvariant()</div>
+                                <div class="cp-sd-date-chip-num">@dDate.Day</div>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Time slots -->
+                    <div class="cp-sd-sidebar-times-head">
+                        <span class="cp-sd-sidebar-time-caption">
+                            Time &middot; with @firstEmpName &middot; @quickSlots.Count slots
+                        </span>
+                    </div>
+                    <div class="cp-sd-sidebar-time-grid">
+                        @foreach (var qs in quickSlots)
+                        {
+                            var t = qs.ToString("HH:mm");
+                            var capturedT = t;
+                            <button class="cp-sd-time-chip @(_sidebarTime == capturedT ? "active" : "")"
+                                    @onclick="() => _sidebarTime = capturedT">@t</button>
+                        }
+                    </div>
+
+                    <!-- YOUR SELECTION -->
+                    <div class="cp-sd-sidebar-selection">
+                        <div class="cp-sd-sidebar-selection-label">YOUR SELECTION</div>
+                        @if (sidebarSvc is not null)
+                        {
+                            <div class="cp-sd-sidebar-selection-head">
+                                <span class="cp-sd-sidebar-selection-name">@sidebarSvc.Name</span>
+                                <span class="cp-sd-sidebar-selection-price">
+                                    <sup>€</sup>@sidebarSvc.Price.ToString("0")
+                                </span>
+                            </div>
+                            <div class="cp-sd-sidebar-selection-sub">
+                                @if (_sidebarTime is not null)
+                                {
+                                    @($"{sidebarDate:dddd d MMMM} · {_sidebarTime} · {Duration(sidebarSvc.DurationMinutes)} · with {firstEmpName}")
+                                }
+                                else
+                                {
+                                    <span>@Duration(sidebarSvc.DurationMinutes) · select a time above</span>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <!-- CTA -->
+                    @if (sidebarHasSelection && sidebarSvc is not null)
+                    {
+                        var continueUrl = BuildBookUrl(effectiveSidebarServiceId, null);
+                        continueUrl += $"&date={sidebarDate:yyyy-MM-dd}&time={Uri.EscapeDataString(_sidebarTime!)}";
+                        <a href="@continueUrl" class="cp-sd-sidebar-cta">
+                            Continue &rarr;
+                        </a>
+                    }
+                    else
+                    {
+                        <button class="cp-sd-sidebar-cta cp-sd-sidebar-cta-disabled"
+                                disabled>
+                            Continue &rarr;
+                        </button>
+                    }
+
+                    <!-- Trust badges -->
+                    <div class="cp-sd-trust-badges">
+                        <div class="cp-sd-trust-badge">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7567" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                            Stripe
+                        </div>
+                        <div class="cp-sd-trust-badge">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7567" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            Free cancellation
+                        </div>
+                        <div class="cp-sd-trust-badge">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="#B89968"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            Earns points
+                        </div>
+                    </div>
+
+                </div>
+            </div><!-- /cp-sd-sidebar-col -->
+
+        </div><!-- /cp-sd-content -->
+    }
+
+</div>
+
+@code {
+    [Parameter] public Guid SalonId { get; set; }
+    [Parameter] public string? Slug { get; set; }
+    [SupplyParameterFromQuery] public string? ServiceCategory { get; set; }
+    private string? _svcCat => ServiceCategory;
+
+    private bool _loading = true;
+    private string? _error;
+    private string _activeTab = "services";
+    private BooknovaApiClient.ClientDiscoverySalonDto? _salon;
+    private List<BooknovaApiClient.ServiceDto> _services = [];
+    private List<BooknovaApiClient.EmployeeDto> _employees = [];
+    private bool _isFavorite = false;
+    private List<BooknovaApiClient.ReviewDto> _reviews = [];
+    private List<BooknovaApiClient.SalonOfferDto> _offers = [];
+    private readonly Dictionary<Guid, HashSet<Guid>> _empSelectedServices = new();
+    private readonly Dictionary<Guid, List<BooknovaApiClient.TimeSlotDto>?> _empSlots = new();
+    private readonly Dictionary<Guid, bool> _empLoadingSlots = new();
+
+    // Sidebar booking widget state
+    private Guid? _sidebarServiceId;
+    private int _sidebarDateIndex = 0;
+    private string? _sidebarTime;
+
+    private void SelectSidebarService(Guid serviceId)
+    {
+        _sidebarServiceId = _sidebarServiceId == serviceId ? null : serviceId;
+        _sidebarTime = null;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        var discovery = await Api.GetClientDiscoveryAsync() ?? [];
+        _salon = SalonId != Guid.Empty
+            ? discovery.FirstOrDefault(s => s.Id == SalonId)
+            : discovery.FirstOrDefault(s => string.Equals(Slugify(s.Name), Slug, StringComparison.OrdinalIgnoreCase));
+        if (_salon is null)
+        {
+            _error = "Salon not found.";
+            _loading = false;
+            return;
+        }
+
+        SalonId = _salon.Id;
+
+        // Canonicalize URL — redirect to slug form if missing or stale
+        var expectedSlug = Slugify(_salon.Name);
+        if (string.IsNullOrEmpty(Slug) || Slug != expectedSlug)
+        {
+            var canonical = $"/client-portal/salon/{expectedSlug}";
+            if (!string.IsNullOrWhiteSpace(ServiceCategory))
+                canonical += $"?serviceCategory={Uri.EscapeDataString(ServiceCategory)}";
+            Nav.NavigateTo(canonical, replace: true);
+            return;
+        }
+
+        _services = [.. (await Api.GetServicesAsync(SalonId) ?? [])];
+        _employees = [.. (await Api.GetEmployeesAsync(SalonId) ?? [])];
+        _reviews = (await Api.GetSalonReviewsAsync(SalonId))?.Where(r => !r.IsHidden).ToList() ?? [];
+        _offers = [.. (await Api.GetSalonOffersAsync(SalonId) ?? [])];
+        _sidebarServiceId = _services.FirstOrDefault(s => s.IsActive && s.Id == _sidebarServiceId)?.Id
+                            ?? _services.FirstOrDefault(s => s.IsActive)?.Id;
+        _sidebarTime = null;
+        _empSelectedServices.Clear();
+        _empSlots.Clear();
+        _empLoadingSlots.Clear();
+        if (!string.IsNullOrWhiteSpace(ServiceCategory))
+            _activeTab = "specialists";
+        var favRaw = await JS.InvokeAsync<string?>("localStorage.getItem", "bn_client_favorites");
+        if (!string.IsNullOrWhiteSpace(favRaw))
+            _isFavorite = favRaw.Split(',', StringSplitOptions.RemoveEmptyEntries).Any(x => Guid.TryParse(x, out var g) && g == SalonId);
+        _loading = false;
+    }
+
+    private async Task ToggleFavorite()
+    {
+        _isFavorite = !_isFavorite;
+        var favRaw = await JS.InvokeAsync<string?>("localStorage.getItem", "bn_client_favorites") ?? string.Empty;
+        var set = new HashSet<Guid>(favRaw.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty).Where(x => x != Guid.Empty));
+        if (_isFavorite) set.Add(SalonId); else set.Remove(SalonId);
+        await JS.InvokeVoidAsync("localStorage.setItem", "bn_client_favorites", string.Join(",", set));
+    }
+
+    private static string Slugify(string name)
+    {
+        var slug = name.ToLowerInvariant();
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"[^a-z0-9\s-]", "");
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"\s+", "-");
+        return slug.Trim('-');
+    }
+
+    private string SalonDetailUrl(Guid id, string name) =>
+        $"/client-portal/salon/{Slugify(name)}";
+
+    private string BuildBookUrl(Guid? serviceId = null, Guid? employeeId = null)
+    {
+        var slug = Uri.EscapeDataString(Slugify(_salon?.Name ?? string.Empty));
+        return string.IsNullOrWhiteSpace(slug) ? "/client-portal/book" : $"/client-portal/book?salon={slug}";
+    }
+
+    private string BuildBookUrlWithSlot(DateTime slot)
+    {
+        var encodedDate = Uri.EscapeDataString(slot.ToString("yyyy-MM-dd"));
+        var encodedTime = Uri.EscapeDataString(slot.ToString("HH:mm"));
+        return $"{BuildBookUrl()}&date={encodedDate}&time={encodedTime}";
+    }
+
+    private IEnumerable<DateTime> BuildQuickSlots()
+    {
+        var start = DateTime.Now.AddHours(2);
+        if (start.Hour > 18)
+        {
+            start = start.Date.AddDays(1).AddHours(10);
+        }
+        yield return start;
+        yield return start.AddHours(2);
+        yield return start.AddDays(1).Date.AddHours(11);
+    }
+
+    private IEnumerable<string> BuildPromotionChips()
+    {
+        var hasNails = _services.Any(x => x.IsActive && (x.Category ?? string.Empty).Contains("nail", StringComparison.OrdinalIgnoreCase));
+        var hasHair = _services.Any(x => x.IsActive && (x.Category ?? string.Empty).Contains("hair", StringComparison.OrdinalIgnoreCase));
+        yield return "10% off first booking";
+        if (hasHair) yield return "Hair package cashback";
+        if (hasNails) yield return "Nail combo discount";
+        if (_salon?.AverageRating >= 4.7m) yield return "Top-rated salon perk";
+    }
+
+    private static string BuildDirectionsUrl(BooknovaApiClient.ClientDiscoveryLocationDto location)
+    {
+        var query = $"{location.Name} {location.City} {location.Country}".Trim();
+        return $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(query)}";
+    }
+
+    private static string ResolveImage(BooknovaApiClient.ClientDiscoverySalonDto salon) =>
+        string.IsNullOrWhiteSpace(salon.ImageUrl)
+            ? $"https://picsum.photos/seed/{salon.Id:N}/1200/700"
+            : salon.ImageUrl!;
+
+    private static string Initials(string fullName)
+    {
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant() : fullName[..1].ToUpperInvariant();
+    }
+
+    private static string Duration(int m) => m >= 60 ? $"{m / 60}h {m % 60}m" : $"{m}m";
+
+    private Guid? ResolveEmployeeForService(Guid? serviceId)
+    {
+        if (!serviceId.HasValue)
+            return _employees.FirstOrDefault(e => e.IsActive)?.Id;
+
+        return _offers
+            .Where(o => o.Active && o.ServiceId == serviceId.Value)
+            .Select(o => _employees.FirstOrDefault(e => e.Id == o.EmployeeId && e.IsActive)?.Id)
+            .FirstOrDefault(id => id.HasValue);
+    }
+
+    private List<BooknovaApiClient.SalonOfferDto> OffersForEmployee(Guid employeeId) =>
+        _offers.Where(o => o.EmployeeId == employeeId && o.Active).ToList();
+
+    private bool EmployeeMatchesCategory(Guid employeeId) =>
+        !string.IsNullOrWhiteSpace(ServiceCategory) &&
+        _offers.Any(o => o.EmployeeId == employeeId && o.Active &&
+            string.Equals(o.Category, ServiceCategory, StringComparison.OrdinalIgnoreCase));
+
+    private List<BooknovaApiClient.EmployeeDto> SortedEmployees()
+    {
+        var active = _employees.Where(e => e.IsActive).ToList();
+        if (string.IsNullOrWhiteSpace(ServiceCategory)) return active;
+        return [.. active.OrderByDescending(e => EmployeeMatchesCategory(e.Id))];
+    }
+
+    private HashSet<Guid> GetEmpSelected(Guid empId)
+    {
+        if (!_empSelectedServices.TryGetValue(empId, out var set))
+            _empSelectedServices[empId] = set = new HashSet<Guid>();
+        return set;
+    }
+
+    private void ToggleServiceForEmployee(Guid empId, Guid serviceId)
+    {
+        var set = GetEmpSelected(empId);
+        if (!set.Add(serviceId)) set.Remove(serviceId);
+        _empSlots.Remove(empId);
+        StateHasChanged();
+    }
+
+    private async Task FindSlotsForEmployeeAsync(Guid empId)
+    {
+        var set = GetEmpSelected(empId);
+        if (set.Count == 0) return;
+        _empLoadingSlots[empId] = true;
+        _empSlots[empId] = null;
+        StateHasChanged();
+        var locationId = _salon?.Locations.FirstOrDefault(l => l.IsMainLocation)?.Id
+                         ?? _salon?.Locations.FirstOrDefault()?.Id;
+        var slots = new List<BooknovaApiClient.TimeSlotDto>();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        for (int d = 0; d < 4 && slots.Count < 8; d++)
+        {
+            try
+            {
+                var daySlots = await Api.GetAvailableSlotsAsync(empId, [.. set], today.AddDays(d), locationId);
+                if (daySlots is not null) slots.AddRange(daySlots);
+            }
+            catch { }
+        }
+        _empSlots[empId] = slots.Take(8).ToList();
+        _empLoadingSlots[empId] = false;
+        StateHasChanged();
+    }
+
+    private string BuildMultiServiceBookUrl(Guid empId)
+    {
+        var slug = Uri.EscapeDataString(Slugify(_salon?.Name ?? string.Empty));
+        return string.IsNullOrWhiteSpace(slug) ? "/client-portal/book" : $"/client-portal/book?salon={slug}";
+    }
+
+    private decimal SelectedServicesTotal(Guid empId) =>
+        GetEmpSelected(empId)
+            .Sum(sid => _offers.FirstOrDefault(o => o.ServiceId == sid && o.EmployeeId == empId)?.EffectivePrice ?? 0);
+
+    private int SelectedServicesDuration(Guid empId) =>
+        GetEmpSelected(empId)
+            .Sum(sid => _offers.FirstOrDefault(o => o.ServiceId == sid && o.EmployeeId == empId)?.DurationMinutes ?? 0);
+}
+
+
+
+
+
+

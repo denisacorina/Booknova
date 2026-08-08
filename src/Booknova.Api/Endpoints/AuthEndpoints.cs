@@ -5,6 +5,8 @@ using Booknova.Application.Identity.Commands.Login;
 using Booknova.Application.Identity.Commands.ExternalLogin;
 using Booknova.Application.Identity.Commands.RegisterUser;
 using Booknova.Application.Identity.Commands.RefreshTokens;
+using Booknova.Application.Identity.Commands.ForgotPassword;
+using Booknova.Application.Identity.Commands.ResetPassword;
 using Booknova.Application.Identity.DTOs;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
@@ -18,7 +20,7 @@ public static class AuthEndpoints
 {
     public static WebApplication MapAuthEndpoints(this WebApplication app)
     {
-        var group = app.MapGroup("/api/auth").WithTags("Auth");
+        var group = app.MapGroup("/api/auth").WithTags("Auth").RequireRateLimiting("auth");
 
         group.MapPost("/register", async (RegisterUserCommand command, ISender sender) =>
         {
@@ -122,6 +124,22 @@ public static class AuthEndpoints
         .WithName("ExternalLoginCallback")
         .AllowAnonymous();
 
+        group.MapPost("/forgot-password", async (ForgotPasswordRequest request, ISender sender, CancellationToken ct) =>
+        {
+            await sender.Send(new ForgotPasswordCommand(request.Email), ct);
+            return Results.NoContent();
+        })
+        .WithName("ForgotPassword")
+        .AllowAnonymous();
+
+        group.MapPost("/reset-password", async (ResetPasswordRequest request, ISender sender, CancellationToken ct) =>
+        {
+            var result = await sender.Send(new ResetPasswordCommand(request.Email, request.Token, request.NewPassword), ct);
+            return result.ToHttpResult();
+        })
+        .WithName("ResetPassword")
+        .AllowAnonymous();
+
         group.MapPatch("/me", async (
             UpdateProfileRequest request,
             ClaimsPrincipal principal,
@@ -144,6 +162,8 @@ public static class AuthEndpoints
     }
 
     private record UpdateProfileRequest(string FirstName, string LastName);
+    private record ForgotPasswordRequest(string Email);
+    private record ResetPasswordRequest(string Email, string Token, string NewPassword);
 
     private static string? GetExternalScheme(string provider) =>
         NormalizeProvider(provider) switch

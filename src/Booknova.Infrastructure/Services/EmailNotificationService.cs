@@ -9,7 +9,7 @@ namespace Booknova.Infrastructure.Services;
 public class EmailNotificationService(
     IConfiguration config,
     ILogger<EmailNotificationService> logger)
-    : IBookingNotificationService, IReportNotificationService
+    : IBookingNotificationService, IReportNotificationService, IEmployeeOnboardingService
 {
     private SmtpSettings Settings => new(
         Host:     config["Email:Smtp:Host"]     ?? "localhost",
@@ -66,6 +66,29 @@ public class EmailNotificationService(
         logger.LogInformation("Confirmation sent to {Email}", n.ClientEmail);
     }
 
+    public async Task SendBookingRescheduledAsync(BookingRescheduledNotification n, CancellationToken ct = default)
+    {
+        var subject = $"Appointment rescheduled — {n.SalonName}";
+        var body = $"""
+            Hi {n.ClientName},
+
+            Your appointment has been rescheduled:
+
+              Service:    {n.ServiceName}
+              With:       {n.EmployeeName}
+              Salon:      {n.SalonName}
+              Old time:   {n.OldStartsAt:dddd, MMMM d} at {n.OldStartsAt:h:mm tt}
+              New time:   {n.NewStartsAt:dddd, MMMM d} at {n.NewStartsAt:h:mm tt}
+
+            If this change was unexpected, please contact us as soon as possible.
+
+            The Booknova Team
+            """;
+
+        await SendAsync(n.ClientEmail, subject, body, ct);
+        logger.LogInformation("Reschedule notice sent to {Email}", n.ClientEmail);
+    }
+
     public async Task SendBookingCancelledAsync(BookingCancelledNotification n, CancellationToken ct = default)
     {
         var subject = $"Booking cancelled — {n.ServiceName}";
@@ -82,6 +105,56 @@ public class EmailNotificationService(
 
         await SendAsync(n.ClientEmail, subject, body, ct);
         logger.LogInformation("Cancellation notice sent to {Email}", n.ClientEmail);
+    }
+
+    public async Task SendPasswordResetAsync(string email, string resetLink, CancellationToken ct = default)
+    {
+        const string subject = "Reset your Booknova password";
+        var body = $"""
+            Hi,
+
+            We received a request to reset your Booknova password.
+
+            Click the link below to choose a new password:
+
+              {resetLink}
+
+            This link expires in 24 hours. If you did not request a password reset, you can safely ignore this email.
+
+            The Booknova Team
+            """;
+
+        await SendAsync(email, subject, body, ct);
+        logger.LogInformation("Password reset email sent to {Email}", email);
+    }
+
+    public async Task SendWaitlistSlotAvailableAsync(string email, string clientName, string salonName, DateOnly date, CancellationToken ct = default)
+    {
+        var subject = $"Slot available - {salonName}";
+        var body = $"""
+            Hi {clientName},
+
+            A slot is now available for your waitlist request on {date:MMMM d, yyyy} at {salonName}.
+
+            Please book soon, availability is limited.
+
+            The Booknova Team
+            """;
+        await SendAsync(email, subject, body, ct);
+    }
+
+    public async Task SendRetentionRebookAsync(string email, string clientName, DateTime lastVisitAt, CancellationToken ct = default)
+    {
+        var subject = "We'd love to see you again at Booknova";
+        var body = $"""
+            Hi {clientName},
+
+            It's been a while since your last visit ({lastVisitAt:MMMM d, yyyy}).
+            Book your next appointment and keep your routine on track.
+
+            The Booknova Team
+            """;
+        await SendAsync(email, subject, body, ct);
     }
 
     public async Task SendDailyReportAsync(DailyReportNotification n, CancellationToken ct = default)
@@ -101,6 +174,23 @@ public class EmailNotificationService(
 
         await SendAsync(n.RecipientEmail, subject, body, ct);
         logger.LogInformation("Daily report sent to {Email}", n.RecipientEmail);
+    }
+
+    public async Task SendEmployeeOnboardingInviteAsync(string email, string employeeName, string salonName, CancellationToken ct = default)
+    {
+        var subject = $"You're invited to join {salonName} on Booknova";
+        var body = $"""
+            Hi {employeeName},
+
+            You were added as a team member at {salonName} in Booknova.
+
+            Please log in to your account to set up your services, pricing, and working schedule.
+
+            The Booknova Team
+            """;
+
+        await SendAsync(email, subject, body, ct);
+        logger.LogInformation("Employee onboarding invite sent to {Email}", email);
     }
 
     private async Task SendAsync(string to, string subject, string body, CancellationToken ct)

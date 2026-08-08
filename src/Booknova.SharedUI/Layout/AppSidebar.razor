@@ -1,26 +1,25 @@
-@inject IAuthStateService AuthState
+﻿@inject IAuthStateService AuthState
 @inject NavigationManager Nav
+@inject BooknovaApiClient Api
 @implements IDisposable
 
 <div style="display: flex; flex-direction: column; height: 100%; padding: 20px 16px; font-family: 'Inter', system-ui, sans-serif;">
 
     <!-- Logo -->
-    <div style="padding: 4px 8px 20px;">
-        <img src="_content/Booknova.SharedUI/booknova_logo.png"
-             alt="Booknova"
-             style="display: block; width: 52px; max-width: 100%; height: auto;" />
+    <div style="padding: 4px 8px 18px; display: flex; align-items: center;">
+        <img src="/_content/Booknova.SharedUI/logo_aura_side2.png" alt="Aura" style="height: 42px; width: auto; max-width: 160px;" />
     </div>
 
     <!-- Salon switcher -->
-    <div @onclick="@(() => Nav.NavigateTo("/salon-preview", forceLoad: true))" style="display: flex; align-items: center; gap: 10px; padding: 10px; background: linear-gradient(135deg, #FAF7FF 0%, #FFF7F3 100%); border-radius: 12px; border: 1px solid rgba(124,58,237,0.16); cursor: pointer; margin-bottom: 20px;">
-        <div style="width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;">
+    <div @onclick="@(() => Nav.NavigateTo($"{_rolePrefix}/salon-preview", forceLoad: false))" style="display: flex; align-items: center; gap: 10px; padding: 10px; background: linear-gradient(135deg, #E8F0EB 0%, #FAF3E0 100%); border-radius: 12px; border: 1px solid rgba(14,61,44,0.18); cursor: pointer; margin-bottom: 20px;">
+        <div style="width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #0E3D2C, #14573F); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;">
             @_salonInitials
         </div>
         <div style="flex: 1; min-width: 0; overflow: hidden;">
-            <div style="font-size: 12px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@_salonName</div>
-            <div style="font-size: 10px; color: #6B7280;">@_userRole</div>
+            <div style="font-size: 12px; font-weight: 600; color: #14201A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@_salonName</div>
+            <div style="font-size: 10px; color: #6B7567;">@_userRole</div>
         </div>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 9l6 6 6-6"/>
         </svg>
     </div>
@@ -31,26 +30,26 @@
         {
             var isActive = IsActive(item.Href);
             <a href="@item.Href" style="@NavItemStyle(isActive)" @onclick:preventDefault="false">
-                @((MarkupString)item.IconSvg(isActive ? "#fff" : "#6B7280"))
+                @((MarkupString)item.IconSvg(isActive ? "#fff" : "#6B7567"))
                 <span style="flex: 1;">@item.Label</span>
                 @if (item.Badge > 0 && !isActive)
                 {
-                    <span style="font-size: 10px; color: #6B7280; background: #FAFAFB; padding: 2px 7px; border-radius: 999px; font-weight: 600;">@item.Badge</span>
+                    <span style="font-size: 10px; color: #6B7567; background: #FAFAFB; padding: 2px 7px; border-radius: 999px; font-weight: 600;">@item.Badge</span>
                 }
             </a>
         }
     </nav>
 
     <!-- Trial / Plan card -->
-    <div style="margin-top: auto; padding: 14px; background: #FAFAFB; border-radius: 16px; border: 1px solid #E5E7EB;">
-        <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #7C3AED;">
+    <div style="margin-top: auto; padding: 14px; background: #FAFAFB; border-radius: 16px; border: 1px solid #E5DECC;">
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #B89968;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 4l1.5 4.5L18 10l-4.5 1.5L12 16l-1.5-4.5L6 10l4.5-1.5L12 4zM19 16l.7 2 2 .7-2 .7L19 21l-.7-1.6-2-.7 2-.7L19 16z"/>
             </svg>
             Studio plan
         </div>
-        <div style="font-size: 11px; color: #6B7280; margin-top: 4px; line-height: 1.5;">Upgrade for white-labeling, custom domain &amp; more.</div>
-        <button style="width: 100%; height: 32px; margin-top: 10px; background: linear-gradient(135deg, #1E1B4B 0%, #6D28D9 70%, #F59E8B 140%); color: #fff; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; font-family: 'Inter', system-ui, sans-serif; cursor: pointer; box-shadow: 0 10px 22px rgba(109,40,217,0.22);">
+        <div style="font-size: 11px; color: #6B7567; margin-top: 4px; line-height: 1.5;">Upgrade for white-labeling, custom domain &amp; more.</div>
+        <button style="width: 100%; height: 32px; margin-top: 10px; background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%); color: #fff; border: 1px solid rgba(232,214,172,0.28); border-radius: 8px; font-size: 12px; font-weight: 600; font-family: 'Inter', system-ui, sans-serif; cursor: pointer; box-shadow: 0 10px 22px rgba(14,61,44,0.22);">
             Upgrade now
         </button>
     </div>
@@ -59,7 +58,11 @@
 @code {
     private string _salonName = "My Salon";
     private string _salonInitials = "MS";
+    private string _salonSlug = "";
     private string _userRole = "Owner";
+    private string _rolePrefix = "";
+    private Dictionary<string, bool> _adminPrefs = new(StringComparer.OrdinalIgnoreCase);
+    private bool _disposed;
 
     private static string FriendlyRole(string? raw) => raw switch
     {
@@ -79,28 +82,150 @@
     {
         Nav.LocationChanged += OnLocationChanged;
 
-        var firstName = AuthState.User?.FindFirst("given_name")?.Value ?? "";
-        var lastName  = AuthState.User?.FindFirst("family_name")?.Value ?? "";
-        var fullName  = $"{firstName} {lastName}".Trim();
-        _salonName    = fullName.Length > 0 ? $"{firstName}'s Salon" : "My Salon";
-        _salonInitials = GetInitials(fullName.Length > 0 ? fullName : "BN");
-
         var rawRole = AuthState.User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
                    ?? AuthState.User?.FindFirst("role")?.Value;
         _userRole = FriendlyRole(rawRole);
+        _rolePrefix = RolePrefix(rawRole);
+        _navItems = BuildNavItems(rawRole, "", _adminPrefs);
+    }
 
-        _navItems =
-        [
-            new("/dashboard", "Today", 0, c => Icon("home", c)),
-            new("/calendar", "Calendar", 14, c => Icon("calendar", c)),
-            new("/bookings", "Bookings", 0, c => Icon("book", c)),
-            new("/clients", "Clients", 0, c => Icon("users", c)),
-            new("/employees", "Employees", 0, c => Icon("badge", c)),
-            new("/services", "Services", 0, c => Icon("scissors", c)),
-            new("/reports", "Reports", 0, c => Icon("chart", c)),
-            new("/salon-preview", "Salon Preview", 0, c => Icon("store", c)),
-            new("/settings", "Settings", 0, c => Icon("settings", c)),
-        ];
+    protected override async Task OnInitializedAsync()
+    {
+        var rawRole = AuthState.User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                   ?? AuthState.User?.FindFirst("role")?.Value;
+
+        if (rawRole is "SalonManager" or "TenantAdmin" or "SuperAdmin")
+        {
+            try
+            {
+                _adminPrefs = await Api.GetAdminNotifPrefsAsync() ?? new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                _adminPrefs = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
+        var salons = await Api.GetSalonsAsync();
+        var salon = salons?.FirstOrDefault();
+        if (salon is not null)
+        {
+            _salonName = salon.Name;
+            _salonInitials = GetInitials(salon.Name);
+            _salonSlug = Slugify(salon.Name);
+        }
+        else
+        {
+            var firstName = AuthState.User?.FindFirst("given_name")?.Value ?? "";
+            _salonName = firstName.Length > 0 ? $"{firstName}'s Salon" : "My Salon";
+            _salonInitials = GetInitials(_salonName);
+            _salonSlug = Slugify(_salonName);
+        }
+
+        _navItems = BuildNavItems(rawRole, _salonSlug, _adminPrefs);
+        StateHasChanged();
+    }
+
+    private static string RolePrefix(string? role) => role switch
+    {
+        "Employee"     => "/employee",
+        "Receptionist" => "/receptionist",
+        "SalonManager" => "/manager",
+        "TenantAdmin"  => "/owner",
+        "SuperAdmin"   => "/superadmin",
+        _              => ""
+    };
+
+    private static string Slugify(string name) =>
+        System.Text.RegularExpressions.Regex.Replace(name.ToLowerInvariant().Trim(), @"[^a-z0-9]+", "-").Trim('-');
+
+    private static readonly Dictionary<string, string> FeatureByRoute = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["marketing"] = "feature_marketing",
+        ["marketplace"] = "feature_marketplace",
+        ["academy"] = "feature_academy",
+        ["reviews"] = "feature_reviews",
+        ["advanced-booking"] = "feature_advanced_booking",
+        ["loyalty"] = "feature_loyalty",
+        ["packages"] = "feature_packages",
+        ["reports"] = "feature_reports",
+        ["white-label"] = "feature_white_label",
+        ["import-migration"] = "feature_import_migration",
+        ["salon-preview"] = "feature_salon_preview",
+        ["audit-logs"] = "feature_audit_logs"
+    };
+
+    private static bool FeatureEnabled(Dictionary<string, bool> prefs, string routeKey)
+    {
+        if (!FeatureByRoute.TryGetValue(routeKey, out var featureKey))
+            return true;
+        return !prefs.TryGetValue(featureKey, out var enabled) || enabled;
+    }
+
+    private static List<NavItem> BuildNavItems(string? role, string salonSlug, Dictionary<string, bool> prefs)
+    {
+        var rp = RolePrefix(role);
+        var p = salonSlug.Length > 0 ? $"{rp}/{salonSlug}" : rp;
+
+        // Base items visible to every authenticated staff role
+        var items = new List<NavItem>
+        {
+            new($"{p}/dashboard",  "Today",    0,  c => Icon("home", c)),
+            new($"{p}/calendar",   "Calendar", 14, c => Icon("calendar", c)),
+            new($"{p}/bookings",   "Bookings", 0,  c => Icon("book", c)),
+            new($"{p}/clients",    "Clients",  0,  c => Icon("users", c)),
+        };
+        if (FeatureEnabled(prefs, "marketing"))
+            items.Add(new($"{p}/marketing", "Marketing", 0, c => Icon("megaphone", c)));
+
+        // Employee self-service
+        if (role is "Employee")
+        {
+            items.Add(new($"{rp}/my-schedule", "My Schedule", 0, c => Icon("calendar", c)));
+        }
+
+        // Manager and above
+        if (role is "SalonManager" or "TenantAdmin" or "SuperAdmin")
+        {
+            items.Add(new($"{p}/employees",        "Employees",  0, c => Icon("badge", c)));
+            items.Add(new($"{p}/services",         "Services",   0, c => Icon("scissors", c)));
+            if (FeatureEnabled(prefs, "marketplace"))
+                items.Add(new($"{p}/marketplace", "Marketplace", 0, c => Icon("store", c)));
+            if (FeatureEnabled(prefs, "academy"))
+                items.Add(new($"{p}/academy", "Academy", 0, c => Icon("mortarboard", c)));
+            if (FeatureEnabled(prefs, "reviews"))
+                items.Add(new($"{p}/reviews", "Reviews", 0, c => Icon("star", c)));
+            if (FeatureEnabled(prefs, "advanced-booking"))
+                items.Add(new($"{p}/advanced-booking", "Advanced", 0, c => Icon("layers", c)));
+            if (FeatureEnabled(prefs, "loyalty"))
+                items.Add(new($"{p}/loyalty", "Loyalty", 0, c => Icon("gift", c)));
+            if (FeatureEnabled(prefs, "packages"))
+                items.Add(new($"{p}/packages", "Packages", 0, c => Icon("gift", c)));
+            if (FeatureEnabled(prefs, "reports"))
+                items.Add(new($"{p}/reports", "Reports", 0, c => Icon("chart", c)));
+            items.Add(new($"{p}/settings",         "Settings",   0, c => Icon("settings", c)));
+        }
+
+        // Owner and above
+        if (role is "TenantAdmin" or "SuperAdmin")
+        {
+            if (FeatureEnabled(prefs, "white-label"))
+                items.Add(new($"{p}/white-label", "White Label", 0, c => Icon("palette", c)));
+            if (FeatureEnabled(prefs, "import-migration"))
+                items.Add(new($"{p}/import-migration", "Import", 0, c => Icon("upload", c)));
+            if (FeatureEnabled(prefs, "salon-preview"))
+                items.Add(new($"{p}/salon-preview", "Salon Preview", 0, c => Icon("store", c)));
+            if (FeatureEnabled(prefs, "audit-logs"))
+                items.Add(new($"{p}/audit-logs", "Audit Log", 0, c => Icon("audit", c)));
+        }
+
+        // Super admin only
+        if (role is "SuperAdmin")
+        {
+            items.Add(new($"{p}/admin", "Admin", 0, c => Icon("shield", c)));
+        }
+
+        return items;
     }
 
     private bool IsActive(string href)
@@ -114,12 +239,37 @@
     }
 
     private static string NavItemStyle(bool active) =>
-        $"display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; cursor: pointer; text-decoration: none; font-size: 13px; font-weight: {(active ? "700" : "500")}; color: {(active ? "#fff" : "#374151")}; background: {(active ? "linear-gradient(135deg, #1E1B4B 0%, #6D28D9 56%, #F59E8B 140%)" : "transparent")}; box-shadow: {(active ? "0 10px 24px rgba(109,40,217,0.22)" : "none")}; transition: background 0.15s, box-shadow 0.15s;";
+        $"display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; cursor: pointer; text-decoration: none; font-size: 13px; font-weight: {(active ? "700" : "500")}; color: {(active ? "#fff" : "#2F3D35")}; background: {(active ? "linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%)" : "transparent")}; box-shadow: {(active ? "0 10px 24px rgba(14,61,44,0.22)" : "none")}; transition: background 0.15s, box-shadow 0.15s;";
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
-        InvokeAsync(StateHasChanged);
+        _ = InvokeAsync(async () =>
+        {
+            if (_disposed) return;
+            var rawRole = AuthState.User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                       ?? AuthState.User?.FindFirst("role")?.Value;
 
-    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+            if (rawRole is "SalonManager" or "TenantAdmin" or "SuperAdmin")
+            {
+                try
+                {
+                    _adminPrefs = await Api.GetAdminNotifPrefsAsync() ?? new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+                }
+                catch
+                {
+                    _adminPrefs = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+                }
+            }
+
+            if (_disposed) return;
+            _navItems = BuildNavItems(rawRole, _salonSlug, _adminPrefs);
+            StateHasChanged();
+        });
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
 
     private static string GetInitials(string name)
     {
@@ -143,6 +293,15 @@
         "store" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 10h16l-1.4-5.5H5.4L4 10z"/><path d="M5 10v9h14v-9"/><path d="M9 19v-5h6v5"/><path d="M4 10c0 1.3 1 2.3 2.2 2.3S8.4 11.3 8.4 10c0 1.3 1 2.3 2.2 2.3s2.2-1 2.2-2.3c0 1.3 1 2.3 2.2 2.3s2.2-1 2.2-2.3c0 1.3 1 2.3 2.2 2.3S21.6 11.3 21.6 10"/></svg>""",
         "chart" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 17l5-5 4 4 5-6 4 4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>""",
         "settings" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2M12 19.5v2M4.2 7l1.7 1M18.1 16l1.7 1M2.5 12h2M19.5 12h2M4.2 17l1.7-1M18.1 8l1.7-1"/></svg>""",
+        "palette" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h4a5 5 0 0 0 0-10h-4z"/></svg>""",
+        "star" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7L21 9.6l-4.5 4.4L17.6 21 12 18l-5.6 3 1.1-7L3 9.6l6.2-.9L12 3z"/></svg>""",
+        "layers" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg>""",
+        "gift" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8H8a2.5 2.5 0 1 1 0-5c2 0 4 5 4 5z"/><path d="M12 8h4a2.5 2.5 0 1 0 0-5c-2 0-4 5-4 5z"/></svg>""",
+        "mortarboard" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12.5v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><line x1="22" y1="10" x2="22" y2="16"/></svg>""",
+        "shield" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 5 3.5 8 7 9 3.5-1 7-4 7-9V6l-7-3z"/></svg>""",
+        "upload" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>""",
+        "audit" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 3 5 6v6c0 5 3.5 8 7 9 3.5-1 7-4 7-9V6l-7-3z"/><path d="M9 12l2 2 4-4"/></svg>""",
+        "megaphone" => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 11v2a5 5 0 0 0 5 5h1l2 3h2l-1-3h1a5 5 0 0 0 0-10H8a5 5 0 0 0-5 5z"/><path d="M18 8c1.5 1 2.5 2.5 2.5 4s-1 3-2.5 4"/></svg>""",
         _ => $"""<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="8"/></svg>"""
     };
 }

@@ -1,14 +1,297 @@
-@inherits LayoutComponentBase
+﻿@inherits LayoutComponentBase
 @using Booknova.SharedUI.Theme
 @inject IAuthStateService AuthState
 @inject NavigationManager Nav
 @inject BooknovaApiClient Api
 @inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@implements IDisposable
 
 <MudThemeProvider Theme="@_theme" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
+
+<style>
+    :root {
+        --aura-emerald: #0E3D2C;
+        --aura-emerald-dark: #072418;
+        --aura-emerald-mid: #14573F;
+        --aura-gold: #B89968;
+        --aura-champagne: #E8D6AC;
+        --aura-ink: #14201A;
+        --aura-muted: #6B7567;
+        --aura-subtle: #A09886;
+        --aura-border: #EDE8DC;
+        --aura-border-soft: #F0EADB;
+        --aura-bg: #FAFAFB;
+    }
+
+    .bn-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: start;
+    }
+
+    .bn-grid-3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 16px;
+        align-items: start;
+    }
+
+    .bn-grid-4-auto {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto;
+        gap: 8px;
+        align-items: center;
+        width: 100%;
+    }
+
+    .bn-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    /* Global Aura form system */
+    .mud-main-content .mud-input-control {
+        margin-top: 0;
+    }
+
+    .mud-main-content .mud-input-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2F3D35;
+    }
+
+    .mud-main-content .mud-input-slot {
+        border-radius: 10px !important;
+        background: #FFFFFF;
+    }
+
+    .mud-main-content .mud-input-outlined .mud-input-outlined-border {
+        border-color: var(--aura-border) !important;
+    }
+
+    .mud-main-content .mud-input-outlined:hover .mud-input-outlined-border,
+    .mud-main-content .mud-input-outlined.mud-input-focused .mud-input-outlined-border {
+        border-color: var(--aura-gold) !important;
+        border-width: 1px !important;
+    }
+
+    .mud-main-content .mud-input > input,
+    .mud-main-content .mud-input > textarea,
+    .mud-main-content .mud-select-input {
+        font-size: 13px;
+        color: var(--aura-ink);
+    }
+
+    .mud-main-content .mud-input-adornment {
+        color: var(--aura-subtle);
+    }
+
+    .mud-main-content .mud-switch-button.mud-checked {
+        color: var(--aura-emerald);
+    }
+
+    .mud-main-content .mud-switch-track {
+        background: #E8E3D6;
+    }
+
+    .mud-main-content .mud-switch-button.mud-checked + .mud-switch-track {
+        background: rgba(14, 61, 44, 0.4);
+    }
+
+    .mud-main-content .mud-checkbox.mud-checked .mud-button-root {
+        color: var(--aura-emerald);
+    }
+
+    .mud-main-content .mud-button-filled.mud-button-filled-primary {
+        background: linear-gradient(135deg, var(--aura-emerald-dark), var(--aura-emerald));
+        color: var(--aura-champagne);
+        border-radius: 10px;
+        text-transform: none;
+        font-weight: 700;
+        box-shadow: none;
+    }
+
+    .mud-main-content .mud-button-filled.mud-button-filled-primary:hover {
+        background: linear-gradient(135deg, var(--aura-emerald-dark), var(--aura-emerald-mid));
+    }
+
+    .mud-main-content .mud-button-outlined {
+        border-color: var(--aura-gold);
+        color: #8A6A3E;
+        border-radius: 10px;
+        text-transform: none;
+        font-weight: 700;
+    }
+
+    .mud-main-content .mud-button-text {
+        text-transform: none;
+        font-weight: 700;
+    }
+
+    /* Global Aura modal/dialog system */
+    .aura-modal {
+        border-radius: 20px !important;
+        border: 1px solid var(--aura-border) !important;
+        background: #FFFFFF !important;
+        box-shadow: 0 24px 60px rgba(20, 32, 26, 0.18) !important;
+        overflow: hidden;
+    }
+
+    .aura-modal .mud-dialog-title {
+        padding: 0 !important;
+        margin: 0 !important;
+        position: relative;
+        background: linear-gradient(135deg, var(--aura-emerald-dark) 0%, var(--aura-emerald) 60%, var(--aura-emerald-mid) 100%);
+    }
+
+    .aura-modal .mud-dialog-title > :not(.mud-icon-button) {
+        margin: 0 !important;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .aura-modal .mud-dialog-title .mud-icon-button {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 36px !important;
+        color: rgba(232, 214, 172, 0.92);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(232, 214, 172, 0.25);
+    }
+
+    .aura-modal .mud-dialog-title .mud-icon-button:hover {
+        background: rgba(255, 255, 255, 0.14);
+    }
+
+    .aura-modal .mud-dialog-content {
+        padding: 20px 24px 24px;
+        background: #FFFFFF;
+    }
+
+    .aura-modal .mud-dialog-actions {
+        padding: 14px 24px;
+        border-top: 1px solid var(--aura-border-soft);
+        background: var(--aura-bg);
+        gap: 10px;
+    }
+
+    .aura-modal .mud-alert {
+        border-radius: 10px;
+    }
+
+    .aura-modal .mud-button-filled {
+        background: linear-gradient(135deg, var(--aura-emerald-dark), var(--aura-emerald)) !important;
+        color: var(--aura-champagne) !important;
+    }
+
+    .aura-modal .mud-button-text {
+        border: 1px solid #E5DECC;
+        color: var(--aura-muted);
+        border-radius: 10px;
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    @@media (max-width: 900px) {
+        .mud-main-content .mud-container {
+            padding-left: 12px !important;
+            padding-right: 12px !important;
+            padding-top: 12px !important;
+            padding-bottom: 84px !important;
+        }
+
+        .bn-page-header {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .bn-page-header > div:last-child {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .bn-grid-2,
+        .bn-grid-3,
+        .bn-grid-4-auto {
+            grid-template-columns: 1fr;
+        }
+
+        /* Global fallback for pages using inline fixed multi-column grids */
+        [style*="grid-template-columns:1fr 1fr"],
+        [style*="grid-template-columns: 1fr 1fr"],
+        [style*="grid-template-columns:1fr 1fr 1fr"],
+        [style*="grid-template-columns: 1fr 1fr 1fr"],
+        [style*="grid-template-columns:repeat(2"],
+        [style*="grid-template-columns: repeat(2"],
+        [style*="grid-template-columns:2fr 1fr"],
+        [style*="grid-template-columns: 2fr 1fr"],
+        [style*="grid-template-columns:1fr 2fr"],
+        [style*="grid-template-columns: 1fr 2fr"],
+        [style*="grid-template-columns:repeat(3"],
+        [style*="grid-template-columns: repeat(3"] {
+            grid-template-columns: 1fr !important;
+        }
+
+        [style*="grid-template-columns:1fr 1fr 1fr 1fr"],
+        [style*="grid-template-columns: 1fr 1fr 1fr 1fr"] {
+            grid-template-columns: 1fr !important;
+        }
+
+        /* Prevent overflow from fixed card widths and control rows */
+        [style*="min-width:320px"],
+        [style*="min-width: 320px"],
+        [style*="min-width:360px"],
+        [style*="min-width: 360px"],
+        [style*="min-width:420px"],
+        [style*="min-width: 420px"] {
+            min-width: 0 !important;
+            width: 100% !important;
+        }
+
+        /* Let inline flex action groups wrap naturally on mobile */
+        [style*="display:flex"][style*="align-items:center"] {
+            flex-wrap: wrap;
+        }
+
+        /* Allow wide data tables to scroll instead of breaking layout */
+        table {
+            display: block;
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            white-space: nowrap;
+        }
+
+        /* Tame oversized inline hero paddings commonly used across admin pages */
+        [style*="padding: 32px 36px"],
+        [style*="padding:32px 36px"],
+        [style*="padding:28px 32px"],
+        [style*="padding: 28px 32px"] {
+            padding: 18px 14px !important;
+        }
+
+        .aura-modal .mud-dialog-content {
+            padding: 16px;
+        }
+
+        .aura-modal .mud-dialog-actions {
+            padding: 12px 16px;
+        }
+    }
+</style>
 
 @if (_isReady)
 {
@@ -20,7 +303,7 @@
                    Elevation="0"
                    Variant="DrawerVariant.Responsive"
                    Color="Color.Inherit"
-                   Style="background: #FFFFFF; border-right: 1px solid #EEF0F3;">
+                   Style="background: #FFFFFF; border-right: 1px solid #F0EADB;">
             <AppSidebar />
         </MudDrawer>
 
@@ -53,20 +336,37 @@ else
 @code {
     private bool _drawerOpen = true;
     private bool _isReady;
+    private bool _disposed;
+    private Dictionary<string, bool> _adminPrefs = new(StringComparer.OrdinalIgnoreCase);
     private readonly MudTheme _theme = BooknovaTheme.Create();
 
     private record MobileNavItem(string Href, string Label, string Icon);
 
-    private static readonly MobileNavItem[] _mobileNavItems =
-    [
-        new("/dashboard",  "Today",     """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5h-3v-6h-7v6h-3A1.5 1.5 0 0 1 4 19.5V11z"/></svg>"""),
-        new("/calendar",   "Calendar",  """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>"""),
-        new("/bookings",   "Bookings",  """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>"""),
-        new("/clients",    "Clients",   """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19.5c1-3 3-4.5 5.5-4.5s4.5 1.5 5.5 4.5"/><path d="M16 5.5a3.2 3.2 0 0 1 0 6.5M17.5 19.5c.7-2.4 2-4 4-4.5"/></svg>"""),
-        new("/reports",    "Reports",   """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 5-6 4 4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>"""),
-    ];
+    private MobileNavItem[] _mobileNavItems = [];
 
     private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (_disposed) return;
+            await EnforceFeatureAccessAsync();
+            if (_disposed) return;
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
 
     private async Task OpenNewBookingDialogAsync()
     {
@@ -90,6 +390,46 @@ else
         await DialogService.ShowAsync<NewBookingDialog>("New Booking", parameters, options);
     }
 
+    private static readonly HashSet<string> _rolePrefixes =
+        ["/employee", "/receptionist", "/manager", "/owner", "/superadmin"];
+
+    private static string RoleHome(string? role) => role switch
+    {
+        "Employee"     => "/employee/calendar",
+        "Receptionist" => "/receptionist/calendar",
+        "SalonManager" => "/manager/dashboard",
+        "TenantAdmin"  => "/owner/dashboard",
+        "SuperAdmin"   => "/superadmin/dashboard",
+        _              => "/dashboard"
+    };
+
+    private static MobileNavItem[] BuildMobileNav(string? role, Dictionary<string, bool> prefs)
+    {
+        var p = role switch
+        {
+            "Employee"     => "/employee",
+            "Receptionist" => "/receptionist",
+            "SalonManager" => "/manager",
+            "TenantAdmin"  => "/owner",
+            "SuperAdmin"   => "/superadmin",
+            _              => ""
+        };
+
+        var items = new List<MobileNavItem>
+        {
+            new($"{p}/dashboard", "Today",    """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5h-3v-6h-7v6h-3A1.5 1.5 0 0 1 4 19.5V11z"/></svg>"""),
+            new($"{p}/calendar",  "Calendar", """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>"""),
+            new($"{p}/bookings",  "Bookings", """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>"""),
+            new($"{p}/clients",   "Clients",  """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19.5c1-3 3-4.5 5.5-4.5s4.5 1.5 5.5 4.5"/><path d="M16 5.5a3.2 3.2 0 0 1 0 6.5M17.5 19.5c.7-2.4 2-4 4-4.5"/></svg>"""),
+        };
+
+        var reportsEnabled = !prefs.TryGetValue("feature_reports", out var reportsFlag) || reportsFlag;
+        if (role is "SalonManager" or "TenantAdmin" or "SuperAdmin" && reportsEnabled)
+            items.Add(new($"{p}/reports", "Reports", """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 5-6 4 4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>"""));
+
+        return [.. items];
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
@@ -103,7 +443,88 @@ else
             return;
         }
 
+        var rawRole = AuthState.User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                   ?? AuthState.User?.FindFirst("role")?.Value;
+
+        var isClient = string.Equals(rawRole, "Client", StringComparison.OrdinalIgnoreCase);
+        if (isClient)
+        {
+            Nav.NavigateTo("/client-portal/dashboard", forceLoad: true, replace: true);
+            return;
+        }
+
+        if (rawRole is "SalonManager" or "TenantAdmin" or "SuperAdmin")
+        {
+            try
+            {
+                _adminPrefs = await Api.GetAdminNotifPrefsAsync() ?? new(StringComparer.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                _adminPrefs = new(StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
+        _mobileNavItems = BuildMobileNav(rawRole, _adminPrefs);
+
+        // Redirect to role-specific home if not already on a role-prefixed path
+        var currentPath = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/');
+        var onRolePath = _rolePrefixes.Any(p => currentPath.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+        if (!onRolePath)
+            Nav.NavigateTo(RoleHome(rawRole), replace: true);
+
         _isReady = true;
+        await EnforceFeatureAccessAsync();
         StateHasChanged();
+    }
+
+    private static readonly Dictionary<string, string> _featureByPage = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["marketing"] = "feature_marketing",
+        ["marketplace"] = "feature_marketplace",
+        ["academy"] = "feature_academy",
+        ["reviews"] = "feature_reviews",
+        ["advanced-booking"] = "feature_advanced_booking",
+        ["loyalty"] = "feature_loyalty",
+        ["packages"] = "feature_packages",
+        ["reports"] = "feature_reports",
+        ["white-label"] = "feature_white_label",
+        ["import-migration"] = "feature_import_migration",
+        ["salon-preview"] = "feature_salon_preview",
+        ["audit-logs"] = "feature_audit_logs"
+    };
+
+    private async Task EnforceFeatureAccessAsync()
+    {
+        var role = AuthState.User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+               ?? AuthState.User?.FindFirst("role")?.Value;
+        if (role is not ("SalonManager" or "TenantAdmin" or "SuperAdmin"))
+            return;
+
+        try
+        {
+            _adminPrefs = await Api.GetAdminNotifPrefsAsync() ?? new(StringComparer.OrdinalIgnoreCase);
+            _mobileNavItems = BuildMobileNav(role, _adminPrefs);
+        }
+        catch
+        {
+            return;
+        }
+
+        var currentPath = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/');
+        var segments = currentPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0)
+            return;
+
+        var pageKey = segments[^1];
+        if (!_featureByPage.TryGetValue(pageKey, out var featureKey))
+            return;
+
+        var enabled = !_adminPrefs.TryGetValue(featureKey, out var isEnabled) || isEnabled;
+        if (enabled)
+            return;
+
+        Snackbar.Add("This module is disabled in Settings > Feature access.", Severity.Warning);
+        Nav.NavigateTo(RoleHome(role), replace: true);
     }
 }

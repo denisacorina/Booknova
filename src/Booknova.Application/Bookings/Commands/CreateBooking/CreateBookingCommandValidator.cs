@@ -13,7 +13,9 @@ public sealed class CreateBookingCommandValidator : AbstractValidator<CreateBook
         RuleFor(x => x)
             .Must(x => x.ServiceId.HasValue || x.ServiceIds is { Count: > 0 })
             .WithMessage("At least one service is required.");
-        RuleFor(x => x.StartsAt).GreaterThan(DateTime.UtcNow).WithMessage("Booking must be in the future");
+        RuleFor(x => x.StartsAt)
+            .Must(dt => dt.ToUniversalTime() > DateTime.UtcNow)
+            .WithMessage("Booking must be in the future");
         RuleFor(x => x.Notes).MaximumLength(1000).When(x => x.Notes is not null);
     }
 }

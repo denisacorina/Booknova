@@ -26,6 +26,15 @@ public record BookingReminderNotification(
     DateTime StartsAt,
     ReminderWindow Window);
 
+public record BookingRescheduledNotification(
+    string ClientEmail,
+    string ClientName,
+    string ServiceName,
+    string EmployeeName,
+    string SalonName,
+    DateTime OldStartsAt,
+    DateTime NewStartsAt);
+
 public record DailyReportNotification(
     string RecipientEmail,
     DateOnly Date,

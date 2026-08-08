@@ -1,4 +1,5 @@
 using Booknova.Domain.Employees.Events;
+using Booknova.Domain.Employees.Enums;
 using Booknova.Domain.Employees.ValueObjects;
 using Booknova.Domain.Shared.ValueObjects;
 using Booknova.SharedKernel;
@@ -15,6 +16,7 @@ public class Employee : TenantAggregateRoot
     public string? AvatarUrl { get; private set; }
     public PhoneNumber? Phone { get; private set; }
     public Commission Commission { get; private set; } = Commission.Default;
+    public EmployeeType EmployeeType { get; private set; } = EmployeeType.Employed;
     public bool IsActive { get; private set; } = true;
     public bool? RequiresAdvancePaymentOverride { get; private set; }
     public decimal? AdvancePaymentAmount { get; private set; }
@@ -52,6 +54,12 @@ public class Employee : TenantAggregateRoot
     public void SetCommission(Commission commission)
     {
         Commission = commission;
+        SetUpdatedAt();
+    }
+
+    public void SetEmployeeType(EmployeeType employeeType)
+    {
+        EmployeeType = employeeType;
         SetUpdatedAt();
     }
 
@@ -100,6 +108,12 @@ public class Employee : TenantAggregateRoot
         var holiday = new Holiday(Id, TenantId, date, note);
         _holidays.Add(holiday);
         return holiday;
+    }
+
+    public void RemoveHoliday(Guid holidayId)
+    {
+        var h = _holidays.FirstOrDefault(h => h.Id == holidayId);
+        if (h is not null) _holidays.Remove(h);
     }
 
     public bool IsAvailableOn(DateOnly date) =>

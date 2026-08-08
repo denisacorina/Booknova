@@ -15,13 +15,13 @@ public class TemporaryHold : TenantEntity
 
     protected TemporaryHold() { }
 
-    public TemporaryHold(Guid tenantId, Guid employeeId, Guid serviceId, TimeSlot timeSlot, string sessionKey)
+    public TemporaryHold(Guid tenantId, Guid employeeId, Guid serviceId, TimeSlot timeSlot, string sessionKey, int holdMinutes = 10)
         : base(tenantId)
     {
         EmployeeId = employeeId;
         ServiceId = serviceId;
         TimeSlot = timeSlot;
         SessionKey = sessionKey;
-        ExpiresAt = DateTime.UtcNow.AddMinutes(10);
+        ExpiresAt = DateTime.UtcNow.AddMinutes(holdMinutes > 0 ? holdMinutes : 10);
     }
 }

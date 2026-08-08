@@ -13,6 +13,7 @@ public sealed record EmployeeDto(
     bool IsActive,
     IList<EmployeeScheduleDto> Schedule,
     string? Specialty = null,
+    string EmployeeType = "Employed",
     decimal CommissionPercentage = 0,
     bool UsesSalonAdvancePaymentPolicy = true,
     bool RequiresAdvancePayment = false,

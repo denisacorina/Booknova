@@ -1,0 +1,1513 @@
+@page "/academy"
+@page "/manager/academy"
+@page "/owner/academy"
+@page "/superadmin/academy"
+@page "/manager/{SalonSlug}/academy"
+@page "/owner/{SalonSlug}/academy"
+@page "/superadmin/{SalonSlug}/academy"
+@layout AppLayout
+@attribute [Authorize(Roles = "SalonManager,TenantAdmin,SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+@inject IDialogService Dialog
+@using Microsoft.AspNetCore.Authorization
+@using Booknova.SharedUI.Services
+
+<PageTitle>Academy - Aura</PageTitle>
+
+<style>
+    @@media (max-width: 900px) {
+        .ac-hero-content { flex-direction: column; align-items: flex-start; gap: 12px; }
+        .ac-grid { grid-template-columns: 1fr !important; }
+        .ac-card { padding: 14px !important; }
+        .ac-course-actions { flex-wrap: wrap; }
+        .ac-pill-row { overflow-x: auto; white-space: nowrap; }
+    }
+</style>
+
+<div class="ac-page">
+    <section class="ac-hero">
+        <div class="ac-hero-glow"></div>
+        <div class="ac-hero-content">
+            <div>
+                <div class="ac-hero-overline">Learning</div>
+                <h1 class="ac-hero-title">Academy</h1>
+                <p class="ac-hero-sub">Training and certification for your team</p>
+            </div>
+            <button class="ac-btn-primary" @onclick="() => OpenCourseDialog(null)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                New Course
+            </button>
+        </div>
+    </section>
+
+    <div class="ac-tabs-shell">
+        <button class="ac-tab @(_tab == "courses" ? "ac-tab-active" : "")" @onclick='() => _tab = "courses"'>Courses</button>
+        <button class="ac-tab @(_tab == "enrollments" ? "ac-tab-active" : "")" @onclick='() => SwitchToEnrollments()'>Enrollments</button>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="ac-loading-grid">
+            <MudSkeleton Width="100%" Height="84px" Style="border-radius:14px;" />
+            <MudSkeleton Width="100%" Height="84px" Style="border-radius:14px;" />
+            <MudSkeleton Width="100%" Height="84px" Style="border-radius:14px;" />
+        </div>
+    }
+    else if (_tab == "courses")
+    {
+        <div class="ac-pill-row">
+            <button type="button" class="ac-pill ac-pill-active">All</button>
+            <button type="button" class="ac-pill">Direct booking</button>
+            <button type="button" class="ac-pill">Application required</button>
+            <button type="button" class="ac-pill">Invite only</button>
+        </div>
+
+        @if (_courses.Count == 0)
+        {
+            <div class="ac-empty">
+                <div class="ac-empty-icon">A</div>
+                <div class="ac-empty-title">No courses yet</div>
+                <div class="ac-empty-sub">Create your first academy course to start team training.</div>
+                <button class="ac-btn-primary" @onclick="() => OpenCourseDialog(null)">Create course</button>
+            </div>
+        }
+        else
+        {
+            <div class="ac-grid">
+                @foreach (var c in _courses)
+                {
+                    var enrolledCount = _enrollments.Count(e => e.CourseId == c.Id);
+                    var progressPercent = c.Capacity <= 0 ? 0 : Math.Min(100, (int)Math.Round((double)enrolledCount * 100 / c.Capacity));
+                    <article class="ac-course-card @(!c.IsActive ? "ac-course-card-inactive" : "")">
+                        <div class="ac-course-strip @("ac-strip-" + c.EnrollmentMode.ToLower().Replace(" ", ""))"></div>
+                        <div class="ac-course-body">
+                            <div class="ac-course-top">
+                                <span class="ac-status ac-status-@c.EnrollmentMode.ToLower().Replace(" ", "")">@c.EnrollmentMode</span>
+                                @if (!c.IsActive)
+                                {
+                                    <span class="ac-status ac-status-inactive">Inactive</span>
+                                }
+                            </div>
+                            <h3 class="ac-course-title">@c.Title</h3>
+                            <div class="ac-course-meta">Instructor: @c.TrainerName</div>
+                            <div class="ac-course-meta">@c.StartAtUtc.ToString("dd MMM") - @c.EndAtUtc.ToString("dd MMM yyyy")</div>
+                            <div class="ac-course-meta">Duration: @Math.Max(1, (int)(c.EndAtUtc - c.StartAtUtc).TotalDays) day(s)</div>
+
+                            <div class="ac-course-kpi-row">
+                                <div>
+                                    <div class="ac-course-kpi-value">@enrolledCount</div>
+                                    <div class="ac-course-kpi-label">Enrolled</div>
+                                </div>
+                                <div>
+                                    <div class="ac-course-kpi-value">@c.Capacity</div>
+                                    <div class="ac-course-kpi-label">Capacity</div>
+                                </div>
+                                <div>
+                                    <div class="ac-course-kpi-value">@c.Price.ToString("C0")</div>
+                                    <div class="ac-course-kpi-label">Price</div>
+                                </div>
+                            </div>
+
+                            <div class="ac-progress-wrap">
+                                <div class="ac-progress-label">Team completion @progressPercent%</div>
+                                <div class="ac-progress-track"><span style="width:@progressPercent%;"></span></div>
+                            </div>
+
+                            <div class="ac-course-actions">
+                                <button class="ac-btn-light" @onclick="() => OpenCourseDialog(c)">Edit</button>
+                                <button class="ac-btn-light ac-btn-accent" @onclick="() => OpenEnrollDialog(c)">Enroll team</button>
+                                <button class="ac-btn-light" @onclick="() => ViewEnrollments(c.Id)">Roster</button>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+
+        <section class="ac-card" style="margin-top:20px;">
+            <header class="ac-card-head">
+                <div>
+                    <div class="ac-section-title">My Enrollments</div>
+                    <div class="ac-section-sub">Track employee progress and completion percentages</div>
+                </div>
+            </header>
+            <div class="ac-card-body">
+                @if (_enrollments.Count == 0)
+                {
+                    <div class="ac-empty ac-empty-inline">
+                        <div class="ac-empty-icon">E</div>
+                        <div class="ac-empty-title">No enrollment records loaded</div>
+                        <div class="ac-empty-sub">Open the Enrollments tab to fetch and review active students.</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="ac-enrollment-grid">
+                        @foreach (var e in _enrollments.Take(4))
+                        {
+                            var percent = e.Status switch
+                            {
+                                "Confirmed" => 100,
+                                "Approved" => 75,
+                                "DepositPending" => 55,
+                                "UnderReview" => 35,
+                                "Submitted" => 20,
+                                _ => 10
+                            };
+                            <article class="ac-enroll-card">
+                                <div class="ac-enroll-name">@e.FirstName @e.LastName</div>
+                                <div class="ac-enroll-course">@(_courses.FirstOrDefault(c => c.Id == e.CourseId)?.Title ?? "Course")</div>
+                                <div class="ac-progress-wrap">
+                                    <div class="ac-progress-label">Completion @percent%</div>
+                                    <div class="ac-progress-track"><span style="width:@percent%;"></span></div>
+                                </div>
+                                <span class="ac-status ac-status-@e.Status.ToLower()">@e.Status</span>
+                            </article>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="ac-card" style="margin-top:20px;">
+            <header class="ac-card-head">
+                <div>
+                    <div class="ac-section-title">Certificates</div>
+                    <div class="ac-section-sub">Gold-standard completions your team can showcase</div>
+                </div>
+            </header>
+            <div class="ac-card-body">
+                <div class="ac-cert-grid">
+                    <article class="ac-cert-card">
+                        <div class="ac-cert-icon">C</div>
+                        <div class="ac-cert-title">Aura Excellence</div>
+                        <div class="ac-cert-sub">Advanced beauty service standards</div>
+                    </article>
+                    <article class="ac-cert-card">
+                        <div class="ac-cert-icon">M</div>
+                        <div class="ac-cert-title">Master Stylist</div>
+                        <div class="ac-cert-sub">Color and styling mastery track</div>
+                    </article>
+                    <article class="ac-cert-card">
+                        <div class="ac-cert-icon">L</div>
+                        <div class="ac-cert-title">Leadership Coach</div>
+                        <div class="ac-cert-sub">Team mentoring and client journey quality</div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="ac-card">
+            <header class="ac-card-head">
+                <div>
+                    <div class="ac-section-title">Enrollments</div>
+                    <div class="ac-section-sub">Application review, approvals, and payments</div>
+                </div>
+            </header>
+            <div class="ac-card-body">
+                <div class="ac-filter-bar">
+                    <MudSelect T="string" @bind-Value="_filterStatus" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:220px;" @bind-Value:after="LoadEnrollmentsAsync">
+                        <MudSelectItem Value='""'>All</MudSelectItem>
+                        @foreach (var s in _statusOptions)
+                        {
+                            <MudSelectItem Value="@s">@s</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSelect T="Guid?" @bind-Value="_filterCourseId" Label="Course" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:280px;" @bind-Value:after="LoadEnrollmentsAsync">
+                        <MudSelectItem T="Guid?" Value="null">All courses</MudSelectItem>
+                        @foreach (var c in _courses)
+                        {
+                            <MudSelectItem T="Guid?" Value="c.Id">@c.Title</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+
+                @if (_enrollments.Count == 0)
+                {
+                    <div class="ac-empty ac-empty-inline">
+                        <div class="ac-empty-icon">E</div>
+                        <div class="ac-empty-title">No enrollments</div>
+                        <div class="ac-empty-sub">No records match the active filters.</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="ac-table-wrap">
+                        <table class="ac-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Course</th>
+                                    <th>Status</th>
+                                    <th>Paid / Due</th>
+                                    <th>Applied</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var e in _enrollments)
+                                {
+                                    var course = _courses.FirstOrDefault(c => c.Id == e.CourseId);
+                                    <tr>
+                                        <td>
+                                            <div class="ac-student-name">@e.FirstName @e.LastName</div>
+                                            <div class="ac-student-email">@e.Email</div>
+                                        </td>
+                                        <td>@(course?.Title ?? "-")</td>
+                                        <td><span class="ac-status ac-status-@e.Status.ToLower()">@e.Status</span></td>
+                                        <td>@e.AmountPaid.ToString("C0") / @e.AmountDue.ToString("C0")</td>
+                                        <td>@e.CreatedAt.ToString("MMM d")</td>
+                                        <td>
+                                            <div class="ac-row-actions">
+                                                @if (e.Status is "Submitted" or "UnderReview")
+                                                {
+                                                    <button class="ac-btn-light ac-btn-positive" @onclick="() => OpenReviewDialog(e, 0)">Approve</button>
+                                                    <button class="ac-btn-light ac-btn-danger" @onclick="() => OpenReviewDialog(e, 1)">Reject</button>
+                                                    <button class="ac-btn-light" @onclick="() => OpenReviewDialog(e, 3)">Waitlist</button>
+                                                    <button class="ac-btn-light" @onclick="() => OpenReviewDialog(e, 2)">More info</button>
+                                                }
+                                                @if (e.Status is "DepositPending" or "Approved")
+                                                {
+                                                    <button class="ac-btn-light ac-btn-accent" @onclick="() => OpenPaymentDialog(e)">Register payment</button>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@if (_showCourseDialog)
+{
+    <div class="ac-overlay" @onclick="CloseCourseDialog">
+        <div class="ac-dialog" @onclick:stopPropagation="true">
+            <div class="ac-dialog-header">
+                <div class="ac-dialog-title">@(_editCourse == null ? "New Course" : "Edit Course")</div>
+                <button class="ac-dialog-close" @onclick="CloseCourseDialog">x</button>
+            </div>
+            <div class="ac-dialog-body">
+                <div class="ac-form-grid">
+                    @if (_salons.Count > 0)
+                    {
+                        <div>
+                            <div class="ac-label">Salon *</div>
+                            <MudSelect T="Guid" @bind-Value="_form.SalonId" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;">
+                                @foreach (var s in _salons) { <MudSelectItem Value="s.Id">@s.Name</MudSelectItem> }
+                            </MudSelect>
+                        </div>
+                    }
+                    <div class="ac-span-2">
+                        <div class="ac-label">Title *</div>
+                        <MudTextField @bind-Value="_form.Title" Placeholder="Course title" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div class="ac-span-2">
+                        <div class="ac-label">Description</div>
+                        <MudTextField @bind-Value="_form.Description" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Trainer name *</div>
+                        <MudTextField @bind-Value="_form.TrainerName" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Location</div>
+                        <MudTextField @bind-Value="_form.Location" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Start date *</div>
+                        <MudDatePicker @bind-Date="_form.StartDate" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div>
+                        <div class="ac-label">End date *</div>
+                        <MudDatePicker @bind-Date="_form.EndDate" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Capacity *</div>
+                        <MudNumericField T="int" @bind-Value="_form.Capacity" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" Min="1" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Price (RON)</div>
+                        <MudNumericField T="decimal" @bind-Value="_form.Price" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" Min="0" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Deposit amount</div>
+                        <MudNumericField T="decimal" @bind-Value="_form.DepositAmount" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" Min="0" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Enrollment mode</div>
+                        <MudSelect T="int" @bind-Value="_form.EnrollmentMode" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;">
+                            <MudSelectItem Value="0">Direct booking</MudSelectItem>
+                            <MudSelectItem Value="1">Application required</MudSelectItem>
+                            <MudSelectItem Value="2">Invite only</MudSelectItem>
+                        </MudSelect>
+                    </div>
+                    <div>
+                        <div class="ac-label">Delivery mode</div>
+                        <MudSelect T="int" @bind-Value="_form.DeliveryMode" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;">
+                            <MudSelectItem Value="0">Online</MudSelectItem>
+                            <MudSelectItem Value="1">Offline</MudSelectItem>
+                            <MudSelectItem Value="2">Hybrid</MudSelectItem>
+                        </MudSelect>
+                    </div>
+                    <div>
+                        <div class="ac-label">Visibility</div>
+                        <MudSelect T="int" @bind-Value="_form.Visibility" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;">
+                            <MudSelectItem Value="0">Public</MudSelectItem>
+                            <MudSelectItem Value="1">Private link</MudSelectItem>
+                            <MudSelectItem Value="2">Hidden</MudSelectItem>
+                            <MudSelectItem Value="3">Invite only</MudSelectItem>
+                        </MudSelect>
+                    </div>
+                    <div class="ac-span-2">
+                        <div class="ac-label">Curriculum</div>
+                        <MudTextField @bind-Value="_form.Curriculum" Lines="2" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div class="ac-span-2">
+                        <div class="ac-label">Cancellation policy</div>
+                        <MudTextField @bind-Value="_form.CancellationPolicy" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div class="ac-check-row">
+                        <MudCheckBox T="bool" @bind-Value="_form.CertificateEnabled" Color="Color.Primary" />
+                        <span class="ac-label-inline">Certificate enabled</span>
+                    </div>
+                    @if (_editCourse != null)
+                    {
+                        <div class="ac-check-row">
+                            <MudCheckBox T="bool" @bind-Value="_form.IsActive" Color="Color.Primary" />
+                            <span class="ac-label-inline">Active</span>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="ac-dialog-footer">
+                <button class="ac-btn-secondary" @onclick="CloseCourseDialog">Cancel</button>
+                <button class="ac-btn-primary" @onclick="SaveCourseAsync" disabled="@_saving">
+                    @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" /> }
+                    else { @(_editCourse == null ? "Create" : "Save") }
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_showEnrollDialog && _enrollTargetCourse != null)
+{
+    <div class="ac-overlay" @onclick="CloseEnrollDialog">
+        <div class="ac-dialog" @onclick:stopPropagation="true">
+            <div class="ac-dialog-header">
+                <div class="ac-dialog-title">Enroll team - @_enrollTargetCourse.Title</div>
+                <button class="ac-dialog-close" @onclick="CloseEnrollDialog">x</button>
+            </div>
+            <div class="ac-dialog-body">
+                <div class="ac-form-grid">
+                    <div>
+                        <div class="ac-label">First name *</div>
+                        <MudTextField @bind-Value="_enrollForm.FirstName" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Last name *</div>
+                        <MudTextField @bind-Value="_enrollForm.LastName" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Email *</div>
+                        <MudTextField @bind-Value="_enrollForm.Email" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Phone</div>
+                        <MudTextField @bind-Value="_enrollForm.Phone" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                    @if (_enrollTargetCourse.EnrollmentMode == "DirectBooking")
+                    {
+                        <div>
+                            <div class="ac-label">Payment method</div>
+                            <MudSelect T="string" @bind-Value="_enrollForm.PaymentMethod" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;">
+                                <MudSelectItem Value='"Cash"'>Cash</MudSelectItem>
+                                <MudSelectItem Value='"Card"'>Card</MudSelectItem>
+                                <MudSelectItem Value='"BankTransfer"'>Bank transfer</MudSelectItem>
+                            </MudSelect>
+                        </div>
+                        <div>
+                            <div class="ac-label">Payment reference</div>
+                            <MudTextField @bind-Value="_enrollForm.PaymentReference" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                        </div>
+                        <div class="ac-span-2 ac-check-row">
+                            <MudCheckBox T="bool" @bind-Value="_enrollForm.PayFullAmount" Color="Color.Primary" />
+                            <span class="ac-label-inline">Pay full amount (@_enrollTargetCourse.Price.ToString("C0"))</span>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="ac-dialog-footer">
+                <button class="ac-btn-secondary" @onclick="CloseEnrollDialog">Cancel</button>
+                <button class="ac-btn-primary" @onclick="SubmitEnrollmentAsync" disabled="@_saving">
+                    @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" /> }
+                    else { <span>@(_enrollTargetCourse.EnrollmentMode == "DirectBooking" ? "Enroll" : "Submit application")</span> }
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_showReviewDialog && _reviewTarget != null)
+{
+    <div class="ac-overlay" @onclick="CloseReviewDialog">
+        <div class="ac-dialog ac-dialog-compact" @onclick:stopPropagation="true">
+            <div class="ac-dialog-header">
+                <div class="ac-dialog-title">@_reviewTitle - @_reviewTarget.FirstName @_reviewTarget.LastName</div>
+                <button class="ac-dialog-close" @onclick="CloseReviewDialog">x</button>
+            </div>
+            <div class="ac-dialog-body">
+                <div class="ac-stack-gap">
+                    <div>
+                        <div class="ac-label">Note</div>
+                        <MudTextField @bind-Value="_reviewNote" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" Placeholder="Optional note for the student..." />
+                    </div>
+                    @if (_reviewDecision == 0)
+                    {
+                        <div>
+                            <div class="ac-label">Payment due by</div>
+                            <MudDatePicker @bind-Date="_reviewPaymentDue" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="ac-dialog-footer">
+                <button class="ac-btn-secondary" @onclick="CloseReviewDialog">Cancel</button>
+                <button class="ac-btn-primary" @onclick="SubmitReviewAsync" disabled="@_saving">
+                    @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" /> }
+                    else { @_reviewTitle }
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_showPaymentDialog && _paymentTarget != null)
+{
+    <div class="ac-overlay" @onclick="ClosePaymentDialog">
+        <div class="ac-dialog ac-dialog-payment" @onclick:stopPropagation="true">
+            <div class="ac-dialog-header">
+                <div class="ac-dialog-title">Register payment - @_paymentTarget.FirstName @_paymentTarget.LastName</div>
+                <button class="ac-dialog-close" @onclick="ClosePaymentDialog">x</button>
+            </div>
+            <div class="ac-dialog-body">
+                <div class="ac-stack-gap">
+                    <div class="ac-payment-info">
+                        <span>Amount due: <strong>@_paymentTarget.AmountDue.ToString("C0")</strong></span>
+                        <span>Paid: <strong>@_paymentTarget.AmountPaid.ToString("C0")</strong></span>
+                        <span>Remaining: <strong>@((_paymentTarget.AmountDue - _paymentTarget.AmountPaid).ToString("C0"))</strong></span>
+                    </div>
+                    <div>
+                        <div class="ac-label">Amount *</div>
+                        <MudNumericField T="decimal" @bind-Value="_payAmount" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" Min="0.01m" />
+                    </div>
+                    <div>
+                        <div class="ac-label">Payment method</div>
+                        <MudSelect T="string" @bind-Value="_payMethod" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true">
+                            <MudSelectItem Value='"Cash"'>Cash</MudSelectItem>
+                            <MudSelectItem Value='"Card"'>Card</MudSelectItem>
+                            <MudSelectItem Value='"BankTransfer"'>Bank transfer</MudSelectItem>
+                        </MudSelect>
+                    </div>
+                    <div>
+                        <div class="ac-label">Reference</div>
+                        <MudTextField @bind-Value="_payReference" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                    </div>
+                </div>
+            </div>
+            <div class="ac-dialog-footer">
+                <button class="ac-btn-secondary" @onclick="ClosePaymentDialog">Cancel</button>
+                <button class="ac-btn-primary" @onclick="SubmitPaymentAsync" disabled="@_saving">
+                    @if (_saving) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" /> }
+                    else { <span>Register payment</span> }
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .ac-page {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .ac-hero {
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%);
+        border-radius: 20px;
+        padding: 28px 20px;
+        margin-bottom: 4px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ac-hero-glow {
+        position: absolute;
+        width: 220px;
+        height: 220px;
+        right: -88px;
+        top: -88px;
+        border-radius: 999px;
+        background: rgba(232, 214, 172, 0.1);
+    }
+
+    .ac-hero-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .ac-hero-overline {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #B89968;
+        margin-bottom: 8px;
+    }
+
+    .ac-hero-title {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 30px;
+        font-weight: 800;
+        color: #E8D6AC;
+        line-height: 1.1;
+    }
+
+    .ac-hero-sub {
+        margin: 8px 0 0;
+        font-size: 13px;
+        color: rgba(232, 214, 172, 0.78);
+    }
+
+    .ac-tabs-shell {
+        display: inline-flex;
+        gap: 4px;
+        background: linear-gradient(135deg, #F5F0E8, #EDE8DC);
+        border-radius: 12px;
+        padding: 4px;
+        width: fit-content;
+    }
+
+    .ac-tab {
+        border: none;
+        background: transparent;
+        color: #6B7567;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 8px 16px;
+        border-radius: 9px;
+        cursor: pointer;
+    }
+
+    .ac-tab-active {
+        background: #FFFFFF;
+        color: #14201A;
+        box-shadow: 0 4px 14px rgba(20, 32, 26, 0.1);
+    }
+
+    .ac-pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .ac-pill {
+        border: 1px solid #EDE8DC;
+        background: #FFFFFF;
+        color: #6B7567;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .ac-pill-active {
+        border-color: #B89968;
+        color: #B89968;
+        background: #FFFCF5;
+    }
+
+    .ac-loading-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .ac-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .ac-course-card {
+        background: #FFFFFF;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .ac-course-card-inactive {
+        opacity: 0.75;
+    }
+
+    .ac-course-strip {
+        height: 6px;
+        background: #B89968;
+    }
+
+    .ac-strip-directbooking {
+        background: linear-gradient(90deg, #0E3D2C, #14573F);
+    }
+
+    .ac-strip-applicationrequired {
+        background: linear-gradient(90deg, #B89968, #E8D6AC);
+    }
+
+    .ac-strip-inviteonly {
+        background: linear-gradient(90deg, #7C3AED, #9F7AEA);
+    }
+
+    .ac-course-body {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .ac-course-top {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .ac-course-title {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 17px;
+        font-weight: 800;
+        color: #14201A;
+    }
+
+    .ac-course-meta {
+        font-size: 12px;
+        color: #6B7567;
+    }
+
+    .ac-course-kpi-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 2px;
+    }
+
+    .ac-course-kpi-value {
+        font-size: 18px;
+        font-weight: 800;
+        color: #14201A;
+        line-height: 1;
+    }
+
+    .ac-course-kpi-label {
+        margin-top: 3px;
+        font-size: 10px;
+        text-transform: uppercase;
+        color: #A09886;
+        letter-spacing: 0.07em;
+    }
+
+    .ac-progress-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .ac-progress-label {
+        font-size: 11px;
+        color: #6B7567;
+    }
+
+    .ac-progress-track {
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        background: #F0EADB;
+        overflow: hidden;
+    }
+
+    .ac-progress-track span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+    }
+
+    .ac-course-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .ac-card {
+        background: #FFFFFF;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .ac-card-head {
+        padding: 20px 24px;
+        border-bottom: 1px solid #F0EADB;
+    }
+
+    .ac-card-body {
+        padding: 20px 24px 24px;
+    }
+
+    .ac-section-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        color: #14201A;
+    }
+
+    .ac-section-sub {
+        font-size: 12px;
+        color: #A09886;
+        margin-top: 3px;
+    }
+
+    .ac-enrollment-grid,
+    .ac-cert-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .ac-enroll-card,
+    .ac-cert-card {
+        border: 1px solid #F0EADB;
+        border-radius: 14px;
+        background: #FAFAFB;
+        padding: 12px;
+    }
+
+    .ac-enroll-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ac-enroll-course {
+        font-size: 12px;
+        color: #6B7567;
+        margin: 4px 0 8px;
+    }
+
+    .ac-cert-card {
+        background: linear-gradient(135deg, #FFFDF7, #FBF6E9);
+    }
+
+    .ac-cert-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #B89968, #E8D6AC);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #14201A;
+        font-weight: 800;
+    }
+
+    .ac-cert-title {
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ac-cert-sub {
+        margin-top: 4px;
+        font-size: 12px;
+        color: #6B7567;
+    }
+
+    .ac-filter-bar {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+
+    .ac-table-wrap {
+        overflow-x: auto;
+        border: 1px solid #EDE8DC;
+        border-radius: 14px;
+    }
+
+    .ac-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .ac-table th {
+        background: #FAFAFB;
+        padding: 11px 14px;
+        text-align: left;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #6B7567;
+        border-bottom: 1px solid #F0EADB;
+    }
+
+    .ac-table td {
+        padding: 12px 14px;
+        border-bottom: 1px solid #F5F2EA;
+        vertical-align: middle;
+        color: #2F3D35;
+    }
+
+    .ac-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .ac-student-name {
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ac-student-email {
+        font-size: 12px;
+        color: #A09886;
+        margin-top: 2px;
+    }
+
+    .ac-status {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .ac-status-directbooking,
+    .ac-status-confirmed {
+        background: #EBF8F2;
+        color: #166534;
+    }
+
+    .ac-status-applicationrequired,
+    .ac-status-submitted,
+    .ac-status-underreview,
+    .ac-status-depositpending {
+        background: #FFF7E8;
+        color: #B45309;
+    }
+
+    .ac-status-inviteonly,
+    .ac-status-waitlisted,
+    .ac-status-moreinforequested {
+        background: #F3EDFF;
+        color: #6D28D9;
+    }
+
+    .ac-status-approved {
+        background: #ECFDF3;
+        color: #166534;
+    }
+
+    .ac-status-rejected,
+    .ac-status-cancelled,
+    .ac-status-inactive {
+        background: #FEF2F2;
+        color: #B91C1C;
+    }
+
+    .ac-row-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .ac-btn-primary {
+        border: none;
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+        color: #E8D6AC;
+        border-radius: 10px;
+        padding: 8px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .ac-btn-primary:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+
+    .ac-btn-secondary,
+    .ac-btn-light {
+        border: 1px solid #E0D8C8;
+        background: #FFFFFF;
+        color: #2F3D35;
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .ac-btn-accent {
+        border-color: #B89968;
+        color: #8A6A3E;
+        background: #FFFCF5;
+    }
+
+    .ac-btn-positive {
+        border-color: #BDE5CC;
+        color: #166534;
+        background: #EBF8F2;
+    }
+
+    .ac-btn-danger {
+        border-color: #FECACA;
+        color: #B91C1C;
+        background: #FEF2F2;
+    }
+
+    .ac-empty {
+        text-align: center;
+        padding: 28px 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ac-empty-inline {
+        padding: 16px 8px;
+    }
+
+    .ac-empty-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+        color: #E8D6AC;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+    }
+
+    .ac-empty-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ac-empty-sub {
+        font-size: 12px;
+        color: #A09886;
+    }
+
+    .ac-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 32, 26, 0.48);
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .ac-dialog {
+        width: 100%;
+        max-width: 740px;
+        max-height: 92vh;
+        background: #FFFFFF;
+        border: 1px solid #EDE8DC;
+        border-radius: 20px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(20, 32, 26, 0.18);
+    }
+
+    .ac-dialog-compact {
+        max-width: 520px;
+    }
+
+    .ac-dialog-payment {
+        max-width: 460px;
+    }
+
+    .ac-dialog-header {
+        padding: 18px 20px 14px;
+        border-bottom: 1px solid #F0EADB;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .ac-dialog-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 16px;
+        font-weight: 800;
+        color: #14201A;
+    }
+
+    .ac-dialog-close {
+        border: none;
+        background: transparent;
+        color: #A09886;
+        font-size: 18px;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .ac-dialog-body {
+        padding: 18px 20px;
+        overflow: auto;
+    }
+
+    .ac-dialog-footer {
+        border-top: 1px solid #F0EADB;
+        padding: 14px 20px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .ac-form-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .ac-span-2 {
+        grid-column: 1 / -1;
+    }
+
+    .ac-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2F3D35;
+        margin-bottom: 6px;
+    }
+
+    .ac-check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ac-label-inline {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2F3D35;
+    }
+
+    .ac-stack-gap {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .ac-payment-info {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid #F0EADB;
+        border-radius: 12px;
+        background: #FAFAFB;
+        font-size: 12px;
+        color: #2F3D35;
+    }
+
+    @@media (min-width: 760px) {
+        .ac-page {
+            padding: 16px;
+            gap: 18px;
+        }
+
+        .ac-hero {
+            padding: 28px 32px;
+        }
+
+        .ac-hero-content {
+            flex-direction: row;
+            align-items: flex-end;
+            justify-content: space-between;
+        }
+
+        .ac-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ac-enrollment-grid,
+        .ac-cert-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ac-form-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (min-width: 1080px) {
+        .ac-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .ac-enrollment-grid,
+        .ac-cert-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private string _tab = "courses";
+    private bool _loading = true;
+    private bool _saving = false;
+
+    private List<BooknovaApiClient.AcademyCourseDto> _courses = new();
+    private List<BooknovaApiClient.AcademyEnrollmentDto> _enrollments = new();
+    private List<BooknovaApiClient.SalonDto> _salons = new();
+
+    private string _filterStatus = "";
+    private Guid? _filterCourseId = null;
+
+    private static readonly string[] _statusOptions = new[]
+    {
+        "Submitted", "UnderReview", "Approved", "DepositPending", "Confirmed",
+        "Waitlisted", "MoreInfoRequested", "Rejected", "Cancelled"
+    };
+
+    // Course dialog
+    private bool _showCourseDialog = false;
+    private BooknovaApiClient.AcademyCourseDto? _editCourse = null;
+    private CourseForm _form = new();
+
+    // Enroll dialog
+    private bool _showEnrollDialog = false;
+    private BooknovaApiClient.AcademyCourseDto? _enrollTargetCourse = null;
+    private EnrollForm _enrollForm = new();
+
+    // Review dialog
+    private bool _showReviewDialog = false;
+    private BooknovaApiClient.AcademyEnrollmentDto? _reviewTarget = null;
+    private int _reviewDecision = 0;
+    private string _reviewTitle = "";
+    private string? _reviewNote = null;
+    private DateTime? _reviewPaymentDue = null;
+
+    // Payment dialog
+    private bool _showPaymentDialog = false;
+    private BooknovaApiClient.AcademyEnrollmentDto? _paymentTarget = null;
+    private decimal _payAmount = 0;
+    private string _payMethod = "Cash";
+    private string? _payReference = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var salonsTask = Api.GetSalonsAsync();
+        await LoadCoursesAsync();
+        _salons = (await salonsTask)?.ToList() ?? new();
+    }
+
+    private async Task LoadCoursesAsync()
+    {
+        _loading = true;
+        _courses = (await Api.GetAcademyCoursesAsync(includeInactive: true))?.ToList() ?? new();
+        _loading = false;
+    }
+
+    private async Task SwitchToEnrollments()
+    {
+        _tab = "enrollments";
+        await LoadEnrollmentsAsync();
+    }
+
+    private async Task LoadEnrollmentsAsync()
+    {
+        _loading = true;
+        _enrollments = (await Api.GetAcademyEnrollmentsAsync(
+            courseId: _filterCourseId,
+            status: string.IsNullOrEmpty(_filterStatus) ? null : _filterStatus))?.ToList() ?? new();
+        _loading = false;
+    }
+
+    private async Task ViewEnrollments(Guid courseId)
+    {
+        _filterCourseId = courseId;
+        await SwitchToEnrollments();
+    }
+
+    // ------ Course dialog ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+    private void OpenCourseDialog(BooknovaApiClient.AcademyCourseDto? course)
+    {
+        _editCourse = course;
+        _form = course == null
+            ? new CourseForm { SalonId = _salons.FirstOrDefault()?.Id ?? Guid.Empty }
+            : new CourseForm
+            {
+                SalonId = course.SalonId,
+                Title = course.Title,
+                TrainerName = course.TrainerName,
+                StartDate = course.StartAtUtc,
+                EndDate = course.EndAtUtc,
+                Capacity = course.Capacity,
+                Price = course.Price,
+                DepositAmount = course.DepositAmount,
+                IsActive = course.IsActive,
+            };
+        _showCourseDialog = true;
+    }
+
+    private void CloseCourseDialog() => _showCourseDialog = false;
+
+    private async Task SaveCourseAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_form.Title) || string.IsNullOrWhiteSpace(_form.TrainerName))
+        {
+            Snackbar.Add("Title and trainer name are required.", Severity.Warning);
+            return;
+        }
+        if (_form.StartDate == null || _form.EndDate == null || _form.EndDate <= _form.StartDate)
+        {
+            Snackbar.Add("End date must be after start date.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        bool ok;
+        if (_editCourse == null)
+        {
+            var req = new BooknovaApiClient.CreateAcademyCourseRequest(
+                SalonId: _form.SalonId == Guid.Empty && _salons.Count > 0 ? _salons[0].Id : _form.SalonId,
+                Title: _form.Title, Description: _form.Description ?? "",
+                TrainerName: _form.TrainerName, Location: _form.Location ?? "",
+                DeliveryMode: _form.DeliveryMode,
+                StartAtUtc: _form.StartDate!.Value, EndAtUtc: _form.EndDate!.Value,
+                Capacity: _form.Capacity, Price: _form.Price, DepositAmount: _form.DepositAmount,
+                Curriculum: _form.Curriculum ?? "", RequiredDocumentsCsv: "",
+                EnrollmentMode: _form.EnrollmentMode, Visibility: _form.Visibility,
+                CancellationPolicy: _form.CancellationPolicy ?? "",
+                CertificateEnabled: _form.CertificateEnabled);
+            ok = (await Api.CreateAcademyCourseAsync(req)) != null;
+        }
+        else
+        {
+            var req = new BooknovaApiClient.UpdateAcademyCourseRequest(
+                Title: _form.Title, Description: _form.Description ?? "",
+                TrainerName: _form.TrainerName, Location: _form.Location ?? "",
+                DeliveryMode: _form.DeliveryMode,
+                StartAtUtc: _form.StartDate!.Value, EndAtUtc: _form.EndDate!.Value,
+                Capacity: _form.Capacity, Price: _form.Price, DepositAmount: _form.DepositAmount,
+                Curriculum: _form.Curriculum ?? "", RequiredDocumentsCsv: "",
+                EnrollmentMode: _form.EnrollmentMode, Visibility: _form.Visibility,
+                CancellationPolicy: _form.CancellationPolicy ?? "",
+                CertificateEnabled: _form.CertificateEnabled, IsActive: _form.IsActive);
+            ok = (await Api.UpdateAcademyCourseAsync(_editCourse.Id, req)) != null;
+        }
+
+        _saving = false;
+        if (ok)
+        {
+            Snackbar.Add(_editCourse == null ? "Course created successfully." : "Course updated successfully.", Severity.Success);
+            CloseCourseDialog();
+            await LoadCoursesAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to save the course. Check your subscription plan.", Severity.Error);
+        }
+    }
+
+    // ------ Enroll dialog ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+    private void OpenEnrollDialog(BooknovaApiClient.AcademyCourseDto course)
+    {
+        _enrollTargetCourse = course;
+        _enrollForm = new EnrollForm { PaymentMethod = "Cash" };
+        _showEnrollDialog = true;
+    }
+
+    private void CloseEnrollDialog() => _showEnrollDialog = false;
+
+    private async Task SubmitEnrollmentAsync()
+    {
+        if (_enrollTargetCourse == null) return;
+        if (string.IsNullOrWhiteSpace(_enrollForm.FirstName) || string.IsNullOrWhiteSpace(_enrollForm.Email))
+        {
+            Snackbar.Add("First name and email are required.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        BooknovaApiClient.AcademyEnrollmentStatusResponse? result;
+
+        if (_enrollTargetCourse.EnrollmentMode == "DirectBooking")
+        {
+            result = await Api.DirectEnrollAsync(_enrollTargetCourse.Id,
+                new BooknovaApiClient.AcademyDirectEnrollRequest(
+                    ClientId: Guid.Empty,
+                    FirstName: _enrollForm.FirstName, LastName: _enrollForm.LastName ?? "",
+                    Email: _enrollForm.Email, Phone: _enrollForm.Phone ?? "",
+                    PayFullAmount: _enrollForm.PayFullAmount,
+                    PaymentMethod: _enrollForm.PaymentMethod ?? "Cash",
+                    PaymentReference: _enrollForm.PaymentReference));
+        }
+        else
+        {
+            result = await Api.CreateAcademyApplicationAsync(_enrollTargetCourse.Id,
+                new BooknovaApiClient.CreateAcademyApplicationRequest(
+                    ClientId: Guid.Empty,
+                    FirstName: _enrollForm.FirstName, LastName: _enrollForm.LastName ?? "",
+                    Email: _enrollForm.Email, Phone: _enrollForm.Phone ?? ""));
+        }
+
+        _saving = false;
+        if (result != null)
+        {
+            Snackbar.Add($"Enrollment submitted successfully. Status: {result.Status}.", Severity.Success);
+            CloseEnrollDialog();
+            if (_tab == "enrollments") await LoadEnrollmentsAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to submit enrollment. The course may be full.", Severity.Error);
+        }
+    }
+
+    // ------ Review dialog ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+    private void OpenReviewDialog(BooknovaApiClient.AcademyEnrollmentDto enrollment, int decision)
+    {
+        _reviewTarget = enrollment;
+        _reviewDecision = decision;
+        _reviewTitle = decision switch { 0 => "Approve", 1 => "Reject", 2 => "Request more info", 3 => "Waitlist", _ => "Review" };
+        _reviewNote = null;
+        _reviewPaymentDue = null;
+        _showReviewDialog = true;
+    }
+
+    private void CloseReviewDialog() => _showReviewDialog = false;
+
+    private async Task SubmitReviewAsync()
+    {
+        if (_reviewTarget == null) return;
+        _saving = true;
+        var result = await Api.ReviewAcademyEnrollmentAsync(_reviewTarget.Id,
+            new BooknovaApiClient.AcademyReviewRequest(_reviewDecision, _reviewNote, _reviewPaymentDue));
+        _saving = false;
+        if (result != null)
+        {
+            Snackbar.Add($"Decision submitted successfully. Status: {result.Status}.", Severity.Success);
+            CloseReviewDialog();
+            await LoadEnrollmentsAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to submit the decision.", Severity.Error);
+        }
+    }
+
+    // ------ Payment dialog ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+    private void OpenPaymentDialog(BooknovaApiClient.AcademyEnrollmentDto enrollment)
+    {
+        _paymentTarget = enrollment;
+        _payAmount = enrollment.AmountDue - enrollment.AmountPaid;
+        _payMethod = "Cash";
+        _payReference = null;
+        _showPaymentDialog = true;
+    }
+
+    private void ClosePaymentDialog() => _showPaymentDialog = false;
+
+    private async Task SubmitPaymentAsync()
+    {
+        if (_paymentTarget == null || _payAmount <= 0) { Snackbar.Add("Enter a valid amount.", Severity.Warning); return; }
+        _saving = true;
+        var result = await Api.RegisterAcademyPaymentAsync(_paymentTarget.Id,
+            new BooknovaApiClient.AcademyRegisterPaymentRequest(_payAmount, _payMethod, _payReference));
+        _saving = false;
+        if (result != null)
+        {
+            Snackbar.Add($"Payment registered successfully. Status: {result.Status}.", Severity.Success);
+            ClosePaymentDialog();
+            await LoadEnrollmentsAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to register the payment.", Severity.Error);
+        }
+    }
+
+    // ------ Form models ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+    private class CourseForm
+    {
+        public Guid SalonId { get; set; }
+        public string Title { get; set; } = "";
+        public string? Description { get; set; }
+        public string TrainerName { get; set; } = "";
+        public string? Location { get; set; }
+        public int DeliveryMode { get; set; } = 1;
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public int Capacity { get; set; } = 10;
+        public decimal Price { get; set; }
+        public decimal DepositAmount { get; set; }
+        public string? Curriculum { get; set; }
+        public int EnrollmentMode { get; set; } = 0;
+        public int Visibility { get; set; } = 0;
+        public string? CancellationPolicy { get; set; }
+        public bool CertificateEnabled { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    private class EnrollForm
+    {
+        public string FirstName { get; set; } = "";
+        public string? LastName { get; set; }
+        public string Email { get; set; } = "";
+        public string? Phone { get; set; }
+        public bool PayFullAmount { get; set; } = true;
+        public string? PaymentMethod { get; set; } = "Cash";
+        public string? PaymentReference { get; set; }
+    }
+}
+
+
+

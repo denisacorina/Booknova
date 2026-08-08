@@ -6,6 +6,9 @@ namespace Booknova.Application.Bookings.Commands.CancelBooking;
 
 public sealed class CancelBookingCommandHandler(
     IBookingRepository bookingRepository,
+    IClientPackageRepository clientPackageRepository,
+    IBookingHubNotifier hubNotifier,
+    ICurrentTenantService currentTenant,
     IUnitOfWork unitOfWork)
     : IRequestHandler<CancelBookingCommand, Result>
 {
@@ -24,7 +27,20 @@ public sealed class CancelBookingCommandHandler(
         }
 
         bookingRepository.Update(booking);
+        if (booking.ClientPackageId.HasValue)
+        {
+            var package = await clientPackageRepository.GetWithDetailsAsync(booking.ClientPackageId.Value, ct);
+            if (package is not null)
+            {
+                package.ReleaseReservation(booking.Id);
+                clientPackageRepository.Update(package);
+            }
+        }
         await unitOfWork.SaveChangesAsync(ct);
+
+        var tenantId = currentTenant.GetTenantIdOrThrow();
+        await hubNotifier.QueueUpdatedAsync(tenantId, booking.SalonId, ct);
+
         return Result.Success();
     }
 }

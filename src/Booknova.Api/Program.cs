@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using Booknova.Application;
 using Booknova.Application.Common.Behaviors;
 using Booknova.Infrastructure;
@@ -11,13 +12,21 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Booknova.Api.Endpoints;
+using Booknova.Api.HealthChecks;
 using Booknova.Api.Hubs;
 using Booknova.Api.Middleware;
 using Booknova.Application.Common.Interfaces;
+using Booknova.Domain.Identity;
+using Booknova.Api.Auth;
+using Booknova.Api.Services;
+using Booknova.Application.Common.Settings;
+using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +46,7 @@ builder.Services.AddMediatR(cfg =>
     cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 });
 builder.Services.AddValidatorsFromAssembly(typeof(Booknova.Application.AssemblyMarker).Assembly);
+builder.Services.Configure<BookingSettings>(builder.Configuration.GetSection(BookingSettings.SectionName));
 
 // JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"]
@@ -101,7 +111,15 @@ if (!string.IsNullOrWhiteSpace(appleClientId) && !string.IsNullOrWhiteSpace(appl
     });
 }
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminPolicy", p => p.RequireRole(
+        AppRole.Names.SuperAdmin,
+        AppRole.Names.TenantAdmin,
+        AppRole.Names.SalonManager));
+
+    options.AddPolicy("SuperAdminPolicy", p => p.RequireRole(AppRole.Names.SuperAdmin));
+});
 
 // Hangfire dashboard (read-only view of jobs; server runs in Booknova.Worker)
 var hangfireConnStr = builder.Configuration.GetConnectionString("DefaultConnection")!;
@@ -114,6 +132,9 @@ builder.Services.AddHangfire(cfg => cfg
 // SignalR
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IBookingHubNotifier, BookingHubNotifier>();
+builder.Services.AddSingleton<BookingReminderSchedulerService>();
+builder.Services.AddSingleton<IBookingReminderScheduler>(sp => sp.GetRequiredService<BookingReminderSchedulerService>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<BookingReminderSchedulerService>());
 
 // CORS
 builder.Services.AddCors(options =>
@@ -123,6 +144,41 @@ builder.Services.AddCors(options =>
         .AllowAnyHeader()
         .AllowAnyMethod()
         .AllowCredentials()));
+
+// Health checks
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
+    .AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
+
+// Rate limiting
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0
+        }));
+
+    options.AddPolicy("api", context => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 120,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0
+        }));
+});
+
+// Exception handler
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -158,11 +214,26 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseExceptionHandler();
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseCors("Default");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<TenantMiddleware>();
+
+// Health endpoints
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false,
+    ResponseWriter = WriteHealthResponse
+});
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = WriteHealthResponse
+});
 
 // Map all endpoint groups
 app.MapAuthEndpoints();
@@ -172,12 +243,44 @@ app.MapEmployeeEndpoints();
 app.MapServiceEndpoints();
 app.MapClientEndpoints();
 app.MapReportEndpoints();
+app.MapBlockedSlotEndpoints();
+app.MapMarketplaceEndpoints();
+app.MapWhiteLabelEndpoints();
+app.MapReviewEndpoints();
+app.MapAdvancedBookingEndpoints();
+app.MapLoyaltyEndpoints();
+app.MapAdminEndpoints();
+app.MapNotificationEndpoints();
+app.MapImportMigrationEndpoints();
+app.MapPackageEndpoints();
+app.MapAcademyEndpoints();
+app.MapSubscriptionEndpoints();
+app.MapBillingEndpoints();
+app.MapCampaignEndpoints();
+app.MapAuditLogEndpoints();
 app.MapHub<BookingHub>("/hubs/bookings");
 
 app.UseHangfireDashboard("/hangfire", new DashboardOptions
 {
     DashboardTitle = "Booknova Jobs",
-    Authorization = [] // open in dev; add auth filter for production
+    Authorization = [new HangfireDashboardAuthorizationFilter(app.Configuration)]
 });
 
 app.Run();
+
+static Task WriteHealthResponse(HttpContext ctx, HealthReport report)
+{
+    ctx.Response.ContentType = "application/json";
+    var result = new
+    {
+        status = report.Status.ToString(),
+        checks = report.Entries.Select(e => new
+        {
+            name = e.Key,
+            status = e.Value.Status.ToString(),
+            description = e.Value.Description,
+            duration = e.Value.Duration.TotalMilliseconds
+        })
+    };
+    return ctx.Response.WriteAsJsonAsync(result);
+}

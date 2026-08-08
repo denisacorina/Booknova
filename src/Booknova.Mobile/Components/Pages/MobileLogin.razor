@@ -1,0 +1,481 @@
+@page "/mobile-login"
+@layout Booknova.SharedUI.Layout.EmptyLayout
+@using Booknova.SharedUI.Services
+@using Booknova.Mobile.Services
+@inject IAuthStateService AuthState
+@inject BiometricAuthService Biometric
+@inject IPushNotificationService PushNotifications
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Sign In — Aura</PageTitle>
+
+<div class="ml-root">
+    <!-- Top decoration -->
+    <div class="ml-hero">
+        <div class="ml-logo-wrap">
+            <svg width="40" height="40" viewBox="0 0 32 32" fill="none">
+                <path d="M8 10h10a4 4 0 0 1 0 8H8V10z" fill="#B89968"/>
+                <path d="M8 18h12a4 4 0 0 1 0 8H8V18z" fill="#E8D6AC" fill-opacity=".6"/>
+            </svg>
+        </div>
+        <div class="ml-brand">Aura</div>
+        <div class="ml-tagline">Your beauty, your schedule.</div>
+    </div>
+
+    <!-- Card -->
+    <div class="ml-card">
+
+        @if (_showBiometric)
+        {
+            <!-- Biometric unlock screen -->
+            <div class="ml-bio-screen">
+                <div class="ml-bio-icon" @onclick="TryBiometricLoginAsync">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M9 12l2 2 4-4"/>
+                    </svg>
+                </div>
+                <div class="ml-bio-title">Biometric sign-in</div>
+                <div class="ml-bio-sub">Tap the icon above to unlock with Face ID or fingerprint</div>
+                @if (_bioError is not null)
+                {
+                    <div class="ml-error-chip">@_bioError</div>
+                }
+                <button class="ml-link-btn" @onclick="() => _showBiometric = false">
+                    Use password instead
+                </button>
+            </div>
+        }
+        else
+        {
+            <!-- Email / password form -->
+            <div class="ml-form-title">Sign in</div>
+
+            @if (_error is not null)
+            {
+                <div class="ml-error-chip">@_error</div>
+            }
+
+            <div class="ml-field">
+                <label class="ml-label">Email</label>
+                <input class="ml-input @(_emailError ? "ml-input-error" : "")"
+                       type="email"
+                       @bind="_email"
+                       @bind:event="oninput"
+                       placeholder="you@example.com"
+                       inputmode="email"
+                       autocomplete="email"
+                       autocapitalize="none" />
+            </div>
+
+            <div class="ml-field">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label class="ml-label">Password</label>
+                    <a href="/forgot-password" class="ml-link-small">Forgot?</a>
+                </div>
+                <input class="ml-input @(_pwError ? "ml-input-error" : "")"
+                       type="password"
+                       @bind="_password"
+                       @bind:event="oninput"
+                       placeholder="••••••••"
+                       autocomplete="current-password" />
+            </div>
+
+            @if (_biometricAvailable)
+            {
+                <div class="ml-bio-row">
+                    <label class="ml-label" style="margin-bottom:0;">Enable biometric unlock</label>
+                    <div class="ml-toggle @(_enableBiometric ? "on" : "")" @onclick="ToggleBiometric">
+                        <div class="ml-toggle-thumb"></div>
+                    </div>
+                </div>
+            }
+
+            <button class="ml-btn-primary" @onclick="LoginAsync" disabled="@_loading">
+                @if (_loading)
+                {
+                    <div class="ml-spinner"></div>
+                }
+                else
+                {
+                    <span>Sign in</span>
+                }
+            </button>
+
+            <div class="ml-divider"><span>or</span></div>
+
+            <div class="ml-social-row">
+                <button class="ml-btn-social" @onclick="LoginWithGoogle">
+                    <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                    Google
+                </button>
+                <button class="ml-btn-social" @onclick="LoginWithApple">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.462 1.288c-1.17.08-2.536.78-3.334 1.713-.73.85-1.372 2.143-1.13 3.402 1.277.04 2.59-.676 3.352-1.622.714-.888 1.28-2.177 1.112-3.493zM20.978 17.99c-.49 1.11-1.034 2.134-1.79 3.047-.947 1.14-1.933 2.274-3.409 2.296-1.44.02-1.908-.84-3.56-.83-1.65.01-2.15.858-3.617.847-1.438-.012-2.376-1.09-3.322-2.233-2.127-2.55-3.747-6.606-3.131-10.524.35-2.232 1.558-4.303 3.125-5.416 1.29-.907 3.064-1.244 4.645-.74.729.232 1.454.69 2.085.69.637 0 1.436-.505 2.494-.742 1.025-.228 2.262-.136 3.17.44-2.746 1.546-2.297 5.584.31 6.938z"/></svg>
+                    Apple
+                </button>
+            </div>
+
+            <div class="ml-register-row">
+                Don't have an account?&nbsp;
+                <a href="/register" class="ml-link-small">Create one</a>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .ml-root {
+        min-height: 100dvh;
+        background: linear-gradient(165deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px 40px;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+    .ml-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 28px;
+    }
+    .ml-logo-wrap {
+        width: 72px;
+        height: 72px;
+        border-radius: 22px;
+        background: rgba(232,214,172,0.12);
+        border: 1.5px solid rgba(232,214,172,0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+        margin-bottom: 4px;
+    }
+    .ml-brand {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 28px;
+        font-weight: 800;
+        color: #f8f4ea;
+        letter-spacing: -0.02em;
+    }
+    .ml-tagline {
+        font-size: 13px;
+        color: rgba(232,214,172,0.65);
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+    .ml-card {
+        width: 100%;
+        max-width: 400px;
+        background: #fff;
+        border-radius: 24px;
+        padding: 28px 24px 24px;
+        box-shadow: 0 32px 80px rgba(0,0,0,0.35);
+    }
+    .ml-form-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+        color: #14201A;
+        margin-bottom: 20px;
+    }
+    .ml-field {
+        margin-bottom: 16px;
+    }
+    .ml-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #6B7567;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
+    }
+    .ml-input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 12px;
+        font-size: 15px;
+        color: #14201A;
+        background: #FAFAFB;
+        outline: none;
+        box-sizing: border-box;
+        font-family: 'Inter', system-ui, sans-serif;
+        transition: border-color 0.15s;
+        -webkit-appearance: none;
+    }
+    .ml-input:focus { border-color: #0E3D2C; background: #fff; }
+    .ml-input-error { border-color: #EF4444 !important; }
+    .ml-bio-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        margin-bottom: 16px;
+        border-top: 1px solid #F0EADB;
+        border-bottom: 1px solid #F0EADB;
+    }
+    .ml-toggle {
+        width: 44px;
+        height: 24px;
+        border-radius: 12px;
+        background: #E5DECC;
+        position: relative;
+        cursor: pointer;
+        transition: background 0.2s;
+        flex-shrink: 0;
+    }
+    .ml-toggle.on { background: #0E3D2C; }
+    .ml-toggle-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        transition: transform 0.2s;
+    }
+    .ml-toggle.on .ml-toggle-thumb { transform: translateX(20px); }
+    .ml-btn-primary {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        color: #E8D6AC;
+        font-size: 15px;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 0 4px 16px rgba(14,61,44,0.3);
+        margin-bottom: 16px;
+        min-height: 48px;
+        transition: opacity 0.15s;
+    }
+    .ml-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .ml-spinner {
+        width: 20px;
+        height: 20px;
+        border: 2.5px solid rgba(232,214,172,0.3);
+        border-top-color: #E8D6AC;
+        border-radius: 50%;
+        animation: ml-spin 0.7s linear infinite;
+    }
+    @@keyframes ml-spin { to { transform: rotate(360deg); } }
+    .ml-divider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #A09886;
+        font-size: 12px;
+        margin-bottom: 14px;
+    }
+    .ml-divider::before, .ml-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: #E5DECC;
+    }
+    .ml-social-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .ml-btn-social {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px;
+        border-radius: 12px;
+        border: 1.5px solid #E5DECC;
+        background: #fff;
+        color: #14201A;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: 'Inter', system-ui, sans-serif;
+        cursor: pointer;
+    }
+    .ml-register-row {
+        text-align: center;
+        font-size: 13px;
+        color: #6B7567;
+    }
+    .ml-link-small { color: #B89968; font-weight: 700; text-decoration: none; font-size: 13px; }
+    .ml-error-chip {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        color: #B91C1C;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 14px;
+    }
+    /* Biometric screen */
+    .ml-bio-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 0 8px;
+        text-align: center;
+    }
+    .ml-bio-icon {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #E8F0EB;
+        border: 2px solid rgba(14,61,44,0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.12s, box-shadow 0.12s;
+        margin-bottom: 4px;
+        box-shadow: 0 4px 16px rgba(14,61,44,0.12);
+    }
+    .ml-bio-icon:active { transform: scale(0.94); box-shadow: 0 2px 8px rgba(14,61,44,0.1); }
+    .ml-bio-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 20px;
+        font-weight: 800;
+        color: #14201A;
+    }
+    .ml-bio-sub { font-size: 13px; color: #6B7567; line-height: 1.5; max-width: 260px; }
+    .ml-link-btn {
+        background: none;
+        border: none;
+        color: #B89968;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 6px 0;
+        font-family: 'Inter', system-ui, sans-serif;
+        margin-top: 8px;
+    }
+</style>
+
+@code {
+    private string _email = string.Empty;
+    private string _password = string.Empty;
+    private string? _error;
+    private string? _bioError;
+    private bool _loading;
+    private bool _emailError;
+    private bool _pwError;
+
+    private bool _showBiometric;
+    private bool _biometricAvailable;
+    private bool _enableBiometric;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthState.InitializeAsync();
+        if (AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/", replace: true);
+            return;
+        }
+
+        var bioEnabled = await Biometric.IsBiometricEnabledAsync();
+        _biometricAvailable = true;
+        _enableBiometric = bioEnabled;
+        _showBiometric = bioEnabled;
+    }
+
+    private async Task LoginAsync()
+    {
+        _emailError = false;
+        _pwError = false;
+        _error = null;
+
+        _email = _email.Trim();
+        if (string.IsNullOrWhiteSpace(_email) || !_email.Contains('@'))
+        {
+            _error = "Enter a valid email address.";
+            _emailError = true;
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_password) || _password.Length < 6)
+        {
+            _error = "Password must be at least 6 characters.";
+            _pwError = true;
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var result = await AuthState.LoginAsync(_email, _password);
+            if (result.Succeeded)
+            {
+                if (_enableBiometric && AuthState.AccessToken is not null)
+                {
+                    await Biometric.SetBiometricEnabledAsync(true);
+                    await Biometric.SaveCredentialsAsync(AuthState.AccessToken, AuthState.RefreshToken ?? string.Empty);
+                }
+
+                await RegisterPushAsync();
+                Nav.NavigateTo("/", replace: true);
+            }
+            else
+            {
+                _error = result.Error ?? "Invalid email or password.";
+            }
+        }
+        finally { _loading = false; }
+    }
+
+    private async Task TryBiometricLoginAsync()
+    {
+        _bioError = null;
+        _loading = true;
+        try
+        {
+            var (access, refresh) = await Biometric.TryBiometricLoginAsync();
+            if (access is null)
+            {
+                _bioError = "Biometric authentication failed. Try your password.";
+                _showBiometric = false;
+                return;
+            }
+
+            await AuthState.SignInWithTokenAsync(access);
+            await RegisterPushAsync();
+            Nav.NavigateTo("/", replace: true);
+        }
+        catch
+        {
+            _bioError = "Biometric not available on this device.";
+            _showBiometric = false;
+        }
+        finally { _loading = false; }
+    }
+
+    private void ToggleBiometric() => _enableBiometric = !_enableBiometric;
+
+    private static void LoginWithGoogle() { }
+    private static void LoginWithApple()  { }
+
+    private async Task RegisterPushAsync()
+    {
+        try
+        {
+            var token = await PushNotifications.GetDeviceTokenAsync();
+            if (!string.IsNullOrWhiteSpace(token))
+                await PushNotifications.RegisterAsync(token);
+        }
+        catch { }
+    }
+}

@@ -12,6 +12,8 @@ public class SalonLocationConfiguration : IEntityTypeConfiguration<SalonLocation
         builder.HasKey(l => l.Id);
 
         builder.Property(l => l.Name).HasMaxLength(200).IsRequired();
+        builder.Property(l => l.Latitude).HasPrecision(9, 6);
+        builder.Property(l => l.Longitude).HasPrecision(9, 6);
 
         builder.OwnsOne(l => l.Address, a =>
         {

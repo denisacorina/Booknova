@@ -1,72 +1,94 @@
 @inject BooknovaApiClient Api
 @inject NavigationManager Nav
 
-<MudDialog Style="border-radius: 16px;">
+<MudDialog Class="aura-modal" Style="border-radius:20px; overflow:hidden; border:1px solid #EDE8DC; background:#FFFFFF;">
     <DialogContent>
-        <MudTextField @bind-Value="_query"
-                      Placeholder="Search clients, bookings, services…"
-                      Variant="Variant.Outlined"
-                      Margin="Margin.Dense"
-                      Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Outlined.Search"
-                      Immediate="true"
-                      DebounceInterval="300"
-                      OnDebounceIntervalElapsed="SearchAsync"
-                      AutoFocus="true"
-                      Style="font-size: 15px;" />
+        <div style="padding:8px 0 0 0;">
+            <!-- Borderless search bar with large magnifier -->
+            <div style="display:flex; align-items:center; gap:12px; padding:0 4px 14px 4px; border-bottom:1.5px solid #F0EADB;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <MudTextField @bind-Value="_query"
+                              Placeholder="Search clients, bookings, employees…"
+                              Variant="Variant.Text"
+                              Margin="Margin.None"
+                              Immediate="true"
+                              DebounceInterval="300"
+                              OnDebounceIntervalElapsed="SearchAsync"
+                              AutoFocus="true"
+                              Underline="false"
+                              Style="font-size:16px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-weight:500; color:#14201A; flex:1;" />
+                @if (_query.Length > 0)
+                {
+                    <button type="button" @onclick="@(() => { _query = ""; _results = []; })"
+                            style="border:0; background:transparent; cursor:pointer; color:#A09886; font-size:18px; line-height:1; padding:0 4px;">&#x2715;</button>
+                }
+            </div>
 
-        @if (_isSearching)
-        {
-            <div style="padding: 16px 0;">
-                @for (var i = 0; i < 4; i++)
-                {
-                    <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0;">
-                        <MudSkeleton SkeletonType="SkeletonType.Circle" Width="32px" Height="32px" />
-                        <div style="flex: 1;"><MudSkeleton Width="60%" /></div>
-                    </div>
-                }
-            </div>
-        }
-        else if (_results.Count > 0)
-        {
-            <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 2px;">
-                @foreach (var r in _results)
-                {
-                    <div @onclick="() => Navigate(r)"
-                         @onmouseenter="@(() => _hoveredId = r.Id)" @onmouseleave="@(() => _hoveredId = null)"
-                         style="@ResultRowStyle(r.Id)">
-                        <div style="width: 32px; height: 32px; border-radius: 50%; background: @r.AvatarBg; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;">
-                            @r.Initials
+            @if (_isSearching)
+            {
+                <div style="padding:16px 0;">
+                    @for (var i = 0; i < 4; i++)
+                    {
+                        <div style="display:flex; align-items:center; gap:10px; padding:8px 0;">
+                            <MudSkeleton SkeletonType="SkeletonType.Circle" Width="34px" Height="34px" />
+                            <div style="flex:1;"><MudSkeleton Width="60%" /></div>
                         </div>
-                        <div style="flex: 1; min-width: 0;">
-                            <div style="font-size: 13px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@r.Label</div>
-                            <div style="font-size: 11px; color: #6B7280;">@r.Sublabel</div>
-                        </div>
-                        <span style="padding: 2px 7px; border-radius: 999px; background: #F3F4F6; color: #6B7280; font-size: 10px; font-weight: 600;">@r.Type</span>
-                    </div>
-                }
-            </div>
-        }
-        else if (_query.Length >= 2 && !_isSearching)
-        {
-            <div style="padding: 24px; text-align: center; font-size: 13px; color: #9CA3AF;">
-                No results for "@_query"
-            </div>
-        }
-        else if (_query.Length == 0)
-        {
-            <div style="padding: 16px 0; display: flex; flex-direction: column; gap: 6px;">
-                <div style="font-size: 11px; color: #9CA3AF; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; padding: 0 4px; margin-bottom: 4px;">Quick links</div>
-                @foreach (var link in _quickLinks)
+                    }
+                </div>
+            }
+            else if (_results.Count > 0)
+            {
+                <!-- Group by type -->
+                @foreach (var group in _results.GroupBy(r => r.Type))
                 {
-                    <div @onclick="() => GoTo(link.Href)"
-                         style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; cursor: pointer; background: #FAFAFB; font-size: 13px; color: #374151; font-weight: 500;">
-                        <MudIcon Icon="@link.Icon" Size="Size.Small" Style="color: #7C3AED;" />
-                        @link.Label
-                    </div>
+                    <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:14px 0 6px; padding:0 4px;">@group.Key</div>
+                    @foreach (var r in group)
+                    {
+                        <div @onclick="() => Navigate(r)"
+                             @onmouseenter="@(() => _hoveredId = r.Id)" @onmouseleave="@(() => _hoveredId = null)"
+                             style="@ResultRowStyle(r.Id)">
+                            <div style="width:34px; height:34px; border-radius:50%; background:@r.AvatarBg; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; border:2px solid rgba(232,214,172,0.3);">
+                                @r.Initials
+                            </div>
+                            <div style="flex:1; min-width:0;">
+                                <div style="font-size:13px; font-weight:700; color:#14201A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@r.Label</div>
+                                <div style="font-size:11px; color:#6B7567; font-family:'Inter',system-ui,sans-serif;">@r.Sublabel</div>
+                            </div>
+                            <span style="padding:2px 8px; border-radius:999px; background:rgba(14,61,44,0.08); color:#0E3D2C; font-size:10px; font-weight:700; font-family:'Inter',system-ui,sans-serif; white-space:nowrap;">@r.Type</span>
+                        </div>
+                    }
                 }
-            </div>
-        }
+            }
+            else if (_query.Length >= 2 && !_isSearching)
+            {
+                <div style="padding:32px 0; text-align:center;">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#E5DECC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:10px; display:block; margin-left:auto; margin-right:auto;">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <div style="font-size:13px; color:#A09886; font-family:'Inter',system-ui,sans-serif;">No results for "<strong style="color:#6B7567;">@_query</strong>"</div>
+                </div>
+            }
+            else if (_query.Length == 0)
+            {
+                <div style="padding:14px 0 6px 0; display:flex; flex-direction:column; gap:4px;">
+                    <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; padding:0 4px; margin-bottom:6px;">Quick links</div>
+                    @foreach (var link in _quickLinks)
+                    {
+                        <div @onclick="() => GoTo(link.Href)"
+                             style="display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; cursor:pointer; background:#FAFAFB; border:1px solid transparent; font-size:13px; color:#2F3D35; font-weight:600; font-family:'Plus Jakarta Sans',system-ui,sans-serif; transition:background 0.15s;">
+                            <div style="width:32px; height:32px; border-radius:8px; background:rgba(14,61,44,0.07); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <MudIcon Icon="@link.Icon" Size="Size.Small" Style="color:#0E3D2C;" />
+                            </div>
+                            @link.Label
+                        </div>
+                    }
+                </div>
+            }
+        </div>
     </DialogContent>
 </MudDialog>
 
@@ -125,7 +147,7 @@
         Nav.NavigateTo(href);
     }
 
-    private static readonly string[] AvatarColors = ["#1E1B4B", "#7C3AED", "#F59E8B", "#10B981", "#3B82F6"];
+    private static readonly string[] AvatarColors = ["#0E3D2C", "#B89968", "#B89968", "#10B981", "#3B82F6"];
 
     private static string GetInitials(string name)
     {
@@ -134,8 +156,9 @@
     }
 
     private string ResultRowStyle(Guid id) =>
-        $"display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; background: {(_hoveredId == id ? "#F5F3FF" : "transparent")};";
+        $"display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; cursor:pointer; background:{(_hoveredId == id ? "rgba(14,61,44,0.06)" : "transparent")}; transition:background 0.15s;";
 
     private sealed record SearchResult(Guid Id, string Label, string Sublabel, string Type,
                                         string Initials, string AvatarBg, string Href);
 }
+

@@ -1,0 +1,370 @@
+@page "/mobile-settings"
+@layout Booknova.SharedUI.Layout.ClientLayout
+@using Booknova.SharedUI.Services
+@using Booknova.Mobile.Services
+@inject IAuthStateService AuthState
+@inject BiometricAuthService Biometric
+@inject IPushNotificationService PushNotifications
+@inject BooknovaApiClient Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Settings — Aura</PageTitle>
+
+<div style="background:#FAFAFB; min-height:100%; padding:0 0 48px 0;">
+
+    <!-- Header -->
+    <div style="padding:20px 20px 16px; background:linear-gradient(135deg,#072418 0%,#0E3D2C 70%,#14573F 100%);">
+        <button @onclick='() => Nav.NavigateTo("/")' style="background:none;border:none;color:rgba(255,255,255,0.7);font-size:13px;font-weight:600;font-family:Inter,sans-serif;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;margin-bottom:12px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Back
+        </button>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:22px;font-weight:800;color:#fff;">Settings</div>
+        <div style="font-size:12px;color:#B89968;margin-top:3px;font-family:Inter,sans-serif;">App preferences and account</div>
+    </div>
+
+    <!-- Account strip -->
+    <div style="margin:16px 16px 0; background:#fff; border:1px solid #E5DECC; border-radius:16px; padding:16px; display:flex; align-items:center; gap:14px;">
+        <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#072418,#0E3D2C);display:flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:18px;font-weight:800;color:#E8D6AC;flex-shrink:0;">
+            @_initials
+        </div>
+        <div style="flex:1;min-width:0;">
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:700;color:#14201A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@_displayName</div>
+            <div style="font-size:12px;color:#6B7567;margin-top:2px;">@_email</div>
+        </div>
+        <a href="/client-portal/profile" style="font-size:12px;font-weight:700;color:#B89968;text-decoration:none;flex-shrink:0;">Edit profile</a>
+    </div>
+
+    <!-- Security section -->
+    <div style="margin:16px 16px 0;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#A09886;margin-bottom:8px;padding:0 4px;font-family:Inter,sans-serif;">Security</div>
+        <div style="background:#fff;border:1px solid #E5DECC;border-radius:16px;overflow:hidden;">
+
+            <div class="ms-row">
+                <div class="ms-row-icon" style="background:#E8F0EB;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                </div>
+                <div class="ms-row-body">
+                    <div class="ms-row-title">Biometric sign-in</div>
+                    <div class="ms-row-sub">Use Face ID or fingerprint to unlock</div>
+                </div>
+                <div class="ms-toggle @(_biometricEnabled ? "on" : "")" @onclick="ToggleBiometricAsync">
+                    @if (_biometricSaving) { <div class="ms-toggle-spinner"></div> }
+                    else { <div class="ms-toggle-thumb"></div> }
+                </div>
+            </div>
+
+            <div class="ms-row" style="border-bottom:none;">
+                <div class="ms-row-icon" style="background:#FAF3E0;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div class="ms-row-body">
+                    <div class="ms-row-title">Change password</div>
+                    <div class="ms-row-sub">Update your account password</div>
+                </div>
+                <a href="/forgot-password" style="display:flex;align-items:center;color:#B89968;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications section -->
+    <div style="margin:16px 16px 0;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#A09886;margin-bottom:8px;padding:0 4px;font-family:Inter,sans-serif;">Notifications</div>
+        <div style="background:#fff;border:1px solid #E5DECC;border-radius:16px;overflow:hidden;">
+
+            <div class="ms-row">
+                <div class="ms-row-icon" style="background:#EFF6FF;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </div>
+                <div class="ms-row-body">
+                    <div class="ms-row-title">Push notifications</div>
+                    <div class="ms-row-sub">Booking reminders and updates</div>
+                </div>
+                <div class="ms-toggle @(_pushEnabled ? "on" : "")" @onclick="TogglePushAsync">
+                    @if (_pushSaving) { <div class="ms-toggle-spinner"></div> }
+                    else { <div class="ms-toggle-thumb"></div> }
+                </div>
+            </div>
+
+            <div class="ms-row">
+                <div class="ms-row-icon" style="background:#F0FDF4;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                </div>
+                <div class="ms-row-body">
+                    <div class="ms-row-title">Email notifications</div>
+                    <div class="ms-row-sub">Confirmations and receipts</div>
+                </div>
+                <div class="ms-toggle @(_emailEnabled ? "on" : "")" @onclick="ToggleEmailAsync">
+                    @if (_emailSaving) { <div class="ms-toggle-spinner"></div> }
+                    else { <div class="ms-toggle-thumb"></div> }
+                </div>
+            </div>
+
+            <div class="ms-row" style="border-bottom:none;">
+                <div class="ms-row-icon" style="background:#FFF7ED;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#EA580C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.72 13 19.79 19.79 0 0 1 1.65 4.44 2 2 0 0 1 3.62 2.22h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l.81-.81a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 21.73 17z"/></svg>
+                </div>
+                <div class="ms-row-body">
+                    <div class="ms-row-title">SMS reminders</div>
+                    <div class="ms-row-sub">Text alerts before appointments</div>
+                </div>
+                <div class="ms-toggle @(_smsEnabled ? "on" : "")" @onclick="ToggleSmsAsync">
+                    @if (_smsSaving) { <div class="ms-toggle-spinner"></div> }
+                    else { <div class="ms-toggle-thumb"></div> }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appearance -->
+    <div style="margin:16px 16px 0;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#A09886;margin-bottom:8px;padding:0 4px;font-family:Inter,sans-serif;">Appearance</div>
+        <div style="background:#fff;border:1px solid #E5DECC;border-radius:16px;overflow:hidden;">
+            <div class="ms-row" style="border-bottom:none;">
+                <div class="ms-row-icon" style="background:#F5F3FF;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                </div>
+                <div class="ms-row-body">
+                    <div class="ms-row-title">Theme</div>
+                    <div class="ms-row-sub">Follows system (Light / Dark)</div>
+                </div>
+                <div style="font-size:12px;color:#A09886;font-weight:600;font-family:Inter,sans-serif;">System</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- About / Info -->
+    <div style="margin:16px 16px 0;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#A09886;margin-bottom:8px;padding:0 4px;font-family:Inter,sans-serif;">About</div>
+        <div style="background:#fff;border:1px solid #E5DECC;border-radius:16px;overflow:hidden;">
+            <div class="ms-row">
+                <div class="ms-row-body">
+                    <div class="ms-row-title">Version</div>
+                </div>
+                <div style="font-size:12px;color:#A09886;font-weight:600;font-family:Inter,sans-serif;">1.0.0</div>
+            </div>
+            <div class="ms-row">
+                <div class="ms-row-body">
+                    <div class="ms-row-title">Privacy policy</div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="ms-row" style="border-bottom:none;">
+                <div class="ms-row-body">
+                    <div class="ms-row-title">Terms of service</div>
+                </div>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sign out -->
+    <div style="margin:20px 16px 0;">
+        <button @onclick="SignOutAsync" style="width:100%;padding:14px;border-radius:14px;border:1.5px solid #FECACA;background:#FEF2F2;color:#B91C1C;font-size:15px;font-weight:700;font-family:'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign out
+        </button>
+    </div>
+
+    @if (_snack is not null)
+    {
+        <div style="position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:16px;right:16px;background:linear-gradient(135deg,#072418,#0E3D2C);color:#f8f4ea;padding:12px 16px;border-radius:12px;font-size:13px;font-weight:600;font-family:'Plus Jakarta Sans',system-ui,sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,0.2);z-index:500;">
+            @_snack
+        </div>
+    }
+</div>
+
+<style>
+    .ms-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid #F3F4F6;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+    .ms-row-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .ms-row-body { flex: 1; min-width: 0; }
+    .ms-row-title { font-size: 14px; font-weight: 600; color: #14201A; }
+    .ms-row-sub { font-size: 12px; color: #6B7567; margin-top: 1px; }
+    .ms-toggle {
+        width: 44px;
+        height: 24px;
+        border-radius: 12px;
+        background: #E5DECC;
+        position: relative;
+        cursor: pointer;
+        transition: background 0.2s;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .ms-toggle.on { background: #0E3D2C; }
+    .ms-toggle-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        transition: transform 0.2s;
+    }
+    .ms-toggle.on .ms-toggle-thumb { transform: translateX(20px); }
+    .ms-toggle-spinner {
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255,255,255,0.4);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: ms-spin 0.7s linear infinite;
+    }
+    @@keyframes ms-spin { to { transform: rotate(360deg); } }
+</style>
+
+@code {
+    private string _displayName = string.Empty;
+    private string _email = string.Empty;
+    private string _initials = "?";
+    private string? _snack;
+    private System.Threading.CancellationTokenSource? _snackCts;
+
+    // Security
+    private bool _biometricEnabled;
+    private bool _biometricSaving;
+
+    // Notifications
+    private bool _pushEnabled;
+    private bool _emailEnabled = true;
+    private bool _smsEnabled;
+    private bool _pushSaving;
+    private bool _emailSaving;
+    private bool _smsSaving;
+
+    private Guid? _clientId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/mobile-login", replace: true);
+            return;
+        }
+
+        var user = AuthState.User;
+        var first = user?.FindFirst("given_name")?.Value ?? string.Empty;
+        var last  = user?.FindFirst("family_name")?.Value ?? string.Empty;
+        _displayName = $"{first} {last}".Trim();
+        if (string.IsNullOrWhiteSpace(_displayName))
+            _displayName = user?.Identity?.Name ?? "User";
+        _email = user?.FindFirst("email")?.Value
+              ?? user?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+              ?? string.Empty;
+
+        var parts = _displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        _initials = parts.Length switch { 0 => "?", 1 => parts[0][..1].ToUpper(), _ => $"{parts[0][0]}{parts[^1][0]}".ToUpper() };
+
+        _biometricEnabled = await Biometric.IsBiometricEnabledAsync();
+
+        // Load notification preferences
+        var profile = await Api.GetClientProfileAsync();
+        if (profile?.ClientId is Guid cid)
+        {
+            _clientId = cid;
+            var notif = await Api.GetNotificationPreferencesAsync(cid);
+            if (notif is not null)
+            {
+                _pushEnabled  = notif.PushEnabled;
+                _emailEnabled = notif.EmailEnabled;
+                _smsEnabled   = notif.SmsEnabled;
+            }
+        }
+
+        // Auto-register push token
+        try
+        {
+            var token = await PushNotifications.GetDeviceTokenAsync();
+            if (!string.IsNullOrWhiteSpace(token))
+                await PushNotifications.RegisterAsync(token);
+        }
+        catch { }
+    }
+
+    private async Task ToggleBiometricAsync()
+    {
+        _biometricSaving = true;
+        try
+        {
+            _biometricEnabled = !_biometricEnabled;
+            await Biometric.SetBiometricEnabledAsync(_biometricEnabled);
+            if (!_biometricEnabled)
+                Biometric.ClearCredentials();
+            await ShowSnackAsync(_biometricEnabled ? "Biometric sign-in enabled" : "Biometric sign-in disabled");
+        }
+        finally { _biometricSaving = false; }
+    }
+
+    private async Task TogglePushAsync()
+    {
+        _pushSaving = true;
+        try
+        {
+            _pushEnabled = !_pushEnabled;
+            await SaveNotifAsync();
+            if (_pushEnabled)
+            {
+                var token = await PushNotifications.GetDeviceTokenAsync();
+                if (!string.IsNullOrWhiteSpace(token))
+                    await PushNotifications.RegisterAsync(token);
+            }
+            else
+            {
+                await PushNotifications.UnregisterAsync();
+            }
+        }
+        finally { _pushSaving = false; }
+    }
+
+    private async Task ToggleEmailAsync() { _emailSaving = true; _emailEnabled = !_emailEnabled; await SaveNotifAsync(); _emailSaving = false; }
+    private async Task ToggleSmsAsync()   { _smsSaving = true;   _smsEnabled   = !_smsEnabled;   await SaveNotifAsync(); _smsSaving   = false; }
+
+    private async Task SaveNotifAsync()
+    {
+        if (_clientId is null) return;
+        await Api.UpdateNotificationPreferencesAsync(new BooknovaApiClient.UpdateNotificationPreferencesRequest(_clientId.Value, _emailEnabled, _smsEnabled, _pushEnabled));
+        await ShowSnackAsync("Preferences saved");
+    }
+
+    private async Task SignOutAsync()
+    {
+        await PushNotifications.UnregisterAsync();
+        Biometric.ClearCredentials();
+        await AuthState.LogoutAsync();
+        Nav.NavigateTo("/mobile-login", replace: true);
+    }
+
+    private async Task ShowSnackAsync(string msg)
+    {
+        _snackCts?.Cancel();
+        _snackCts = new System.Threading.CancellationTokenSource();
+        var token = _snackCts.Token;
+        _snack = msg;
+        StateHasChanged();
+        try { await Task.Delay(2500, token); } catch { return; }
+        _snack = null;
+        StateHasChanged();
+    }
+}

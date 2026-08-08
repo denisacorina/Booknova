@@ -1,0 +1,1785 @@
+﻿@page "/client-portal/profile"
+@layout ClientLayout
+@inject BooknovaApiClient Api
+@inject IAuthStateService AuthState
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>My Profile - Aura</PageTitle>
+
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    .cp-prof-root {
+        font-family: 'Inter', system-ui, sans-serif;
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 0 0 80px 0;
+    }
+
+    /* ── Hero ── */
+    .cp-prof-hero {
+        background: linear-gradient(135deg, #072418 0%, #0e3d2c 55%, #14573f 100%);
+        border-radius: 22px;
+        padding: 32px 24px 28px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 24px 48px -18px rgba(7,36,24,.65);
+    }
+    .cp-prof-hero::before {
+        content: '';
+        position: absolute;
+        top: -50px; right: -50px;
+        width: 180px; height: 180px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.04);
+        pointer-events: none;
+    }
+    .cp-prof-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: rgba(232,214,172,0.15);
+        border: 2.5px solid #B89968;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 28px;
+        font-weight: 800;
+        color: #f8f4ea;
+        flex-shrink: 0;
+        box-shadow: 0 0 0 4px rgba(184,153,104,0.2), 0 8px 24px rgba(0,0,0,0.25);
+    }
+    .cp-prof-vip-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(184,153,104,0.2);
+        border: 1px solid rgba(184,153,104,0.4);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #E8D6AC;
+        font-family: 'Inter', system-ui, sans-serif;
+        margin-top: 4px;
+    }
+    .cp-prof-hero-name {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 32px;
+        font-weight: 500;
+        font-style: italic;
+        color: #f8f4ea;
+        text-align: center;
+        line-height: 1.1;
+        letter-spacing: -.01em;
+    }
+    .cp-prof-hero-email {
+        font-size: 12px;
+        color: rgba(232,214,172,0.7);
+        text-align: center;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+    .cp-prof-edit-name-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 7px 16px;
+        border-radius: 999px;
+        border: 1px solid rgba(232,214,172,0.35);
+        background: rgba(232,214,172,0.12);
+        color: #e8d6ac;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        letter-spacing: .04em;
+        transition: background 0.15s;
+    }
+    .cp-prof-edit-name-btn:hover { background: rgba(232,214,172,0.22); }
+
+    /* ── Stats strip (inside hero) ── */
+    .cp-prof-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 1px;
+        margin-top: 20px;
+        background: rgba(232,214,172,0.2);
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(232,214,172,0.25);
+    }
+    .cp-prof-stat {
+        background: rgba(232,214,172,0.08);
+        padding: 12px 8px;
+        text-align: center;
+    }
+    .cp-prof-stat-val {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 20px;
+        font-weight: 800;
+        color: #F8F4EA;
+    }
+    .cp-prof-stat-lbl {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .07em;
+        color: rgba(232,214,172,0.65);
+        margin-top: 3px;
+    }
+    /* ── Stats strip (below hero, standalone cards) ── */
+    .cp-prof-stats-below {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    @@media (max-width: 680px) {
+        .cp-prof-stats { grid-template-columns: 1fr 1fr 1fr; }
+        .cp-prof-stats-below { grid-template-columns: 1fr; }
+    }
+    .cp-prof-stat-val-small {
+        font-size: 13px;
+    }
+
+    /* ── Section card ── */
+    .cp-prof-section {
+        background: #fff;
+        border: 1px solid #e5decc;
+        border-radius: 18px;
+        padding: 20px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 8px rgba(14,61,44,0.04);
+    }
+    .cp-prof-section-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 800;
+        color: #14201a;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+    }
+    .cp-prof-section-title-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: #e8f0eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* ── Fields ── */
+    .cp-prof-field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    @@media (max-width: 768px) {
+        .cp-prof-field-row { grid-template-columns: 1fr; }
+    }
+    .cp-prof-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .cp-prof-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #6B7567;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .cp-prof-input {
+        padding: 10px 12px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 14px;
+        color: #14201A;
+        background: #FAFAFB;
+        outline: none;
+        transition: border-color 0.15s;
+        font-family: 'Inter', system-ui, sans-serif;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .cp-prof-input:focus { border-color: rgba(14,61,44,0.4); background: #fff; }
+    .cp-prof-select {
+        padding: 10px 12px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 14px;
+        color: #14201A;
+        background: #FAFAFB;
+        outline: none;
+        transition: border-color 0.15s;
+        font-family: 'Inter', system-ui, sans-serif;
+        width: 100%;
+        box-sizing: border-box;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        padding-right: 32px;
+    }
+    .cp-prof-select:focus { border-color: rgba(14,61,44,0.4); background-color: #fff; }
+    .cp-prof-textarea {
+        padding: 10px 12px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 14px;
+        color: #14201A;
+        background: #FAFAFB;
+        outline: none;
+        transition: border-color 0.15s;
+        font-family: 'Inter', system-ui, sans-serif;
+        width: 100%;
+        box-sizing: border-box;
+        resize: vertical;
+        min-height: 80px;
+    }
+    .cp-prof-textarea:focus { border-color: rgba(14,61,44,0.4); background: #fff; }
+
+    /* ── Buttons ── */
+    .cp-prof-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: none;
+        background: linear-gradient(135deg, #072418 0%, #0e3d2c 50%, #14573f 100%);
+        color: #f8f4ea;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(14,61,44,0.25);
+        transition: box-shadow 0.15s;
+    }
+    .cp-prof-btn-primary:hover { box-shadow: 0 6px 20px rgba(14,61,44,0.35); }
+    .cp-prof-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .cp-prof-btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1.5px solid #E5DECC;
+        background: #fff;
+        color: #2F3D35;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+    }
+    .cp-prof-btn-ghost:hover { border-color: rgba(14,61,44,0.3); color: #0e3d2c; }
+    .cp-prof-btn-ghost:disabled { opacity: 0.55; cursor: not-allowed; }
+    .cp-prof-btn-danger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1.5px solid #FECACA;
+        background: #FEF2F2;
+        color: #B91C1C;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .cp-prof-btn-danger:hover { background: #FEE2E2; }
+    .cp-prof-btn-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+    }
+
+    /* ── Alerts ── */
+    .cp-prof-alert-success {
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #e8f0eb;
+        border: 1px solid rgba(14,61,44,0.2);
+        color: #0e3d2c;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .cp-prof-alert-error {
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* ── Pref inline save row ── */
+    .cp-prof-pref-row {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 12px;
+    }
+    .cp-prof-pref-input-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+    .cp-prof-pref-input-row .cp-prof-input,
+    .cp-prof-pref-input-row .cp-prof-select {
+        flex: 1;
+    }
+
+    /* ── Toggle row ── */
+    .cp-prof-toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid #F3F4F6;
+    }
+    .cp-prof-toggle-row:last-child { border-bottom: none; }
+    .cp-prof-toggle-info {}
+    .cp-prof-toggle-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #14201A;
+    }
+    .cp-prof-toggle-sub {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 2px;
+    }
+    .cp-prof-toggle {
+        position: relative;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+    .cp-prof-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .cp-prof-toggle-track {
+        position: absolute;
+        inset: 0;
+        border-radius: 24px;
+        background: #E5DECC;
+        transition: background 0.2s;
+        cursor: pointer;
+    }
+    .cp-prof-toggle input:checked + .cp-prof-toggle-track { background: #0e3d2c; }
+    .cp-prof-toggle-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        transition: transform 0.2s;
+        pointer-events: none;
+    }
+    .cp-prof-toggle input:checked ~ .cp-prof-toggle-thumb { transform: translateX(20px); }
+
+    /* ── Account section ── */
+    .cp-prof-account-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 0;
+        border-bottom: 1px solid #F3F4F6;
+    }
+    .cp-prof-account-row:last-child { border-bottom: none; }
+    .cp-prof-account-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #14201A;
+    }
+    .cp-prof-account-sub {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 2px;
+    }
+    .cp-prof-family-input-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+    .cp-prof-family-name {
+        flex: 2;
+        min-width: 170px;
+    }
+    .cp-prof-family-relation {
+        flex: 1;
+        min-width: 120px;
+    }
+    .cp-prof-family-add {
+        flex-shrink: 0;
+    }
+    .cp-prof-stat-val-small {
+        font-size: 13px;
+    }
+    .cp-prof-btn-ghost-compact {
+        flex-shrink: 0;
+        padding: 10px 14px;
+    }
+    .cp-prof-text-note {
+        font-size: 12px;
+        color: #6B7567;
+        margin: 0 0 10px;
+    }
+    .cp-prof-section-title-icon.warm {
+        background: #FAF3E0;
+    }
+    .cp-prof-empty-box {
+        padding: 20px;
+        text-align: center;
+        color: #A09886;
+        font-size: 13px;
+    }
+    .cp-prof-link-accent {
+        color: #B89968;
+        font-weight: 700;
+        text-decoration: none;
+    }
+    .cp-prof-book-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid #F3F4F6;
+    }
+    .cp-prof-book-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: #E8F0EB;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 18px;
+    }
+    .cp-prof-book-main {
+        flex: 1;
+        min-width: 0;
+    }
+    .cp-prof-book-service {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .cp-prof-book-meta {
+        font-size: 11px;
+        color: #6B7567;
+        margin-top: 2px;
+    }
+    .cp-prof-book-side {
+        text-align: right;
+        flex-shrink: 0;
+    }
+    .cp-prof-book-status {
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .cp-prof-book-price {
+        font-size: 12px;
+        color: #2F3D35;
+        font-weight: 600;
+    }
+    .cp-prof-book-more {
+        text-align: center;
+        padding: 12px 0 0;
+        font-size: 13px;
+        color: #B89968;
+        font-weight: 600;
+    }
+    .cp-prof-stack-gap {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .cp-prof-pack-skeleton {
+        height: 76px;
+        background: #F5F0E8;
+        border-radius: 12px;
+        animation: pulse 1.5s ease infinite;
+    }
+    .cp-prof-pack-empty {
+        padding: 24px;
+        text-align: center;
+    }
+    .cp-prof-pack-empty-icon {
+        margin: 0 auto 10px;
+        display: block;
+    }
+    .cp-prof-pack-empty-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #6B7567;
+    }
+    .cp-prof-pack-empty-sub {
+        font-size: 12px;
+        color: #A09886;
+        margin-top: 4px;
+    }
+    .cp-prof-pack-card {
+        border: 1px solid #F3F4F6;
+        border-radius: 14px;
+        padding: 14px 16px;
+        background: #FAFAFB;
+    }
+    .cp-prof-pack-card.active {
+        border-color: #E5DECC;
+        background: #fff;
+    }
+    .cp-prof-pack-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .cp-prof-pack-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: #FAF3E0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .cp-prof-pack-main {
+        flex: 1;
+        min-width: 0;
+    }
+    .cp-prof-pack-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .cp-prof-pack-validity {
+        font-size: 11px;
+        color: #6B7567;
+        margin-top: 2px;
+    }
+    .cp-prof-pack-badge {
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .cp-prof-pack-badge.active {
+        background: #ECFDF5;
+        color: #059669;
+    }
+    .cp-prof-pack-badge.frozen {
+        background: #EFF6FF;
+        color: #2563EB;
+    }
+    .cp-prof-pack-badge.expired {
+        background: #F3F4F6;
+        color: #6B7280;
+    }
+    .cp-prof-pack-progress {
+        margin-bottom: 8px;
+    }
+    .cp-prof-pack-progress-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 5px;
+    }
+    .cp-prof-pack-progress-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #6B7567;
+    }
+    .cp-prof-pack-progress-value {
+        font-size: 12px;
+        font-weight: 800;
+        color: #14201A;
+    }
+    .cp-prof-pack-progress-value span {
+        font-weight: 500;
+        color: #A09886;
+    }
+    .cp-prof-pack-progress-track {
+        height: 5px;
+        border-radius: 999px;
+        background: #F0EADB;
+        overflow: hidden;
+    }
+    .cp-prof-pack-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: #D1D5DB;
+        transition: width 0.4s ease;
+    }
+    .cp-prof-pack-progress-fill.active {
+        background: linear-gradient(90deg, #072418 0%, #0E3D2C 60%, #14573F 100%);
+        box-shadow: 0 0 8px rgba(14,61,44,0.3);
+    }
+    .cp-prof-pack-progress-fill.frozen {
+        background: #93C5FD;
+    }
+    .cp-prof-pack-freeze-active {
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: #EFF6FF;
+        border: 1px solid #BFDBFE;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 6px;
+    }
+    .cp-prof-pack-freeze-active span {
+        font-size: 11px;
+        color: #1D4ED8;
+        font-weight: 600;
+    }
+    .cp-prof-pack-freeze-upcoming {
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: #F0F9FF;
+        border: 1px solid #BAE6FD;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .cp-prof-pack-freeze-upcoming span {
+        font-size: 11px;
+        color: #0369A1;
+        font-weight: 500;
+    }
+    .cp-prof-fav-box {
+        padding: 14px 16px;
+        background: #FAFAFB;
+        border-radius: 12px;
+        text-align: center;
+        color: #A09886;
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+    .cp-prof-fav-icon {
+        margin: 0 auto 8px;
+        display: block;
+    }
+    .cp-prof-fav-browse {
+        display: inline-block;
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #B89968;
+        text-decoration: none;
+    }
+    .cp-prof-fav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        text-align: left;
+    }
+    .cp-prof-fav-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        background: #fff;
+        text-decoration: none;
+    }
+    .cp-prof-fav-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cp-prof-fav-meta {
+        font-size: 11px;
+        color: #6B7567;
+    }
+    .cp-prof-fav-open {
+        font-size: 12px;
+        color: #B89968;
+        font-weight: 700;
+    }
+    .cp-prof-pay-box {
+        padding: 14px 16px;
+        background: #FAFAFB;
+        border-radius: 12px;
+        text-align: center;
+        color: #A09886;
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+    .cp-prof-pay-icon {
+        margin: 0 auto 8px;
+        display: block;
+    }
+    .cp-prof-pay-note {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 6px 14px;
+        border-radius: 8px;
+        background: #F3F4F6;
+        font-size: 12px;
+        font-weight: 600;
+        color: #6B7567;
+    }
+    .cp-prof-family-box {
+        padding: 14px 16px;
+        background: #FAFAFB;
+        border-radius: 12px;
+        margin-bottom: 12px;
+    }
+    .cp-prof-family-empty {
+        text-align: center;
+        color: #A09886;
+        font-size: 13px;
+    }
+    .cp-prof-family-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        background: #fff;
+        margin-top: 8px;
+    }
+    .cp-prof-family-item-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cp-prof-family-item-rel {
+        font-size: 11px;
+        color: #6B7567;
+    }
+    .cp-prof-btn-danger-sm {
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+    .cp-prof-btn-shrink {
+        flex-shrink: 0;
+    }
+    .cp-prof-danger-label {
+        color: #B91C1C;
+    }
+    .cp-modal-title-danger {
+        color: #B91C1C;
+    }
+
+    /* ── Delete modal ── */
+    .cp-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        z-index: 1000;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0;
+    }
+    @@media (min-width: 480px) {
+        .cp-modal-overlay { align-items: center; padding: 20px; }
+    }
+    .cp-modal {
+        background: #fff;
+        border-radius: 20px 20px 0 0;
+        padding: 20px 20px 32px;
+        width: 100%;
+        max-width: 440px;
+        box-shadow: 0 -4px 24px rgba(0,0,0,0.12);
+        animation: cp-modal-slide-up 0.22s ease;
+    }
+    @@media (min-width: 480px) {
+        .cp-modal { border-radius: 20px; }
+    }
+    @@keyframes cp-modal-slide-up {
+        from { transform: translateY(60px); opacity: 0; }
+        to   { transform: translateY(0);   opacity: 1; }
+    }
+    .cp-modal-handle {
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: #E5DECC;
+        margin: 0 auto 16px;
+    }
+    .cp-modal-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 17px;
+        font-weight: 700;
+        color: #14201A;
+        margin-bottom: 6px;
+    }
+    .cp-modal-sub {
+        font-size: 13px;
+        color: #6B7567;
+        margin-bottom: 14px;
+        line-height: 1.5;
+    }
+    .cp-modal-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 14px;
+        font-family: 'Inter', system-ui, sans-serif;
+        color: #14201A;
+        background: #FAFAFB;
+        outline: none;
+        resize: none;
+        margin-bottom: 12px;
+    }
+    .cp-modal-textarea:focus { border-color: #EF4444; }
+    .cp-modal-error {
+        font-size: 12px;
+        color: #B91C1C;
+        margin-bottom: 10px;
+    }
+    .cp-modal-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 4px;
+    }
+    .cp-modal-btn-ghost {
+        flex: 1;
+        padding: 11px;
+        border-radius: 10px;
+        border: 1.5px solid #E5DECC;
+        background: #fff;
+        color: #2F3D35;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        cursor: pointer;
+    }
+    .cp-modal-btn-danger {
+        flex: 1;
+        padding: 11px;
+        border-radius: 10px;
+        border: none;
+        background: #EF4444;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        cursor: pointer;
+    }
+    .cp-modal-btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── Inline snackbar ── */
+    .cp-prof-snack {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, #072418 0%, #0e3d2c 100%);
+        color: #f8f4ea;
+        padding: 11px 20px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+        z-index: 2000;
+        white-space: nowrap;
+        animation: cp-prof-snack-in 0.2s ease;
+    }
+    @@keyframes cp-prof-snack-in {
+        from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+        to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    @@media (max-width: 700px) {
+        .cp-prof-root {
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+        .cp-prof-hero {
+            border-radius: 16px;
+            padding: 24px 16px 22px;
+        }
+        .cp-prof-section {
+            border-radius: 14px;
+            padding: 14px;
+        }
+        .cp-prof-btn-row > button,
+        .cp-prof-pref-input-row > button,
+        .cp-prof-family-input-row > button {
+            width: 100%;
+        }
+        .cp-prof-pref-input-row,
+        .cp-prof-family-input-row,
+        .cp-prof-account-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .cp-prof-family-name,
+        .cp-prof-family-relation {
+            min-width: 0;
+        }
+        .cp-modal-actions {
+            flex-direction: column;
+        }
+        .cp-modal-btn-ghost,
+        .cp-modal-btn-danger {
+            width: 100%;
+        }
+        .cp-prof-snack {
+            left: 12px;
+            right: 12px;
+            bottom: calc(14px + env(safe-area-inset-bottom));
+            transform: none;
+            text-align: center;
+            white-space: normal;
+        }
+    }
+</style>
+
+<div class="cp-prof-root">
+
+    @if (_error is not null)
+    {
+        <div class="cp-prof-alert-error">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            @_error
+        </div>
+    }
+
+    <!-- ── Hero card ── -->
+    <div class="cp-prof-hero">
+        <div class="cp-prof-avatar">@Initials</div>
+        <div>
+            <div class="cp-prof-hero-name">@FullName</div>
+            <div class="cp-prof-hero-email">@(_profile?.Email ?? "-")</div>
+            @if (_bookings.Count >= 5 || _loyaltyPoints >= 100)
+            {
+                <div class="cp-prof-vip-badge">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="#B89968"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    VIP Client
+                </div>
+            }
+        </div>
+        <button class="cp-prof-edit-name-btn" @onclick="() => _showNameSection = !_showNameSection">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Edit name
+        </button>
+        <!-- Stats strip inside hero -->
+        <div class="cp-prof-stats" style="width:100%;">
+            <div class="cp-prof-stat">
+                <div class="cp-prof-stat-val">@_bookings.Count</div>
+                <div class="cp-prof-stat-lbl">Bookings</div>
+            </div>
+            <div class="cp-prof-stat">
+                <div class="cp-prof-stat-val">@_loyaltyPoints</div>
+                <div class="cp-prof-stat-lbl">Loyalty pts</div>
+            </div>
+            <div class="cp-prof-stat">
+                <div class="cp-prof-stat-val" style="font-size:13px;">@(_bookings.Count > 0 ? _bookings.Min(b => b.StartsAt).ToString("MMM yy") : "—")</div>
+                <div class="cp-prof-stat-lbl">Member since</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Personal details ── -->
+    @if (_showNameSection)
+    {
+        <div class="cp-prof-section">
+            <div class="cp-prof-section-title">
+                <div class="cp-prof-section-title-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0e3d2c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                Personal details
+            </div>
+            <div class="cp-prof-field-row">
+                <div class="cp-prof-field">
+                    <label class="cp-prof-label">First name</label>
+                    <input class="cp-prof-input" @bind="_firstName" placeholder="First name" maxlength="80" />
+                </div>
+                <div class="cp-prof-field">
+                    <label class="cp-prof-label">Last name</label>
+                    <input class="cp-prof-input" @bind="_lastName" placeholder="Last name" maxlength="80" />
+                </div>
+            </div>
+            <div class="cp-prof-btn-row">
+                <button class="cp-prof-btn-primary" @onclick="SaveNameAsync" disabled="@_isSavingName">
+                    @if (_isSavingName)
+                    {
+                        <span>Saving...</span>
+                    }
+                    else
+                    {
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Save changes</span>
+                    }
+                </button>
+                <button class="cp-prof-btn-ghost" @onclick="() => _showNameSection = false">Cancel</button>
+            </div>
+        </div>
+    }
+
+    <!-- ── Preferences ── -->
+    @if (_profile?.ClientId is Guid clientId)
+    {
+        <div class="cp-prof-section">
+            <div class="cp-prof-section-title">
+                <div class="cp-prof-section-title-icon">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0e3d2c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                </div>
+                Preferences
+            </div>
+
+            <div class="cp-prof-pref-row">
+                <label class="cp-prof-label">Preferred service category</label>
+                <div class="cp-prof-pref-input-row">
+                    <input class="cp-prof-input" @bind="_prefService" placeholder="e.g. Hair, Nails, Spa..." maxlength="120" />
+                    <button class="cp-prof-btn-ghost cp-prof-btn-ghost-compact" @onclick="SaveServicePrefAsync" disabled="@_isSavingPrefs">
+                        @(_isSavingPrefs ? "..." : "Save")
+                    </button>
+                </div>
+            </div>
+
+            <div class="cp-prof-pref-row">
+                <label class="cp-prof-label">Preferred staff gender</label>
+                <div class="cp-prof-pref-input-row">
+                    <select class="cp-prof-select" @bind="_prefStaffGender">
+                        <option value="">No preference</option>
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                    </select>
+                    <button class="cp-prof-btn-ghost cp-prof-btn-ghost-compact" @onclick="SaveGenderPrefAsync" disabled="@_isSavingPrefs">
+                        @(_isSavingPrefs ? "..." : "Save")
+                    </button>
+                </div>
+            </div>
+
+            <div class="cp-prof-pref-row">
+                <label class="cp-prof-label">Preferred time window</label>
+                <div class="cp-prof-pref-input-row">
+                    <select class="cp-prof-select" @bind="_prefWindow">
+                        <option value="">Any time</option>
+                        <option value="Morning">Morning (8am – 12pm)</option>
+                        <option value="Afternoon">Afternoon (12pm – 5pm)</option>
+                        <option value="Evening">Evening (5pm – 9pm)</option>
+                    </select>
+                    <button class="cp-prof-btn-ghost cp-prof-btn-ghost-compact" @onclick="SaveWindowPrefAsync" disabled="@_isSavingPrefs">
+                        @(_isSavingPrefs ? "..." : "Save")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ── Allergies & Notes ── -->
+    <div class="cp-prof-section">
+        <div class="cp-prof-section-title">
+            <div class="cp-prof-section-title-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0e3d2c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            Allergies &amp; Notes
+        </div>
+        <p class="cp-prof-text-note">This information helps your stylist prepare. Not shared publicly.</p>
+        <textarea class="cp-prof-textarea" @bind="_allergies" rows="4" placeholder="e.g. latex, dye, nut oils"></textarea>
+        <div class="cp-prof-btn-row">
+            <button class="cp-prof-btn-primary" @onclick="SaveAllergiesAsync">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Save
+            </button>
+        </div>
+    </div>
+
+    <!-- ── Notifications ── -->
+    <div class="cp-prof-section">
+        <div class="cp-prof-section-title">
+            <div class="cp-prof-section-title-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0e3d2c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+            Notifications
+        </div>
+
+        <div class="cp-prof-toggle-row">
+            <div class="cp-prof-toggle-info">
+                <div class="cp-prof-toggle-label">Email reminders</div>
+                <div class="cp-prof-toggle-sub">Booking confirmations and day-before reminders</div>
+            </div>
+            <label class="cp-prof-toggle">
+                <input type="checkbox" @bind="_emailNotif" @bind:after="SaveNotificationPrefsAsync" />
+                <div class="cp-prof-toggle-track"></div>
+                <div class="cp-prof-toggle-thumb"></div>
+            </label>
+        </div>
+
+        <div class="cp-prof-toggle-row">
+            <div class="cp-prof-toggle-info">
+                <div class="cp-prof-toggle-label">SMS reminders</div>
+                <div class="cp-prof-toggle-sub">Text message alerts 1 hour before</div>
+            </div>
+            <label class="cp-prof-toggle">
+                <input type="checkbox" @bind="_smsNotif" @bind:after="SaveNotificationPrefsAsync" />
+                <div class="cp-prof-toggle-track"></div>
+                <div class="cp-prof-toggle-thumb"></div>
+            </label>
+        </div>
+
+        <div class="cp-prof-toggle-row">
+            <div class="cp-prof-toggle-info">
+                <div class="cp-prof-toggle-label">Push notifications</div>
+                <div class="cp-prof-toggle-sub">In-app alerts for updates and offers</div>
+            </div>
+            <label class="cp-prof-toggle">
+                <input type="checkbox" @bind="_pushNotif" @bind:after="SaveNotificationPrefsAsync" />
+                <div class="cp-prof-toggle-track"></div>
+                <div class="cp-prof-toggle-thumb"></div>
+            </label>
+        </div>
+    </div>
+
+    <!-- ── Booking history ── -->
+    <div class="cp-prof-section">
+        <div class="cp-prof-section-title">
+            <div class="cp-prof-section-title-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+            </div>
+            Booking history
+        </div>
+        @if (_bookings.Count == 0)
+        {
+            <div class="cp-prof-empty-box">
+                No bookings yet. <a href="/client-portal/book" class="cp-prof-link-accent">Book now →</a>
+            </div>
+        }
+        else
+        {
+            @foreach (var b in _bookings.OrderByDescending(x => x.StartsAt).Take(8))
+            {
+                var statusColor = b.Status switch {
+                    "Completed"  => "#059669",
+                    "Cancelled"  => "#DC2626",
+                    "NoShow"     => "#A09886",
+                    _            => "#B89968"
+                };
+                <div class="cp-prof-book-row">
+                    <div class="cp-prof-book-icon">✂️</div>
+                    <div class="cp-prof-book-main">
+                        <div class="cp-prof-book-service">@b.ServiceName</div>
+                        <div class="cp-prof-book-meta">@b.EmployeeName · @b.StartsAt.ToString("dd MMM yyyy, HH:mm")</div>
+                    </div>
+                    <div class="cp-prof-book-side">
+                        <div class="cp-prof-book-status" style="color:@statusColor;">@b.Status</div>
+                        <div class="cp-prof-book-price">€@b.TotalAmount.ToString("0.00")</div>
+                    </div>
+                </div>
+            }
+            @if (_bookings.Count > 8)
+            {
+                <div class="cp-prof-book-more">+ @(_bookings.Count - 8) more bookings</div>
+            }
+        }
+    </div>
+
+    <!-- ── My Packages ── -->
+    @if (_profile?.ClientId is Guid)
+    {
+        <div class="cp-prof-section">
+            <div class="cp-prof-section-title">
+                <div class="cp-prof-section-title-icon warm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                </div>
+                My packages
+            </div>
+
+            @if (_packagesLoading)
+            {
+                <div class="cp-prof-stack-gap">
+                    <div class="cp-prof-pack-skeleton"></div>
+                    <div class="cp-prof-pack-skeleton"></div>
+                </div>
+            }
+            else if (_packages.Count == 0)
+            {
+                <div class="cp-prof-pack-empty">
+                    <svg class="cp-prof-pack-empty-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                    <div class="cp-prof-pack-empty-title">No active packages</div>
+                    <div class="cp-prof-pack-empty-sub">Ask your salon to assign a package to your account.</div>
+                </div>
+            }
+            else
+            {
+                <div class="cp-prof-stack-gap">
+                    @foreach (var pkg in _packages.OrderByDescending(p => p.IsActive).ThenBy(p => p.EffectiveValidUntil))
+                    {
+                        var now = DateOnly.FromDateTime(DateTime.Today);
+                        var isFrozen = pkg.FreezePeriods?.Any(f => f.StartsOn <= now && f.EndsOn >= now) == true;
+                        var isExpired = !pkg.IsActive || pkg.EffectiveValidUntil < now;
+                        var hasNone = pkg.RemainingSessions == 0;
+
+                        var badgeLabel = isFrozen
+                            ? "Frozen"
+                            : isExpired || hasNone
+                                ? "Expired"
+                                : "Active";
+                        var badgeClass = isFrozen
+                            ? "frozen"
+                            : isExpired || hasNone
+                                ? "expired"
+                                : "active";
+
+                        var activeFreezes = pkg.FreezePeriods?
+                            .Where(f => f.StartsOn <= now && f.EndsOn >= now)
+                            .ToList() ?? [];
+                        var upcomingFreezes = pkg.FreezePeriods?
+                            .Where(f => f.StartsOn > now)
+                            .ToList() ?? [];
+
+                        var progressPct = pkg.TotalSessions > 0
+                            ? (int)(pkg.RemainingSessions * 100.0 / pkg.TotalSessions)
+                            : 0;
+                        var progressClass = isFrozen
+                            ? "frozen"
+                            : isExpired || hasNone
+                                ? ""
+                                : "active";
+                        var cardClass = pkg.IsActive && !isExpired && !hasNone ? "active" : "";
+
+                        <div class="cp-prof-pack-card @cardClass">
+                            <!-- Header row -->
+                            <div class="cp-prof-pack-head">
+                                <div class="cp-prof-pack-icon">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/></svg>
+                                </div>
+                                <div class="cp-prof-pack-main">
+                                    <div class="cp-prof-pack-title">@pkg.Title</div>
+                                    <div class="cp-prof-pack-validity">Valid @pkg.ValidFrom.ToString("d MMM") – @pkg.EffectiveValidUntil.ToString("d MMM yyyy")</div>
+                                </div>
+                                <span class="cp-prof-pack-badge @badgeClass">@badgeLabel</span>
+                            </div>
+
+                            <!-- Sessions progress -->
+                            <div class="cp-prof-pack-progress">
+                                <div class="cp-prof-pack-progress-head">
+                                    <span class="cp-prof-pack-progress-label">Sessions remaining</span>
+                                    <span class="cp-prof-pack-progress-value">@pkg.RemainingSessions <span>/ @pkg.TotalSessions</span></span>
+                                </div>
+                                <div class="cp-prof-pack-progress-track">
+                                    <div class="cp-prof-pack-progress-fill @progressClass" style="width:@(progressPct)%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Freeze banners -->
+                            @foreach (var freeze in activeFreezes)
+                            {
+                                <div class="cp-prof-pack-freeze-active">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M4.93 19.07l14.14-14.14"/></svg>
+                                    <span>
+                                        Frozen until @freeze.EndsOn.ToString("d MMM yyyy")@(string.IsNullOrWhiteSpace(freeze.Reason) ? "" : $" · {freeze.Reason}")
+                                    </span>
+                                </div>
+                            }
+                            @foreach (var freeze in upcomingFreezes.Take(1))
+                            {
+                                <div class="cp-prof-pack-freeze-upcoming">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    <span>
+                                        Upcoming freeze @freeze.StartsOn.ToString("d MMM") – @freeze.EndsOn.ToString("d MMM yyyy")@(string.IsNullOrWhiteSpace(freeze.Reason) ? "" : $" · {freeze.Reason}")
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <!-- ── Account ── -->
+    <div class="cp-prof-section">
+        <!-- Favourite salons & employees (local state) -->
+        <div class="cp-prof-section-title">
+            <div class="cp-prof-section-title-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0e3d2c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </div>
+            Favourites
+        </div>
+        <div class="cp-prof-fav-box">
+            <svg class="cp-prof-fav-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            @if (_favoriteSalons.Count == 0)
+            {
+                <span>No favourite salons yet. Heart a salon to save it here.</span>
+                <br/><a href="/client-portal/salons" class="cp-prof-fav-browse">Browse salons -></a>
+            }
+            else
+            {
+                <div class="cp-prof-fav-list">
+                    @foreach (var s in _favoriteSalons.Take(4))
+                    {
+                        <a href="/client-portal/salon/@Slugify(s.Name)" class="cp-prof-fav-item">
+                            <div>
+                                <div class="cp-prof-fav-name">@s.Name</div>
+                                <div class="cp-prof-fav-meta">★ @s.AverageRating.ToString("0.0") · @s.ReviewCount review@(s.ReviewCount == 1 ? "" : "s")</div>
+                            </div>
+                            <span class="cp-prof-fav-open">Open -></span>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Saved payment methods -->
+        <div class="cp-prof-section-title">
+            <div class="cp-prof-section-title-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            </div>
+            Payment methods
+        </div>
+        <div class="cp-prof-pay-box">
+            <svg class="cp-prof-pay-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            No saved payment methods yet.
+            <br/><span class="cp-prof-pay-note">Payments connect after Stripe setup in salon settings.</span>
+        </div>
+
+        <!-- Family members -->
+        <div class="cp-prof-section-title">
+            <div class="cp-prof-section-title-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19.5c1-3 3-4.5 5.5-4.5s4.5 1.5 5.5 4.5"/><path d="M16 5.5a3.2 3.2 0 0 1 0 6.5M17.5 19.5c.7-2.4 2-4 4-4.5"/></svg>
+            </div>
+            Family members
+        </div>
+        <div class="cp-prof-family-box">
+    <div class="cp-prof-family-input-row">
+        <input class="cp-prof-input cp-prof-family-name" @bind="_newFamilyName" placeholder="Name" maxlength="120" />
+        <input class="cp-prof-input cp-prof-family-relation" @bind="_newFamilyRelation" placeholder="Relation" maxlength="60" />
+        <button class="cp-prof-btn-ghost cp-prof-family-add" @onclick="AddFamilyMemberAsync">Add</button>
+    </div>
+    @if (_familyMembers.Count == 0)
+    {
+        <div class="cp-prof-family-empty">No family members yet.</div>
+    }
+    else
+    {
+        @foreach (var fm in _familyMembers)
+        {
+            <div class="cp-prof-family-item">
+                <div>
+                    <div class="cp-prof-family-item-name">@fm.Name</div>
+                    <div class="cp-prof-family-item-rel">@fm.Relation</div>
+                </div>
+                <button class="cp-prof-btn-danger cp-prof-btn-danger-sm" @onclick="() => RemoveFamilyMemberAsync(fm.Id)">Remove</button>
+            </div>
+        }
+    }
+</div>
+
+        <!-- Account section -->
+        <div class="cp-prof-section-title">
+            <div class="cp-prof-section-title-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0e3d2c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </div>
+            Account
+        </div>
+
+        <div class="cp-prof-account-row">
+            <div>
+                <div class="cp-prof-account-label">Export my data</div>
+                <div class="cp-prof-account-sub">Download a copy of your bookings and profile</div>
+            </div>
+            <button class="cp-prof-btn-ghost cp-prof-btn-shrink" @onclick="ExportDataAsync">Export</button>
+        </div>
+
+        <div class="cp-prof-account-row">
+            <div>
+                <div class="cp-prof-account-label cp-prof-danger-label">Delete account</div>
+                <div class="cp-prof-account-sub">Permanently remove your data and account</div>
+            </div>
+            <button class="cp-prof-btn-danger cp-prof-btn-shrink" @onclick="() => _showDeleteModal = true">Delete</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- ── Delete account modal ── -->
+@if (_showDeleteModal)
+{
+    <div class="cp-modal-overlay" @onclick="CloseDeleteModal">
+        <div class="cp-modal" @onclick:stopPropagation="true">
+            <div class="cp-modal-handle"></div>
+            <div class="cp-modal-title cp-modal-title-danger">Delete account</div>
+            <p class="cp-modal-sub">
+                This action is permanent and cannot be undone. All your bookings, preferences, and personal data will be removed.<br /><br />
+                Type <strong>DELETE</strong> below to confirm.
+            </p>
+            <input class="cp-modal-textarea"
+                   @bind="_deleteConfirmText"
+                   placeholder="Type DELETE to confirm" />
+            @if (_deleteError is not null)
+            {
+                <div class="cp-modal-error">@_deleteError</div>
+            }
+            <div class="cp-modal-actions">
+                <button class="cp-modal-btn-ghost" @onclick="CloseDeleteModal">Cancel</button>
+                <button class="cp-modal-btn-danger" @onclick="ConfirmDeleteAsync"
+                        disabled="@(_deleteConfirmText != "DELETE")">
+                    Delete my account
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ── Snackbar ── -->
+@if (_snackMessage is not null)
+{
+    <div class="cp-prof-snack">@_snackMessage</div>
+}
+
+@code {
+    private static string Slugify(string name)
+    {
+        var slug = name.ToLowerInvariant();
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"[^a-z0-9\s-]", "");
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"\s+", "-");
+        return slug.Trim('-');
+    }
+
+    private BooknovaApiClient.ClientProfileDto? _profile;
+    private string _firstName = string.Empty;
+    private string _lastName = string.Empty;
+    private string _prefService = string.Empty;
+    private string _prefStaffGender = string.Empty;
+    private string _prefWindow = string.Empty;
+    private bool _isSavingName;
+    private bool _isSavingPrefs;
+    private string? _error;
+
+    // New UI state
+    private string _allergies = string.Empty;
+    private bool _emailNotif = true;
+    private bool _smsNotif = false;
+    private bool _pushNotif = true;
+    private bool _showNameSection = false;
+    private bool _showDeleteModal = false;
+    private string _deleteConfirmText = string.Empty;
+    private string? _deleteError;
+    private string? _snackMessage;
+    private System.Threading.CancellationTokenSource? _snackCts;
+    private bool _isSavingNotifications;
+    private List<BooknovaApiClient.FamilyMemberDto> _familyMembers = [];
+    private List<BooknovaApiClient.ClientDiscoverySalonDto> _favoriteSalons = [];
+    private string _newFamilyName = string.Empty;
+    private string _newFamilyRelation = "Family";
+    private List<BooknovaApiClient.ClientBookingDto> _bookings = [];
+    private int _loyaltyPoints;
+    private List<BooknovaApiClient.ClientPackageDto> _packages = [];
+    private bool _packagesLoading;
+
+    private string Initials
+    {
+        get
+        {
+            var f = _firstName.Length > 0 ? _firstName[0].ToString().ToUpper() : "";
+            var l = _lastName.Length > 0 ? _lastName[0].ToString().ToUpper() : "";
+            return f.Length > 0 || l.Length > 0 ? f + l : "?";
+        }
+    }
+
+    private string FullName
+    {
+        get
+        {
+            var full = $"{_firstName} {_lastName}".Trim();
+            return full.Length > 0 ? full : (_profile?.Email ?? "Guest");
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        _profile = await Api.GetClientProfileAsync();
+        _firstName = AuthState.User?.FindFirst("given_name")?.Value ?? string.Empty;
+        _lastName = AuthState.User?.FindFirst("family_name")?.Value ?? string.Empty;
+        if (_profile?.ClientId is Guid clientId)
+        {
+            _familyMembers = [.. (await Api.GetFamilyMembersAsync(clientId) ?? [])];
+            _bookings     = [.. (await Api.GetClientBookingsAsync(clientId) ?? [])];
+            var details = await Api.GetClientDetailsAsync(clientId);
+            if (details is not null)
+            {
+                _prefService = details.Preferences.FirstOrDefault(x => x.Key == "service_category")?.Value ?? _prefService;
+                _prefStaffGender = details.Preferences.FirstOrDefault(x => x.Key == "staff_gender")?.Value ?? _prefStaffGender;
+                _prefWindow = details.Preferences.FirstOrDefault(x => x.Key == "time_window")?.Value ?? _prefWindow;
+                _allergies = details.Preferences.FirstOrDefault(x => x.Key == "allergies")?.Value ?? _allergies;
+            }
+            var notif = await Api.GetNotificationPreferencesAsync(clientId);
+            if (notif is not null)
+            {
+                _emailNotif = notif.EmailEnabled;
+                _smsNotif = notif.SmsEnabled;
+                _pushNotif = notif.PushEnabled;
+            }
+            var wallet = await Api.GetLoyaltyWalletByClientAsync(clientId);
+            _loyaltyPoints = wallet?.Points ?? 0;
+
+            _packagesLoading = true;
+            StateHasChanged();
+            _packages = [.. (await Api.GetClientPackagesAsync(clientId) ?? [])];
+            _packagesLoading = false;
+        }
+
+        var discovery = await Api.GetClientDiscoveryAsync() ?? [];
+        var rawFav = await JS.InvokeAsync<string?>("localStorage.getItem", "bn_client_favorites") ?? string.Empty;
+        var favIds = rawFav.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty)
+            .Where(x => x != Guid.Empty)
+            .ToHashSet();
+        _favoriteSalons = discovery.Where(x => favIds.Contains(x.Id)).OrderByDescending(x => x.AverageRating).ToList();
+    }
+
+    private async Task AddFamilyMemberAsync()
+    {
+        _error = null;
+        if (_profile?.ClientId is not Guid clientId) return;
+
+        var name = _newFamilyName.Trim();
+        var relation = string.IsNullOrWhiteSpace(_newFamilyRelation) ? "Family" : _newFamilyRelation.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _error = "Family member name is required.";
+            return;
+        }
+
+        var created = await Api.CreateFamilyMemberAsync(new(clientId, name, relation));
+        if (created is null)
+        {
+            _error = Api.LastError ?? "Could not add family member.";
+            return;
+        }
+
+        _newFamilyName = string.Empty;
+        _newFamilyRelation = "Family";
+        _familyMembers = [.. (await Api.GetFamilyMembersAsync(clientId) ?? [])];
+        await ShowSnackAsync("Family member added.");
+    }
+
+    private async Task RemoveFamilyMemberAsync(Guid familyMemberId)
+    {
+        if (!await Api.DeleteFamilyMemberAsync(familyMemberId))
+        {
+            _error = Api.LastError ?? "Could not remove family member.";
+            return;
+        }
+
+        _familyMembers = _familyMembers.Where(x => x.Id != familyMemberId).ToList();
+        await ShowSnackAsync("Family member removed.");
+    }
+
+    private async Task SaveNameAsync()
+    {
+        _error = null;
+
+        _firstName = _firstName.Trim();
+        _lastName = _lastName.Trim();
+
+        if (_firstName.Length < 2 || _lastName.Length < 2)
+        {
+            _error = "First name and last name must be at least 2 characters.";
+            return;
+        }
+
+        _isSavingName = true;
+        var ok = await Api.UpdateProfileAsync(_firstName, _lastName);
+        _isSavingName = false;
+
+        if (!ok)
+        {
+            _error = Api.LastError ?? "Could not update profile.";
+            return;
+        }
+
+        _showNameSection = false;
+        await ShowSnackAsync("Name saved. Re-login to refresh header claims everywhere.");
+    }
+
+    private async Task SavePreferenceAsync(Guid clientId, string key, string value)
+    {
+        _error = null;
+
+        value = value.Trim();
+        if (value.Length > 120)
+        {
+            _error = "Preference value is too long.";
+            return;
+        }
+
+        _isSavingPrefs = true;
+        var res = await Api.SetClientPreferenceAsync(clientId, key, new(value));
+        _isSavingPrefs = false;
+
+        if (res is null)
+        {
+            _error = Api.LastError ?? "Could not save preference.";
+            return;
+        }
+
+        await ShowSnackAsync("Preference saved.");
+    }
+
+    private Task SaveServicePrefAsync() =>
+        _profile?.ClientId is Guid clientId
+            ? SavePreferenceAsync(clientId, "service_category", _prefService)
+            : Task.CompletedTask;
+
+    private Task SaveGenderPrefAsync() =>
+        _profile?.ClientId is Guid clientId
+            ? SavePreferenceAsync(clientId, "staff_gender", _prefStaffGender)
+            : Task.CompletedTask;
+
+    private Task SaveWindowPrefAsync() =>
+        _profile?.ClientId is Guid clientId
+            ? SavePreferenceAsync(clientId, "time_window", _prefWindow)
+            : Task.CompletedTask;
+
+    private async Task SaveAllergiesAsync()
+    {
+        if (_profile?.ClientId is not Guid clientId) return;
+        await SavePreferenceAsync(clientId, "allergies", _allergies);
+        await ShowSnackAsync("Allergies & notes saved.");
+    }
+
+    private async Task SaveNotificationPrefsAsync()
+    {
+        if (_isSavingNotifications || _profile?.ClientId is not Guid clientId) return;
+        _isSavingNotifications = true;
+        var updated = await Api.UpdateNotificationPreferencesAsync(new(clientId, _emailNotif, _smsNotif, _pushNotif));
+        _isSavingNotifications = false;
+        if (updated is null)
+        {
+            _error = Api.LastError ?? "Could not save notification preferences.";
+            return;
+        }
+        await ShowSnackAsync("Notification preferences updated.");
+    }
+
+    private async Task ExportDataAsync()
+    {
+        if (_profile?.ClientId is not Guid clientId)
+        {
+            await ShowSnackAsync("No client profile linked.");
+            return;
+        }
+        var export = await Api.ExportClientDataAsync(clientId);
+        if (export is null)
+        {
+            _error = Api.LastError ?? "Could not export your data right now.";
+            return;
+        }
+        var payload = System.Text.Json.JsonSerializer.Serialize(export, new System.Text.Json.JsonSerializerOptions
+        {
+            WriteIndented = true
+        });
+        var fileSafeName = string.Join("_", (export.FullName ?? "client_export")
+            .Split(global::System.IO.Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries))
+            .Trim('_');
+        var fileName = $"{(string.IsNullOrWhiteSpace(fileSafeName) ? "client_export" : fileSafeName)}_{DateTime.UtcNow:yyyyMMdd}.json";
+        await JS.InvokeVoidAsync("booknova.downloadTextFile", fileName, "application/json;charset=utf-8", payload);
+        await ShowSnackAsync("Export downloaded.");
+    }
+
+    private void CloseDeleteModal()
+    {
+        _showDeleteModal = false;
+        _deleteConfirmText = string.Empty;
+        _deleteError = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_deleteConfirmText != "DELETE")
+        {
+            _deleteError = "Type DELETE exactly to confirm.";
+            return;
+        }
+        if (_profile?.ClientId is Guid clientId)
+        {
+            var deleted = await Api.DeleteClientAccountAsync(clientId);
+            if (!deleted)
+            {
+                _deleteError = Api.LastError ?? "Could not delete account right now.";
+                return;
+            }
+        }
+        _showDeleteModal = false;
+        await AuthState.LogoutAsync();
+        Nav.NavigateTo("/login", replace: true);
+    }
+
+    private async Task ShowSnackAsync(string message)
+    {
+        _snackCts?.Cancel();
+        _snackCts = new System.Threading.CancellationTokenSource();
+        var token = _snackCts.Token;
+
+        _snackMessage = message;
+        StateHasChanged();
+
+        try
+        {
+            await Task.Delay(2800, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        _snackMessage = null;
+        StateHasChanged();
+    }
+}

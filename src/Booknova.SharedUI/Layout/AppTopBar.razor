@@ -1,24 +1,30 @@
-@inject IAuthStateService AuthState
+﻿@inject IAuthStateService AuthState
 @inject NavigationManager Nav
 @inject IDialogService DialogService
 
-<MudAppBar Elevation="0" Style="border-bottom: 1px solid #EEF0F3; background: #FFFFFF;">
+<MudAppBar Elevation="0" Style="border-bottom: 1px solid #F0EADB; background: #FFFFFF;">
 
     <MudIconButton Icon="@Icons.Material.Filled.Menu"
                    Color="Color.Inherit"
                    Edge="Edge.Start"
-                   Style="color: #374151;"
+                   Style="color: #2F3D35;"
                    OnClick="@(() => OnMenuToggle.InvokeAsync())" />
+
+    <!-- Logo wordmark -->
+    <a href="/" style="display:flex;align-items:center;gap:6px;text-decoration:none;margin:0 6px 0 2px;flex-shrink:0;">
+        <img src="/_content/Booknova.SharedUI/logo.png" alt="Aura" style="height:28px;width:auto;" />
+        <img src="/_content/Booknova.SharedUI/aura.png" alt="Aura" style="height:18px;width:auto;" />
+    </a>
 
     <!-- Global search -->
     <div @onclick="OpenSearchAsync"
          class="booknova-topbar-search"
-         style="align-items: center; gap: 8px; flex: 1; max-width: 480px; margin: 0 16px; height: 38px; padding: 0 14px; background: #FAFAFB; border: 1px solid #E5E7EB; border-radius: 12px; color: #9CA3AF; font-size: 13px; font-family: 'Inter', system-ui, sans-serif; cursor: pointer; user-select: none;">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+         style="align-items: center; gap: 8px; flex: 1; max-width: 480px; margin: 0 16px; height: 38px; padding: 0 14px; background: #FAFAFB; border: 1px solid #E5DECC; border-radius: 12px; color: #A09886; font-size: 13px; font-family: 'Inter', system-ui, sans-serif; cursor: pointer; user-select: none;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>
         </svg>
         <span style="flex: 1;">Search clients, bookings…</span>
-        <span style="padding: 2px 6px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 4px; font-size: 10px; font-family: ui-monospace, monospace; color: #9CA3AF;">⌘K</span>
+        <span style="padding: 2px 6px; background: #FFFFFF; border: 1px solid #E5DECC; border-radius: 4px; font-size: 10px; font-family: ui-monospace, monospace; color: #A09886;">⌘K</span>
     </div>
 
     <MudSpacer />
@@ -27,7 +33,7 @@
     <MudButton Variant="Variant.Outlined"
                Size="Size.Small"
                StartIcon="@Icons.Material.Filled.Add"
-               Class="booknova-gradient-button"
+               Class="booknova-gradient-button booknova-topbar-cta"
                Style="font-weight: 700; font-size: 13px; border-radius: 12px; height: 38px; margin-right: 8px; text-transform: none;"
                OnClick="OpenNewBookingAsync">
         New booking
@@ -35,47 +41,47 @@
 
     <!-- Notifications -->
     <div style="position: relative; margin-right: 4px;">
-        <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
-            <ActivatorContent>
-                <MudIconButton Icon="@Icons.Material.Outlined.Notifications"
-                               Color="Color.Inherit"
-                               Style="color: #374151;"
-                               OnClick="@(() => _hasUnread = false)" />
-            </ActivatorContent>
-            <ChildContent>
-                <div style="width: 320px; background: #FFFFFF;">
-                    <div style="padding: 14px 16px 10px; border-bottom: 1px solid #EEF0F3; display: flex; justify-content: space-between; align-items: center;">
-                        <span style="font-family: 'Plus Jakarta Sans', system-ui; font-size: 14px; font-weight: 700; color: #111827;">Notifications</span>
-                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" OnClick="MarkAllReadAsync" Style="font-size: 11px; text-transform: none; font-weight: 700; min-width: 0; padding: 2px 4px;">
-                            Mark all read
-                        </MudButton>
-                    </div>
-                    @foreach (var n in _notifications)
-                    {
-                        <button type="button" @onclick="@(() => MarkRead(n))"
-                                style="width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid #EEF0F3; display: flex; gap: 10px; background: @(n.IsRead ? "#fff" : "#FAFAFF"); text-align: left; cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
-                            <div style="width: 32px; height: 32px; border-radius: 50%; background: @n.Bg; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">@n.Icon</div>
-                            <div style="flex: 1; min-width: 0;">
-                                <div style="font-size: 12px; font-weight: 600; color: #111827;">@n.Title</div>
-                                <div style="font-size: 11px; color: #6B7280; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@n.Body</div>
-                                <div style="font-size: 10px; color: #9CA3AF; margin-top: 3px;">@n.Time</div>
-                            </div>
-                            @if (!n.IsRead)
-                            {
-                                <span style="width: 8px; height: 8px; border-radius: 999px; background: #F59E8B; margin-top: 12px; flex-shrink: 0;"></span>
-                            }
-                        </button>
-                    }
-                    @if (_notifications.Count == 0)
-                    {
-                        <div style="padding: 24px; text-align: center; font-size: 13px; color: #9CA3AF;">No notifications</div>
-                    }
-                </div>
-            </ChildContent>
-        </MudMenu>
+        <MudIconButton Icon="@Icons.Material.Outlined.Notifications"
+                       Color="Color.Inherit"
+                       Style="color: #2F3D35;"
+                       OnClick="ToggleNotifications" />
         @if (_hasUnread)
         {
-            <div style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 999px; background: #F59E8B; border: 2px solid #FFFFFF; pointer-events: none;"></div>
+            <div style="position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 999px; background: #B89968; border: 2px solid #FFFFFF; pointer-events: none;"></div>
+        }
+        @if (_notifOpen)
+        {
+            <div @onclick="() => _notifOpen = false"
+                 style="position: fixed; inset: 0; z-index: 1299;" />
+            <div style="position: absolute; top: calc(100% + 6px); right: 0; width: 320px; background: #FFFFFF; border: 1px solid #E5DECC; border-radius: 16px; box-shadow: 0 8px 32px rgba(17,24,39,0.14); z-index: 1300; overflow: hidden;">
+                <div style="padding: 14px 16px 10px; border-bottom: 1px solid #F0EADB; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-family: 'Plus Jakarta Sans', system-ui; font-size: 14px; font-weight: 700; color: #14201A;">Notifications</span>
+                    <button @onclick="MarkAllReadAsync" @onclick:stopPropagation="true"
+                            style="border: none; background: none; color: #B89968; font-size: 11px; font-weight: 700; cursor: pointer; padding: 2px 6px; font-family: 'Inter', system-ui, sans-serif;">
+                        Mark all read
+                    </button>
+                </div>
+                @foreach (var n in _notifications)
+                {
+                    <button type="button" @onclick="@(() => MarkRead(n))" @onclick:stopPropagation="true"
+                            style="width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid #F0EADB; display: flex; gap: 10px; background: @(n.IsRead ? "#fff" : "#FBF8F1"); text-align: left; cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
+                        <div style="width: 32px; height: 32px; border-radius: 50%; background: @n.Bg; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;">@n.Icon</div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-size: 12px; font-weight: 600; color: #14201A;">@n.Title</div>
+                            <div style="font-size: 11px; color: #6B7567; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@n.Body</div>
+                            <div style="font-size: 10px; color: #A09886; margin-top: 3px;">@n.Time</div>
+                        </div>
+                        @if (!n.IsRead)
+                        {
+                            <span style="width: 8px; height: 8px; border-radius: 999px; background: #B89968; margin-top: 12px; flex-shrink: 0;"></span>
+                        }
+                    </button>
+                }
+                @if (_notifications.Count == 0)
+                {
+                    <div style="padding: 24px; text-align: center; font-size: 13px; color: #A09886;">No notifications</div>
+                }
+            </div>
         }
     </div>
 
@@ -83,18 +89,18 @@
     <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Class="ml-1">
         <ActivatorContent>
             <MudButton Variant="Variant.Text" Style="min-width: 36px; width: 36px; height: 36px; padding: 0; border-radius: 999px;">
-                <MudAvatar Style="background: #7C3AED; color: #FFFFFF; cursor: pointer; width: 36px; height: 36px; font-size: 0.875rem; font-weight: 600;">
+                <MudAvatar Style="background: #0E3D2C; color: #FFFFFF; cursor: pointer; width: 36px; height: 36px; font-size: 0.875rem; font-weight: 600;">
                     @_initials
                 </MudAvatar>
             </MudButton>
         </ActivatorContent>
         <ChildContent>
-            <div style="padding: 12px 16px 8px; border-bottom: 1px solid #EEF0F3; min-width: 200px;">
-                <div style="font-size: 13px; font-weight: 600; color: #111827;">@_fullName</div>
-                <div style="font-size: 11px; color: #6B7280;">@_email</div>
+            <div style="padding: 12px 16px 8px; border-bottom: 1px solid #F0EADB; min-width: 200px;">
+                <div style="font-size: 13px; font-weight: 600; color: #14201A;">@_fullName</div>
+                <div style="font-size: 11px; color: #6B7567;">@_email</div>
                 @if (_role is not null)
                 {
-                    <div style="margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #F5F3FF; color: #7C3AED; font-size: 10px; font-weight: 600; display: inline-block;">@_role</div>
+                    <div style="margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(14,61,44,0.08); color: #0E3D2C; font-size: 10px; font-weight: 600; display: inline-block;">@_role</div>
                 }
             </div>
             <MudMenuItem Icon="@Icons.Material.Filled.Person" Href="/settings">My profile</MudMenuItem>
@@ -117,12 +123,13 @@
     private string _email = "";
     private string? _role;
     private bool _hasUnread = true;
+    private bool _notifOpen;
 
     private List<Notif> _notifications =
     [
-        new("📅", "#EDE9FE", "New booking created", "Marta Kowalski · Cut & blow dry · 10:00", "2 min ago", false),
-        new("✅", "#D1FAE5", "Booking confirmed",   "Sofia Romano confirmed her 11:30 appointment", "15 min ago", false),
-        new("⚠️", "#FEF3C7", "No-show recorded",    "Erik Voss did not show for 09:00", "1 hr ago", true),
+        new("📅", "#E8F0EB", "New booking created", "Marta Kowalski · Cut & blow dry · 10:00", "2 min ago", false),
+        new("✅", "#E8F0EB", "Booking confirmed",   "Sofia Romano confirmed her 11:30 appointment", "15 min ago", false),
+        new("⚠️", "#FAF3E0", "No-show recorded",    "Erik Voss did not show for 09:00", "1 hr ago", true),
     ];
 
     protected override void OnInitialized()
@@ -140,6 +147,8 @@
     }
 
     private Task OpenNewBookingAsync() => OnNewBooking.InvokeAsync();
+
+    private void ToggleNotifications() => _notifOpen = !_notifOpen;
 
     private async Task OpenSearchAsync()
     {

@@ -179,7 +179,7 @@ public class AuthStateService(HttpClient http, IJSRuntime js) : IAuthStateServic
         try
         {
             var jwt      = handler.ReadJwtToken(token);
-            var identity = new ClaimsIdentity(jwt.Claims, "jwt");
+            var identity = new ClaimsIdentity(jwt.Claims, "jwt", ClaimTypes.Name, ClaimTypes.Role);
             User     = new ClaimsPrincipal(identity);
             TenantId = Guid.TryParse(jwt.Claims.FirstOrDefault(c => c.Type == "tenant_id")?.Value, out var tid)
                 ? tid : null;

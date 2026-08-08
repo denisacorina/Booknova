@@ -1,5 +1,7 @@
 using Booknova.Application.Common.Interfaces;
 using Booknova.Domain.Identity;
+using Booknova.Infrastructure.Audit;
+using Booknova.Infrastructure.Billing;
 using Booknova.Infrastructure.Persistence;
 using Booknova.Infrastructure.Persistence.Repositories;
 using Booknova.Infrastructure.Services;
@@ -9,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StackExchange.Redis;
+using Stripe;
 
 namespace Booknova.Infrastructure;
 
@@ -39,7 +42,9 @@ public static class InfrastructureServiceExtensions
 
         var redisConnectionString = configuration.GetConnectionString("Redis") ?? "127.0.0.1:6379";
         var redisMultiplexer = ConnectionMultiplexer.Connect(redisConnectionString);
-        
+
+        services.AddSingleton<IConnectionMultiplexer>(redisMultiplexer);
+
         services.AddDataProtection()
             .SetApplicationName("Booknova")
             .PersistKeysToStackExchangeRedis(redisMultiplexer, "DataProtection-Keys");
@@ -51,6 +56,7 @@ public static class InfrastructureServiceExtensions
 
         services.AddScoped<IBookingNotificationService, EmailNotificationService>();
         services.AddScoped<IReportNotificationService, EmailNotificationService>();
+        services.AddScoped<IEmployeeOnboardingService, EmailNotificationService>();
 
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IBookingRepository, BookingRepository>();
@@ -63,6 +69,28 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IRepository<Domain.Services.Service>>(sp =>
             sp.GetRequiredService<IServiceRepository>());
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IBlockedSlotRepository, BlockedSlotRepository>();
+        services.AddScoped<IEmployeeServiceOfferRepository, EmployeeServiceOfferRepository>();
+        services.AddScoped<ITemporaryHoldRepository, TemporaryHoldRepository>();
+        services.AddScoped<IEmployeePromotionRepository, EmployeeServicePromotionRepository>();
+        services.AddScoped<IRepository<Domain.Marketplace.EmployeeServicePromotion>>(sp =>
+            sp.GetRequiredService<IEmployeePromotionRepository>());
+        services.AddScoped<IReviewRepository, ReviewRepository>();
+        services.AddScoped<ISalonDiscoveryRepository, SalonDiscoveryRepository>();
+        services.AddScoped<IImportSessionRepository, ImportSessionRepository>();
+        services.AddScoped<IClientPackageRepository, ClientPackageRepository>();
+        services.AddScoped<IRepository<Domain.Notifications.Notification>, NotificationRepository>();
+        services.AddScoped<ICampaignRepository, CampaignRepository>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IAuditLogService, AuditLogService>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<ILoyaltyRepository, LoyaltyRepository>();
+
+        // Stripe
+        var stripeSettings = configuration.GetSection(StripeSettings.SectionName).Get<StripeSettings>() ?? new StripeSettings();
+        StripeConfiguration.ApiKey = stripeSettings.SecretKey;
+        services.Configure<StripeSettings>(configuration.GetSection(StripeSettings.SectionName));
+        services.AddScoped<IStripeService, StripeService>();
 
         return services;
     }

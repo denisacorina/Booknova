@@ -7,6 +7,7 @@ namespace Booknova.Application.Clients.Commands.AddClientNote;
 public sealed class AddClientNoteCommandHandler(
     IClientRepository clientRepository,
     ICurrentUserService currentUser,
+    ICurrentTenantService tenantService,
     IUnitOfWork unitOfWork)
     : IRequestHandler<AddClientNoteCommand, Result<ClientNoteDto>>
 {
@@ -15,12 +16,13 @@ public sealed class AddClientNoteCommandHandler(
         if (string.IsNullOrWhiteSpace(request.Content))
             return Result.Invalid(new ValidationError("Note content is required"));
 
+        var tenantId = tenantService.GetTenantIdOrThrow();
         var client = await clientRepository.GetByIdAsync(request.ClientId, ct);
-        if (client is null)
+        if (client is null || client.TenantId != tenantId)
             return Result.NotFound("Client not found");
 
         var note = client.AddNote(currentUser.GetUserIdOrThrow(), request.Content.Trim());
-        clientRepository.Update(client);
+        clientRepository.AddNote(note);
         await unitOfWork.SaveChangesAsync(ct);
 
         return Result.Success(new ClientNoteDto(

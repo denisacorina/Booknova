@@ -15,6 +15,8 @@ public class CreateBookingCommandHandlerTests
         var bookingRepository = Substitute.For<IBookingRepository>();
         var clientRepository = Substitute.For<IClientRepository>();
         var serviceRepository = Substitute.For<IRepository<Booknova.Domain.Services.Service>>();
+        var employeeRepository = Substitute.For<IEmployeeRepository>();
+        var salonRepository = Substitute.For<ISalonRepository>();
         var currentTenant = Substitute.For<ICurrentTenantService>();
         var unitOfWork = Substitute.For<IUnitOfWork>();
 
@@ -25,11 +27,26 @@ public class CreateBookingCommandHandlerTests
         client.Blacklist("Repeated no-shows");
         clientRepository.GetByIdAsync(client.Id, Arg.Any<CancellationToken>()).Returns(client);
 
+        var promotionRepository = Substitute.For<IEmployeePromotionRepository>();
+        var offerRepository = Substitute.For<IEmployeeServiceOfferRepository>();
+        var temporaryHoldRepository = Substitute.For<ITemporaryHoldRepository>();
+        var clientPackageRepository = Substitute.For<IClientPackageRepository>();
+        var notificationRepository = Substitute.For<IRepository<Booknova.Domain.Notifications.Notification>>();
+        var currentUser = Substitute.For<ICurrentUserService>();
+
         var handler = new CreateBookingCommandHandler(
             bookingRepository,
             clientRepository,
             serviceRepository,
+            promotionRepository,
+            employeeRepository,
+            offerRepository,
+            salonRepository,
+            temporaryHoldRepository,
+            clientPackageRepository,
+            notificationRepository,
             currentTenant,
+            currentUser,
             unitOfWork);
 
         var command = new CreateBookingCommand(

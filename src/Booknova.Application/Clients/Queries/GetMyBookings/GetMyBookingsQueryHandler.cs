@@ -31,7 +31,12 @@ public sealed class GetMyBookingsQueryHandler(
             var firstSlot = booking.Slots.FirstOrDefault();
             var service = firstSlot is not null ? await services.GetByIdAsync(firstSlot.ServiceId, ct) : null;
             var employee = await employees.GetByIdAsync(booking.EmployeeId, ct);
-            var salon = await salons.GetByIdAsync(booking.SalonId, ct);
+            var salon = await salons.GetWithLocationsAsync(booking.SalonId, ct);
+
+            var serviceIds = booking.Slots.Select(s => s.ServiceId).Distinct().ToList<Guid>();
+            var location = salon?.Locations.FirstOrDefault(l => l.Id == booking.LocationId)
+                        ?? salon?.Locations.FirstOrDefault();
+            var locationCity = location?.Address.City;
 
             result.Add(new MyBookingDto(
                 booking.Id,
@@ -43,7 +48,11 @@ public sealed class GetMyBookingsQueryHandler(
                 booking.Status.ToString(),
                 booking.TotalPrice.Amount,
                 booking.AdvancePaymentRequired,
-                booking.AdvancePaymentAmount));
+                booking.AdvancePaymentAmount,
+                booking.EmployeeId,
+                booking.LocationId,
+                serviceIds,
+                locationCity));
         }
 
         return Result.Success<IList<MyBookingDto>>(result);

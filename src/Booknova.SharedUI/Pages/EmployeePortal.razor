@@ -1,0 +1,1455 @@
+﻿@page "/employee/my-schedule"
+@layout AppLayout
+@attribute [Authorize(Roles = "Employee")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+@inject IAuthStateService AuthState
+@inject IDialogService DialogService
+
+<style>
+    .emp-two-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+    .emp-booking-row { display:grid; grid-template-columns:72px 1fr 110px auto; align-items:center; gap:12px; padding:14px 20px; }
+    .emp-tab-btn { display:flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:none; font-size:13px; font-weight:600; cursor:pointer; font-family:'Inter',system-ui,sans-serif; transition:all 0.15s; white-space:nowrap; }
+    .emp-tab-btn.active { background:#fff; color:#14201A; box-shadow:0 2px 8px rgba(0,0,0,0.10); }
+    .emp-tab-btn.inactive { background:transparent; color:#6B7567; }
+    .emp-tab-btn:hover:not(.active) { background:rgba(255,255,255,0.5); color:#2F3D35; }
+    .emp-stat-card { padding:14px 18px; border-radius:14px; text-align:center; min-width:76px; }
+    .emp-form-label { font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif; }
+    .emp-section-card { background:#fff; border:1px solid #EDE8DC; border-radius:18px; overflow:hidden; }
+    .emp-section-head { padding:20px 24px 0; }
+    .emp-section-title { font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A; }
+    .emp-section-sub { font-size:12px; color:#A09886; margin-top:3px; line-height:1.5; }
+    .emp-section-body { padding:20px 24px 24px; }
+    .emp-day-row { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid #F0EADB; border-radius:12px; transition:background 0.1s; }
+    .emp-day-row.off { background:#FAFAFB; }
+    .emp-day-row.on { background:#fff; }
+    .emp-time-input { padding:7px 10px; border:1.5px solid #E5DECC; border-radius:9px; font-size:13px; color:#14201A; font-family:'Inter',system-ui,sans-serif; background:#FAFAFB; outline:none; transition:border 0.15s; }
+    .emp-time-input:focus { border-color:#0E3D2C; background:#fff; }
+    .emp-hday-chip { display:flex; align-items:center; gap:10px; padding:11px 14px; border:1px solid #F0EADB; border-radius:12px; background:#fff; }
+    .emp-svc-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border:1px solid #F0EADB; border-radius:12px; background:#fff; transition:box-shadow 0.15s; }
+    .emp-svc-row:hover { box-shadow:0 2px 8px rgba(14,61,44,0.07); }
+    .emp-promo-row { display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid #F0EADB; border-radius:12px; background:#fff; }
+    @@media (max-width:900px) {
+        .emp-two-col { grid-template-columns:1fr; }
+        .emp-booking-row { grid-template-columns:1fr; gap:8px; padding:12px 14px; }
+    }
+    @@media (max-width:600px) {
+        .emp-tab-btn { padding:7px 10px; font-size:12px; }
+    }
+</style>
+
+<PageTitle>My Schedule — Aura</PageTitle>
+
+@if (_isLoading)
+{
+    <!-- Loading skeleton -->
+    <div style="background:#fff;border:1px solid #EDE8DC;border-radius:20px;padding:24px;margin-bottom:20px;">
+        <div style="display:flex;align-items:center;gap:16px;">
+            <MudSkeleton Width="60px" Height="60px" Style="border-radius:50%;flex-shrink:0;" />
+            <div style="flex:1;"><MudSkeleton Width="160px" Height="20px" /><MudSkeleton Width="220px" Height="14px" Style="margin-top:6px;" /></div>
+        </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <MudSkeleton Height="320px" Style="border-radius:18px;" />
+        <MudSkeleton Height="320px" Style="border-radius:18px;" />
+    </div>
+}
+else if (_employee is null)
+{
+    <div style="background:#fff;border:1px solid #EDE8DC;border-radius:20px;padding:72px 24px;text-align:center;">
+        <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#F5F0E8,#EDE8DC);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:17px;font-weight:800;color:#14201A;margin-bottom:6px;">Profile not found</div>
+        <div style="font-size:13px;color:#A09886;max-width:280px;margin:0 auto;line-height:1.6;">Your account isn't linked to an employee record yet. Contact your manager to get set up.</div>
+    </div>
+}
+else
+{
+    <!-- ═══ HERO PROFILE BANNER ═══ -->
+    <div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%);border-radius:20px;padding:24px;margin-bottom:20px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:rgba(184,153,104,0.06);pointer-events:none;"></div>
+        <div style="position:absolute;bottom:-60px;left:30%;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,0.03);pointer-events:none;"></div>
+
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:relative;">
+            <!-- Avatar -->
+            <div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#B89968,#E8D6AC);color:#072418;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;font-family:'Plus Jakarta Sans',system-ui,sans-serif;flex-shrink:0;box-shadow:0 0 0 3px rgba(184,153,104,0.3);">
+                @_initials
+            </div>
+            <!-- Name + role -->
+            <div style="flex:1;min-width:0;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:18px;font-weight:800;color:#fff;line-height:1.2;">@_employee.FullName</div>
+                <div style="font-size:12px;color:rgba(232,214,172,0.8);margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span>@(_employee.Specialty ?? "Staff")</span>
+                    <span style="width:3px;height:3px;border-radius:50%;background:rgba(184,153,104,0.5);flex-shrink:0;"></span>
+                    <span>@_employee.CommissionPercentage% commission</span>
+                    <span style="width:3px;height:3px;border-radius:50%;background:rgba(184,153,104,0.5);flex-shrink:0;"></span>
+                    <span>@TypeLabel(_employee.EmployeeType)</span>
+                </div>
+            </div>
+            <!-- Stats row -->
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <div style="padding:10px 16px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);text-align:center;min-width:68px;backdrop-filter:blur(4px);">
+                    <div style="font-size:22px;font-weight:800;color:#fff;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1;">@_todayBookingCount</div>
+                    <div style="font-size:9px;font-weight:700;color:rgba(232,214,172,0.7);text-transform:uppercase;letter-spacing:0.5px;margin-top:3px;">Today</div>
+                </div>
+                <div style="padding:10px 16px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);text-align:center;min-width:68px;backdrop-filter:blur(4px);">
+                    <div style="font-size:22px;font-weight:800;color:#E8D6AC;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1;">@_workingDays</div>
+                    <div style="font-size:9px;font-weight:700;color:rgba(232,214,172,0.7);text-transform:uppercase;letter-spacing:0.5px;margin-top:3px;">Work days</div>
+                </div>
+                <div style="padding:10px 16px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);text-align:center;min-width:68px;backdrop-filter:blur(4px);">
+                    <div style="font-size:22px;font-weight:800;color:#6EE7B7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1;">@_activeDiscountCount</div>
+                    <div style="font-size:9px;font-weight:700;color:rgba(232,214,172,0.7);text-transform:uppercase;letter-spacing:0.5px;margin-top:3px;">Discounts</div>
+                </div>
+                @if (_nextBooking is not null)
+                {
+                    <div style="padding:10px 16px;border-radius:14px;background:rgba(184,153,104,0.18);border:1px solid rgba(184,153,104,0.3);min-width:130px;backdrop-filter:blur(4px);">
+                        <div style="font-size:9px;font-weight:700;color:#E8D6AC;text-transform:uppercase;letter-spacing:0.5px;">Next up</div>
+                        <div style="font-size:16px;font-weight:800;color:#fff;margin-top:2px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@_nextBooking.StartsAt.ToString("HH:mm")</div>
+                        <div style="font-size:11px;color:rgba(232,214,172,0.75);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@_nextBooking.ClientName</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ TAB BAR ═══ -->
+    <div style="display:flex;gap:4px;padding:5px;background:linear-gradient(135deg,#F5F0E8,#EDE8DC);border-radius:14px;margin-bottom:22px;overflow-x:auto;scrollbar-width:none;">
+        @foreach (var (icon, label) in new (string,string)[] {
+            ("<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='18' rx='2'/><path d='M3 9h18M8 2v4M16 2v4'/></svg>", "Schedule"),
+            ("<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2v10l4 2'/><circle cx='12' cy='12' r='10'/></svg>", "Days Off"),
+            ("<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z'/><path d='M9 9h6M9 12h6M9 15h4'/></svg>", "Services"),
+            ("<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z'/><circle cx='7' cy='7' r='1.5' fill='currentColor'/></svg>", "Discounts"),
+            ("<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><path d='M12 8v4l3 3'/></svg>", "New Booking"),
+            ("<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/></svg>", "Bookings"),
+            ("<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><line x1='12' y1='1' x2='12' y2='23'/><path d='M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6'/></svg>", "Earnings")
+        })
+        {
+            var active = _tab == label;
+            <button @onclick="() => _tab = label" class="emp-tab-btn @(active ? "active" : "inactive")">
+                @((MarkupString)icon)
+                @label
+            </button>
+        }
+    </div>
+
+    <!-- ═══════════════════════════════ SCHEDULE TAB ═══════════════════════════════ -->
+    @if (_tab == "Schedule")
+    {
+        <div class="emp-section-card">
+            <div class="emp-section-head" style="padding:24px 24px 0;">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <div>
+                        <div class="emp-section-title">Working hours</div>
+                        <div class="emp-section-sub">Set which days you work and your start/end times.</div>
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveScheduleAsync"
+                               Disabled="@_savingSchedule"
+                               Style="border-radius:10px;text-transform:none;font-weight:700;padding:9px 22px;flex-shrink:0;">
+                        @(_savingSchedule ? "Saving…" : "Save schedule")
+                    </MudButton>
+                </div>
+            </div>
+            <div class="emp-section-body">
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    @foreach (var day in _scheduleRows)
+                    {
+                        <div class="emp-day-row @(day.IsOff ? "off" : "on")">
+                            <!-- Day label + status dot -->
+                            <div style="width:100px;display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                                <div style="width:8px;height:8px;border-radius:50%;background:@(day.IsOff ? "#E5DECC" : "#0E3D2C");flex-shrink:0;"></div>
+                                <span style="font-size:13px;font-weight:700;color:@(day.IsOff ? "#A09886" : "#14201A");font-family:'Inter',system-ui,sans-serif;">@day.Day</span>
+                            </div>
+                            <!-- Toggle -->
+                            <div style="flex-shrink:0;">
+                                <MudSwitch @bind-Value="day.IsOff" Color="Color.Primary" Style="margin:0;" />
+                            </div>
+                            <!-- Status label or time pickers -->
+                            @if (day.IsOff)
+                            {
+                                <span style="font-size:12px;color:#A09886;font-family:'Inter',system-ui,sans-serif;font-style:italic;">Day off</span>
+                            }
+                            else
+                            {
+                                <div style="display:flex;align-items:center;gap:8px;flex:1;flex-wrap:wrap;">
+                                    <input type="time" value="@day.StartsAt" @onchange="e => day.StartsAt = e.Value?.ToString() ?? day.StartsAt" class="emp-time-input" />
+                                    <span style="font-size:12px;color:#B89968;font-weight:600;">→</span>
+                                    <input type="time" value="@day.EndsAt" @onchange="e => day.EndsAt = e.Value?.ToString() ?? day.EndsAt" class="emp-time-input" />
+                                    <span style="font-size:11px;color:#6B7567;margin-left:4px;">
+                                        @{
+                                            var dur = 0.0;
+                                            if (TimeSpan.TryParse(day.StartsAt, out var s) && TimeSpan.TryParse(day.EndsAt, out var e2) && e2 > s)
+                                                dur = (e2 - s).TotalHours;
+                                        }
+                                        @if (dur > 0) { <span>@dur.ToString("0.#") hrs</span> }
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ═══════════════════════════════ DAYS OFF TAB ═══════════════════════════════ -->
+    else if (_tab == "Days Off")
+    {
+        <div class="emp-two-col">
+            <!-- Form -->
+            <div class="emp-section-card">
+                <div class="emp-section-head">
+                    <div class="emp-section-title">Request a day off</div>
+                    <div class="emp-section-sub">Mark a date as unavailable — vacation, personal, or sick day.</div>
+                </div>
+                <div class="emp-section-body">
+                    <div style="display:flex;flex-direction:column;gap:14px;">
+                        <div>
+                            <div class="emp-form-label">Date</div>
+                            <input type="date" @bind="_holidayDate"
+                                   style="width:100%;padding:9px 12px;border:1.5px solid #E5DECC;border-radius:10px;font-size:13px;color:#14201A;font-family:'Inter',system-ui,sans-serif;background:#FAFAFB;box-sizing:border-box;outline:none;" />
+                        </div>
+                        <div>
+                            <div class="emp-form-label">Reason (optional)</div>
+                            <MudTextField @bind-Value="_holidayNote" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                          FullWidth="true" Placeholder="e.g. Vacation, Doctor appointment…" />
+                        </div>
+                    </div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddHolidayAsync"
+                               Disabled="@(_holidayDate == default)"
+                               Style="border-radius:10px;text-transform:none;font-weight:700;width:100%;margin-top:20px;padding:11px;">
+                        <svg style="margin-right:6px;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                        Add day off
+                    </MudButton>
+                </div>
+            </div>
+
+            <!-- List -->
+            <div class="emp-section-card">
+                <div class="emp-section-head">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="emp-section-title">Upcoming days off</div>
+                        @if (_holidays.Count > 0)
+                        {
+                            <span style="padding:3px 10px;border-radius:999px;background:#FAF3E0;color:#B89968;font-size:11px;font-weight:700;">@_holidays.Count scheduled</span>
+                        }
+                    </div>
+                </div>
+                <div class="emp-section-body">
+                    @if (_holidays.Count == 0)
+                    {
+                        <div style="padding:32px 0;text-align:center;">
+                            <div style="width:44px;height:44px;border-radius:14px;background:#F5F0E8;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+                            </div>
+                            <div style="font-size:13px;font-weight:600;color:#6B7567;">No days off scheduled</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="display:flex;flex-direction:column;gap:8px;">
+                            @foreach (var h in _holidays.OrderBy(h => h.Date))
+                            {
+                                <div class="emp-hday-chip">
+                                    <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#FAF3E0,#F5EDD0);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;border:1px solid #E8D6AC;">
+                                        <div style="font-size:9px;font-weight:800;color:#B89968;text-transform:uppercase;letter-spacing:0.3px;">@h.Date.ToString("MMM")</div>
+                                        <div style="font-size:16px;font-weight:800;color:#0E3D2C;line-height:1;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@h.Date.Day</div>
+                                    </div>
+                                    <div style="flex:1;min-width:0;">
+                                        <div style="font-size:13px;font-weight:700;color:#14201A;">@h.Date.ToString("dddd, d MMMM yyyy")</div>
+                                        @if (!string.IsNullOrWhiteSpace(h.Note))
+                                        {
+                                            <div style="font-size:11px;color:#6B7567;margin-top:2px;">@h.Note</div>
+                                        }
+                                    </div>
+                                    <button @onclick="() => RemoveHolidayAsync(h)"
+                                            style="width:28px;height:28px;border-radius:8px;border:1px solid #F0EADB;background:#FAFAFB;cursor:pointer;color:#A09886;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;"
+                                            title="Remove">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ═══════════════════════════════ SERVICES TAB ═══════════════════════════════ -->
+    else if (_tab == "Services")
+    {
+        <div class="emp-two-col">
+            <div class="emp-section-card">
+                <div class="emp-section-head">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <div>
+                            <div class="emp-section-title">My services</div>
+                            <div class="emp-section-sub">Services assigned to you available for client booking.</div>
+                        </div>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateServiceDialogAsync"
+                                   Disabled="@(_salonId is null || !CanManageServices)"
+                                   Style="border-radius:10px;text-transform:none;font-weight:700;padding:8px 16px;flex-shrink:0;">
+                            <svg style="margin-right:5px;" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                            Add service
+                        </MudButton>
+                    </div>
+                    @if (!CanManageServices)
+                    {
+                        <div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:#FEF3C7;border:1px solid #FDE68A;font-size:12px;color:#92400E;line-height:1.5;">
+                            Service management is available for <strong>room-renter</strong> employees only.
+                        </div>
+                    }
+                </div>
+                <div class="emp-section-body">
+                    @if (_services.Count == 0)
+                    {
+                        <div style="padding:32px 0;text-align:center;">
+                            <div style="font-size:13px;color:#A09886;">No services available yet.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="display:flex;flex-direction:column;gap:8px;">
+                            @foreach (var s in _services.OrderBy(x => x.Name))
+                            {
+                                <div class="emp-svc-row">
+                                    <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#E8F5EE,#D4EDDF);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;border:1px solid #C3DFD0;">
+                                        <div style="font-size:8px;font-weight:800;color:#0E3D2C;text-transform:uppercase;letter-spacing:0.2px;">EUR</div>
+                                        <div style="font-size:14px;font-weight:800;color:#0E3D2C;line-height:1;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@s.Price.ToString("0")</div>
+                                    </div>
+                                    <div style="flex:1;min-width:0;">
+                                        <div style="font-size:13px;font-weight:700;color:#14201A;">@s.Name</div>
+                                        <div style="display:flex;align-items:center;gap:6px;margin-top:3px;">
+                                            <span style="padding:2px 8px;border-radius:999px;background:#F5F0E8;color:#6B7567;font-size:10px;font-weight:700;">@s.Category</span>
+                                            <span style="font-size:11px;color:#A09886;">@s.DurationMinutes min</span>
+                                        </div>
+                                    </div>
+                                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => OpenEditServiceDialogAsync(s))"
+                                               Disabled="@(!CanManageServices)"
+                                               Style="border-radius:8px;text-transform:none;font-weight:700;font-size:12px;">
+                                        Edit
+                                    </MudButton>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="emp-section-card">
+                <div class="emp-section-head">
+                    <div class="emp-section-title">Pricing info</div>
+                </div>
+                <div class="emp-section-body">
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                        @foreach (var (ico, title, body) in new (string,string,string)[] {
+                            ("<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='#0E3D2C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/></svg>","Live pricing","Changes update immediately in the booking flow for new appointments."),
+                            ("<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='#B89968' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z'/><circle cx='7' cy='7' r='1.5' fill='#B89968'/></svg>","Limited-time deals","Use the Discounts tab to offer time-limited promotional pricing."),
+                        })
+                        {
+                            <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;background:#FAFAFB;border:1px solid #F0EADB;">
+                                <div style="width:32px;height:32px;border-radius:9px;background:#fff;border:1px solid #EDE8DC;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                    @((MarkupString)ico)
+                                </div>
+                                <div>
+                                    <div style="font-size:13px;font-weight:700;color:#14201A;margin-bottom:2px;">@title</div>
+                                    <div style="font-size:12px;color:#6B7567;line-height:1.5;">@body</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ═══════════════════════════════ DISCOUNTS TAB ═══════════════════════════════ -->
+    else if (_tab == "Discounts")
+    {
+        <div class="emp-two-col">
+            <!-- Form -->
+            <div class="emp-section-card">
+                <div class="emp-section-head">
+                    <div class="emp-section-title">Create a discount</div>
+                    <div class="emp-section-sub">Offer a limited-time deal on one of your services.</div>
+                </div>
+                <div class="emp-section-body">
+                    <div style="display:flex;flex-direction:column;gap:14px;">
+                        <div>
+                            <div class="emp-form-label">Service</div>
+                            <MudSelect T="Guid" @bind-Value="_promoServiceId" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true">
+                                @foreach (var s in _employeeServices)
+                                {
+                                    <MudSelectItem Value="@s.Id">@s.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </div>
+                        <div>
+                            <div class="emp-form-label">Promotion title</div>
+                            <MudTextField @bind-Value="_promoTitle" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                          FullWidth="true" Placeholder="e.g. Spring Special" />
+                        </div>
+                        <div>
+                            <div class="emp-form-label">Discount percentage</div>
+                            <MudNumericField T="decimal" @bind-Value="_promoDiscount" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                             FullWidth="true" Min="1" Max="100"
+                                             Adornment="Adornment.End" AdornmentText="%" />
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <div>
+                                <div class="emp-form-label">Start date</div>
+                                <MudDatePicker Date="_promoStart" DateChanged="d => _promoStart = d"
+                                               Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                            </div>
+                            <div>
+                                <div class="emp-form-label">End date</div>
+                                <MudDatePicker Date="_promoEnd" DateChanged="d => _promoEnd = d"
+                                               Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (_employeeServices.Count == 0)
+                    {
+                        <div style="margin-top:14px;padding:12px 14px;border-radius:10px;background:#FEF3C7;border:1px solid #FDE68A;font-size:12px;color:#92400E;">
+                            No services are assigned to you yet. Contact your manager.
+                        </div>
+                    }
+
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreateDiscountAsync"
+                               Disabled="@(_promoServiceId == Guid.Empty || string.IsNullOrWhiteSpace(_promoTitle))"
+                               Style="border-radius:10px;text-transform:none;font-weight:700;width:100%;margin-top:18px;padding:11px;">
+                        Create discount
+                    </MudButton>
+                </div>
+            </div>
+
+            <!-- Active discounts list -->
+            <div class="emp-section-card">
+                <div class="emp-section-head">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="emp-section-title">Your discounts</div>
+                        @if (_promotions.Count > 0)
+                        {
+                            <span style="padding:3px 10px;border-radius:999px;background:#ECFDF5;color:#059669;font-size:11px;font-weight:700;">@_promotions.Count(p => p.IsActive) active</span>
+                        }
+                    </div>
+                </div>
+                <div class="emp-section-body">
+                    @if (_promotions.Count == 0)
+                    {
+                        <div style="padding:32px 0;text-align:center;">
+                            <div style="width:44px;height:44px;border-radius:14px;background:#F5F0E8;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><circle cx="7" cy="7" r="1.5" fill="#B89968"/></svg>
+                            </div>
+                            <div style="font-size:13px;font-weight:600;color:#6B7567;">No discounts yet</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="display:flex;flex-direction:column;gap:8px;">
+                            @foreach (var p in _promotions)
+                            {
+                                var now = DateTime.UtcNow;
+                                var isLive = p.StartsAt <= now && p.EndsAt >= now;
+                                var svcName = _services.FirstOrDefault(s => s.Id == p.ServiceId)?.Name ?? "Service";
+                                <div class="emp-promo-row">
+                                    <div style="width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#FAF3E0,#F5EDD0);border:1px solid #E8D6AC;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
+                                        <div style="font-size:16px;font-weight:800;color:#B89968;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1;">@((int)p.DiscountPercent)%</div>
+                                        <div style="font-size:8px;font-weight:700;color:#A09886;text-transform:uppercase;letter-spacing:0.2px;">OFF</div>
+                                    </div>
+                                    <div style="flex:1;min-width:0;">
+                                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                            <span style="font-size:13px;font-weight:700;color:#14201A;">@p.Title</span>
+                                            <span style="padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:@(isLive?"#ECFDF5":"#F3F4F6");color:@(isLive?"#059669":"#6B7567");border:1px solid @(isLive?"#A7F3D0":"#E5E7EB");">@(isLive ? "Live" : "Scheduled")</span>
+                                        </div>
+                                        <div style="font-size:11px;color:#6B7567;margin-top:3px;">@svcName · @p.StartsAt.ToString("d MMM") – @p.EndsAt.ToString("d MMM yyyy")</div>
+                                    </div>
+                                    <button @onclick="() => DeleteDiscountAsync(p)"
+                                            style="width:28px;height:28px;border-radius:8px;border:1px solid #F0EADB;background:#FAFAFB;cursor:pointer;color:#A09886;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;"
+                                            title="Remove">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ═══════════════════════════════ NEW BOOKING TAB ═══════════════════════════════ -->
+    else if (_tab == "New Booking")
+    {
+        <div class="emp-two-col">
+            <div class="emp-section-card">
+                <div class="emp-section-head">
+                    <div class="emp-section-title">Create a booking</div>
+                    <div class="emp-section-sub">Book directly for a returning client or redeem a package session.</div>
+                </div>
+                <div class="emp-section-body" style="display:flex;flex-direction:column;gap:14px;">
+                    <div>
+                        <div class="emp-form-label">Client</div>
+                        <MudSelect T="Guid" Value="_selectedReturningClientId" ValueChanged="OnReturningClientChanged"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" Placeholder="Select client…">
+                            @foreach (var c in _returningClients)
+                            {
+                                <MudSelectItem Value="@c.Id">@c.FullName</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+
+                    <!-- Booking mode toggle pills -->
+                    <div>
+                        <div class="emp-form-label">Booking type</div>
+                        <div style="display:flex;gap:6px;padding:4px;background:#F5F0E8;border-radius:10px;width:fit-content;">
+                            @foreach (var mode in new[] { "Paid", "Package" })
+                            {
+                                var sel = _newBookingMode == mode;
+                                <button @onclick="@(async () => await OnBookingModeChanged(mode))"
+                                        style="padding:6px 16px;border-radius:7px;border:none;background:@(sel?"#fff":"transparent");color:@(sel?"#14201A":"#6B7567");font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',system-ui,sans-serif;box-shadow:@(sel?"0 1px 4px rgba(0,0,0,0.1)":"none");transition:all 0.15s;">
+                                    @mode
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    @if (_newBookingMode == "Package")
+                    {
+                        <div>
+                            <div class="emp-form-label">Package</div>
+                            <MudSelect T="Guid" @bind-Value="_selectedClientPackageId" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true">
+                                @foreach (var p in _selectedClientPackages)
+                                {
+                                    <MudSelectItem Value="@p.Id">@p.Title (@p.RemainingSessions/@p.TotalSessions remaining)</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </div>
+                    }
+
+                    <div>
+                        <div class="emp-form-label">Service</div>
+                        <MudSelect T="Guid" @bind-Value="_newBookingServiceId" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true">
+                            @foreach (var s in _employeeServices)
+                            {
+                                <MudSelectItem Value="@s.Id">@s.Name — @s.DurationMinutes min</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div>
+                            <div class="emp-form-label">Date</div>
+                            <MudDatePicker Date="_newBookingDate" DateChanged="d => _newBookingDate = d" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                        </div>
+                        <div>
+                            <div class="emp-form-label">Start time</div>
+                            <MudTimePicker Time="_newBookingTime" TimeChanged="t => _newBookingTime = t" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <MudButton Variant="Variant.Text" OnClick="LoadSlotSuggestionsAsync"
+                                   Disabled="@(_newBookingDate is null || _newBookingServiceId == Guid.Empty)"
+                                   Style="padding:0;text-transform:none;font-weight:700;font-size:12px;color:#0E3D2C;">
+                            <svg style="margin-right:4px;" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                            Find available slots
+                        </MudButton>
+                        @if (_slotSuggestions.Count > 0)
+                        {
+                            <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
+                                @foreach (var slot in _slotSuggestions)
+                                {
+                                    var isSel = _selectedSuggestedSlotStart == slot.Start;
+                                    <button @onclick="() => SelectSuggestedSlot(slot)"
+                                            style="padding:5px 12px;border-radius:999px;border:1.5px solid @(isSel?"#0E3D2C":"#E5DECC");background:@(isSel?"#0E3D2C":"#fff");color:@(isSel?"#fff":"#14201A");font-size:12px;font-weight:700;cursor:pointer;transition:all 0.15s;">
+                                        @slot.Start.ToLocalTime().ToString("HH:mm")
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div>
+                        <div class="emp-form-label">Notes (optional)</div>
+                        <MudTextField @bind-Value="_newBookingNotes" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" Placeholder="Any instructions or notes…" />
+                    </div>
+
+                    @if (_employeeServices.Count == 0)
+                    {
+                        <div style="padding:12px 14px;border-radius:10px;background:#FEF3C7;border:1px solid #FDE68A;font-size:12px;color:#92400E;">
+                            No services are assigned to you yet.
+                        </div>
+                    }
+
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreateDirectBookingAsync"
+                               Disabled="@(!CanCreateDirectBooking)"
+                               Style="border-radius:10px;text-transform:none;font-weight:700;width:100%;padding:11px;">
+                        Confirm booking
+                    </MudButton>
+                </div>
+            </div>
+
+            <!-- Package overview sidebar -->
+            <div class="emp-section-card">
+                <div class="emp-section-head">
+                    <div class="emp-section-title">Client packages</div>
+                    <div class="emp-section-sub">Active packages for the selected client.</div>
+                </div>
+                <div class="emp-section-body">
+                    @if (_selectedClientPackages.Count == 0)
+                    {
+                        <div style="padding:32px 0;text-align:center;">
+                            <div style="font-size:13px;color:#A09886;">No active packages for this client.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div style="display:flex;flex-direction:column;gap:10px;">
+                            @foreach (var p in _selectedClientPackages)
+                            {
+                                var pct = p.TotalSessions > 0 ? (double)p.ConsumedSessions / p.TotalSessions * 100 : 0;
+                                <div style="border:1px solid #F0EADB;border-radius:14px;padding:14px;background:#FAFAFB;">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                                        <div style="font-size:13px;font-weight:700;color:#14201A;">@p.Title</div>
+                                        <span style="font-size:11px;font-weight:700;color:#0E3D2C;background:#E8F5EE;padding:2px 8px;border-radius:999px;">@p.RemainingSessions left</span>
+                                    </div>
+                                    <div style="height:5px;border-radius:999px;background:#E5DECC;overflow:hidden;margin-bottom:6px;">
+                                        <div style="height:100%;width:@pct.ToString("0")%;background:linear-gradient(90deg,#0E3D2C,#14573F);border-radius:999px;transition:width 0.5s;"></div>
+                                    </div>
+                                    <div style="font-size:11px;color:#6B7567;">@p.ConsumedSessions/@p.TotalSessions used · valid until @p.EffectiveValidUntil.ToString("d MMM yyyy")</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ═══════════════════════════════ BOOKINGS TAB ═══════════════════════════════ -->
+    else if (_tab == "Bookings")
+    {
+        <div class="emp-section-card">
+            <!-- Header with date navigation -->
+            <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                <div>
+                    <div class="emp-section-title">
+                        @(_bookingDate.Date == DateTime.Today ? "Today's appointments" : _bookingDate.ToString("dddd, d MMMM"))
+                    </div>
+                    @if (_myBookings.Count > 0)
+                    {
+                        <div style="font-size:12px;color:#6B7567;margin-top:2px;">@_myBookings.Count appointment@(_myBookings.Count == 1 ? "" : "s")</div>
+                    }
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;background:#F5F0E8;border-radius:10px;padding:4px;">
+                    <button @onclick="PrevDay" style="width:30px;height:30px;border-radius:7px;border:none;background:transparent;cursor:pointer;color:#6B7567;display:flex;align-items:center;justify-content:center;transition:background 0.15s;" onmouseover="this.style.background='rgba(0,0,0,0.05)'" onmouseout="this.style.background='transparent'">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                    </button>
+                    <span style="font-size:13px;font-weight:700;color:#14201A;padding:2px 10px;min-width:72px;text-align:center;font-family:'Inter',system-ui,sans-serif;">
+                        @(_bookingDate.Date == DateTime.Today ? "Today" : _bookingDate.ToString("MMM d"))
+                    </span>
+                    <button @onclick="NextDay" style="width:30px;height:30px;border-radius:7px;border:none;background:transparent;cursor:pointer;color:#6B7567;display:flex;align-items:center;justify-content:center;transition:background 0.15s;" onmouseover="this.style.background='rgba(0,0,0,0.05)'" onmouseout="this.style.background='transparent'">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            @if (_bookingsLoading)
+            {
+                <div style="padding:20px 24px;display:flex;flex-direction:column;gap:10px;">
+                    @for (var i = 0; i < 4; i++) { <MudSkeleton Height="68px" Style="border-radius:12px;" /> }
+                </div>
+            }
+            else if (_myBookings.Count == 0)
+            {
+                <div style="padding:56px 24px;text-align:center;">
+                    <div style="width:52px;height:52px;border-radius:16px;background:#F5F0E8;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+                    </div>
+                    <div style="font-size:15px;font-weight:700;color:#2F3D35;margin-bottom:4px;">No appointments</div>
+                    <div style="font-size:13px;color:#A09886;">Nothing scheduled for this day.</div>
+                </div>
+            }
+            else
+            {
+                <div style="padding:12px 0;">
+                    @for (var idx = 0; idx < _myBookings.Count; idx++)
+                    {
+                        var b = _myBookings[idx];
+                        var isLast = idx == _myBookings.Count - 1;
+                        <div class="emp-booking-row" style="@(isLast?"":"border-bottom:1px solid #F8F4EE;")">
+                            <!-- Time column -->
+                            <div style="display:flex;flex-direction:column;align-items:center;">
+                                <div style="font-size:15px;font-weight:800;color:#14201A;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1;">@b.StartsAt.ToString("HH:mm")</div>
+                                <div style="font-size:10px;color:#A09886;margin-top:2px;">@b.EndsAt.ToString("HH:mm")</div>
+                            </div>
+                            <!-- Client + service -->
+                            <div style="min-width:0;">
+                                <div style="font-size:14px;font-weight:700;color:#14201A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@b.ClientName</div>
+                                <div style="font-size:12px;color:#6B7567;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@b.ServiceName</div>
+                            </div>
+                            <!-- Status pill -->
+                            <div style="display:flex;justify-content:center;">
+                                <span style="@StatusPillStyle(b.Status)">@b.Status</span>
+                            </div>
+                            <!-- Actions -->
+                            <div style="display:flex;gap:6px;justify-content:flex-end;">
+                                @if (b.Status == "Pending")
+                                {
+                                    <button @onclick="() => ConfirmBookingAsync(b)"
+                                            style="padding:5px 12px;border-radius:8px;border:1.5px solid rgba(37,99,235,0.25);background:rgba(37,99,235,0.06);color:#2563EB;font-size:11px;font-weight:700;cursor:pointer;transition:all 0.15s;">
+                                        Confirm
+                                    </button>
+                                    <button @onclick="() => DeclineBookingAsync(b)"
+                                            style="padding:5px 12px;border-radius:8px;border:1.5px solid rgba(220,38,38,0.2);background:rgba(220,38,38,0.05);color:#DC2626;font-size:11px;font-weight:700;cursor:pointer;transition:all 0.15s;">
+                                        Decline
+                                    </button>
+                                }
+                                else if (b.Status == "Confirmed")
+                                {
+                                    <button @onclick="() => CompleteBookingAsync(b)"
+                                            style="padding:5px 14px;border-radius:8px;border:1.5px solid rgba(5,150,105,0.25);background:rgba(5,150,105,0.07);color:#059669;font-size:11px;font-weight:700;cursor:pointer;transition:all 0.15s;">
+                                        Complete
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    <!-- ═══════════════════════════════ EARNINGS TAB ═══════════════════════════════ -->
+    else if (_tab == "Earnings")
+    {
+        <!-- Period pills -->
+        <div style="display:flex;gap:6px;margin-bottom:20px;align-items:center;flex-wrap:wrap;">
+            @foreach (var p in new[] { ("week","This week"), ("month","This month"), ("year","This year") })
+            {
+                var isActive = _earningsPeriod == p.Item1;
+                <button @onclick="@(async () => { _earningsPeriod = p.Item1; await LoadEarningsAsync(); })"
+                        style="padding:7px 18px;border-radius:999px;border:1.5px solid @(isActive?"#0E3D2C":"#E5DECC");background:@(isActive?"linear-gradient(135deg,#0E3D2C,#14573F)":"#fff");color:@(isActive?"#fff":"#6B7567");font-size:12px;font-weight:700;cursor:pointer;font-family:'Inter',system-ui,sans-serif;transition:all 0.15s;box-shadow:@(isActive?"0 2px 8px rgba(14,61,44,0.25)":"none");">
+                    @p.Item2
+                </button>
+            }
+        </div>
+
+        @if (_earningsLoading)
+        {
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
+                <MudSkeleton Height="100px" Style="border-radius:16px;" />
+                <MudSkeleton Height="100px" Style="border-radius:16px;" />
+                <MudSkeleton Height="100px" Style="border-radius:16px;" />
+            </div>
+            <MudSkeleton Height="260px" Style="border-radius:18px;" />
+        }
+        else
+        {
+            <!-- KPI cards with left accent border -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;">
+                <div style="background:#fff;border:1px solid #EDE8DC;border-radius:16px;padding:20px 20px 20px 18px;border-left:4px solid #0E3D2C;">
+                    <div style="font-size:10px;font-weight:800;color:#A09886;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;">Gross revenue</div>
+                    <div style="font-size:26px;font-weight:800;color:#0E3D2C;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1;">€@_earningsGross.ToString("N2")</div>
+                    <div style="font-size:11px;color:#6B7567;margin-top:5px;">Completed services</div>
+                </div>
+                <div style="background:#fff;border:1px solid #EDE8DC;border-radius:16px;padding:20px 20px 20px 18px;border-left:4px solid #B89968;">
+                    <div style="font-size:10px;font-weight:800;color:#A09886;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;">Your commission</div>
+                    <div style="font-size:26px;font-weight:800;color:#B89968;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1;">€@_earningsCommission.ToString("N2")</div>
+                    <div style="font-size:11px;color:#6B7567;margin-top:5px;">@_employee!.CommissionPercentage% of gross</div>
+                </div>
+                <div style="background:#fff;border:1px solid #EDE8DC;border-radius:16px;padding:20px 20px 20px 18px;border-left:4px solid #059669;">
+                    <div style="font-size:10px;font-weight:800;color:#A09886;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px;">Completed</div>
+                    <div style="font-size:26px;font-weight:800;color:#059669;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1;">@_earningsCompleted</div>
+                    <div style="font-size:11px;color:#6B7567;margin-top:5px;">Appointments this period</div>
+                </div>
+            </div>
+
+            <!-- Breakdown table -->
+            <div class="emp-section-card">
+                <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;display:flex;align-items:center;justify-content:space-between;">
+                    <div class="emp-section-title">Appointment breakdown</div>
+                    <div style="font-size:11px;color:#A09886;font-family:'Inter',system-ui,sans-serif;">@_earningsPeriod == "week" ? "This week" : _earningsPeriod == "month" ? "This month" : "This year"</div>
+                </div>
+
+                @if (_earningsRows.Count == 0)
+                {
+                    <div style="padding:56px 24px;text-align:center;">
+                        <div style="width:52px;height:52px;border-radius:16px;background:#F5F0E8;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        </div>
+                        <div style="font-size:15px;font-weight:700;color:#2F3D35;margin-bottom:4px;">No completed bookings yet</div>
+                        <div style="font-size:13px;color:#A09886;max-width:260px;margin:0 auto;line-height:1.6;">Completed appointments will appear here with your full earnings breakdown.</div>
+                    </div>
+                }
+                else
+                {
+                    <!-- Column header -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr 80px 100px 100px;gap:10px;padding:10px 24px;background:#FAFAFB;border-bottom:1px solid #F0EADB;">
+                        @foreach (var col in new[] { ("Client",""), ("Service",""), ("Time",""), ("Amount","text-align:right;"), ("Commission","text-align:right;") })
+                        {
+                            <div style="font-size:10px;font-weight:800;color:#A09886;text-transform:uppercase;letter-spacing:0.5px;@col.Item2">@col.Item1</div>
+                        }
+                    </div>
+                    @for (var ri = 0; ri < _earningsRows.Count; ri++)
+                    {
+                        var row = _earningsRows[ri];
+                        var zebra = ri % 2 == 0 ? "#fff" : "#FDFBF8";
+                        <div style="display:grid;grid-template-columns:1fr 1fr 80px 100px 100px;gap:10px;padding:13px 24px;border-bottom:1px solid #F8F4EE;align-items:center;background:@zebra;">
+                            <div style="font-size:13px;font-weight:700;color:#14201A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@row.Client</div>
+                            <div style="font-size:12px;color:#6B7567;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@row.Service</div>
+                            <div style="font-size:12px;color:#6B7567;font-family:'Inter',system-ui,sans-serif;">@row.Date.ToString("HH:mm")</div>
+                            <div style="font-size:13px;font-weight:700;color:#14201A;text-align:right;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">€@row.Amount.ToString("N2")</div>
+                            <div style="font-size:13px;font-weight:700;color:#B89968;text-align:right;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">€@row.Commission.ToString("N2")</div>
+                        </div>
+                    }
+                    <!-- Totals footer -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr 80px 100px 100px;gap:10px;padding:14px 24px;background:linear-gradient(135deg,#F5F0E8,#EDE8DC);border-top:2px solid #E5DECC;">
+                        <div style="font-size:12px;font-weight:800;color:#14201A;grid-column:span 3;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">Total · @_earningsRows.Count appointment@(_earningsRows.Count == 1 ? "" : "s")</div>
+                        <div style="font-size:14px;font-weight:800;color:#0E3D2C;text-align:right;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">€@_earningsRows.Sum(r => r.Amount).ToString("N2")</div>
+                        <div style="font-size:14px;font-weight:800;color:#B89968;text-align:right;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">€@_earningsRows.Sum(r => r.Commission).ToString("N2")</div>
+                    </div>
+                }
+            </div>
+        }
+    }
+}
+
+@code {
+    private bool _isLoading = true;
+    private bool _savingSchedule;
+    private bool _bookingsLoading;
+    private BooknovaApiClient.EmployeeDto? _employee;
+    private string _tab = "Schedule";
+    private static readonly string[] _tabs = ["Schedule", "Days Off", "Services", "Discounts", "New Booking", "Bookings", "Earnings"];
+
+    private string _initials = "?";
+    private int _todayBookingCount;
+    private int _workingDays;
+    private int _activeDiscountCount;
+    private BooknovaApiClient.BookingDto? _nextBooking;
+
+    // Schedule
+    private List<ScheduleRow> _scheduleRows = [];
+
+    // Holidays
+    private List<BooknovaApiClient.HolidayDto> _holidays = [];
+    private DateOnly _holidayDate = DateOnly.FromDateTime(DateTime.Today);
+    private string _holidayNote = "";
+
+    // Discounts
+    private List<BooknovaApiClient.EmployeeServicePromotionDto> _promotions = [];
+    private List<BooknovaApiClient.ServiceDto> _services = [];
+    private List<BooknovaApiClient.ServiceDto> _employeeServices = [];
+    private Guid _promoServiceId;
+    private string _promoTitle = "";
+    private decimal _promoDiscount = 10;
+    private DateTime? _promoStart = DateTime.Today;
+    private DateTime? _promoEnd = DateTime.Today.AddDays(30);
+
+    // Bookings
+    private List<BooknovaApiClient.BookingDto> _myBookings = [];
+    private DateTime _bookingDate = DateTime.Today;
+
+    // Earnings
+    private string _earningsPeriod = "month";
+    private bool _earningsLoading;
+    private decimal _earningsGross;
+    private decimal _earningsCommission;
+    private int _earningsCompleted;
+    private List<EarningsRow> _earningsRows = [];
+
+    private sealed class EarningsRow
+    {
+        public string Client  { get; set; } = "";
+        public string Service { get; set; } = "";
+        public DateTime Date  { get; set; }
+        public decimal Amount { get; set; }
+        public decimal Commission { get; set; }
+    }
+
+    // Employee direct booking wizard
+    private List<BooknovaApiClient.ClientDto> _returningClients = [];
+    private Guid _selectedReturningClientId;
+    private string _newBookingMode = "Paid";
+    private Guid _selectedClientPackageId;
+    private List<BooknovaApiClient.ClientPackageDto> _selectedClientPackages = [];
+    private Guid _newBookingServiceId;
+    private DateTime? _newBookingDate = DateTime.Today;
+    private TimeSpan? _newBookingTime = new(10, 0, 0);
+    private string? _newBookingNotes;
+    private List<BooknovaApiClient.TimeSlotDto> _slotSuggestions = [];
+    private DateTime? _selectedSuggestedSlotStart;
+
+    private Guid? _salonId;
+    private Guid? _locationId;
+    private bool CanManageServices => string.Equals(_employee?.EmployeeType, "RoomRenter", StringComparison.OrdinalIgnoreCase);
+    private bool CanCreateDirectBooking =>
+        _selectedReturningClientId != Guid.Empty &&
+        _newBookingServiceId != Guid.Empty &&
+        _newBookingDate.HasValue &&
+        _newBookingTime.HasValue &&
+        (_newBookingMode != "Package" || _selectedClientPackageId != Guid.Empty);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _employee = await Api.GetCurrentEmployeeAsync();
+        var salons = await Api.GetSalonsAsync();
+        _salonId = salons?.FirstOrDefault()?.Id;
+        if (_salonId.HasValue)
+        {
+            var profile = await Api.GetSalonProfileAsync(_salonId.Value);
+            _locationId = profile?.Locations?.FirstOrDefault(l => l.IsMainLocation)?.Id ?? profile?.Locations?.FirstOrDefault()?.Id;
+        }
+        if (_employee is null) { _isLoading = false; return; }
+
+        BuildScheduleRows();
+
+        await Task.WhenAll(
+            LoadHolidaysAsync(),
+            LoadPromotionsAsync(),
+            LoadServicesAsync(),
+            LoadBookingsAsync(),
+            LoadReturningClientsAsync(),
+            LoadEarningsAsync());
+
+        await LoadEmployeeServicesAsync();
+
+        var parts = _employee.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        _initials = parts.Length switch { 0 => "?", 1 => parts[0][..1].ToUpper(), _ => $"{parts[0][0]}{parts[^1][0]}".ToUpper() };
+        _workingDays = _scheduleRows.Count(r => !r.IsOff);
+        _todayBookingCount = _myBookings.Count;
+        _nextBooking = _myBookings.FirstOrDefault(b => b.StartsAt >= DateTime.Now && b.Status is "Pending" or "Confirmed");
+        _activeDiscountCount = _promotions.Count(p => p.IsActive);
+        _selectedReturningClientId = _returningClients.FirstOrDefault()?.Id ?? Guid.Empty;
+        await LoadSelectedClientPackagesAsync();
+
+        _isLoading = false;
+    }
+
+    private void BuildScheduleRows()
+    {
+        var days = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
+        _scheduleRows = days.Select(day =>
+        {
+            var existing = _employee?.Schedule?.FirstOrDefault(s =>
+                string.Equals(s.Day, day, StringComparison.OrdinalIgnoreCase));
+            return new ScheduleRow
+            {
+                Day = day,
+                IsOff = existing is null,
+                StartsAt = existing?.StartsAt ?? "09:00",
+                EndsAt = existing?.EndsAt ?? "18:00"
+            };
+        }).ToList();
+    }
+
+    private async Task SaveScheduleAsync()
+    {
+        if (_employee is null)
+        {
+            Snackbar.Add("Employee profile is not loaded yet.", Severity.Warning);
+            return;
+        }
+        _savingSchedule = true;
+        try
+        {
+            var items = _scheduleRows
+                .Select(r => new BooknovaApiClient.EmployeeScheduleItemRequest(r.Day, r.StartsAt, r.EndsAt, r.IsOff))
+                .ToList();
+            var result = await Api.UpdateEmployeeScheduleAsync(_employee.Id,
+                new BooknovaApiClient.UpdateEmployeeScheduleRequest(items));
+            if (result is not null)
+            {
+                _employee = result;
+                BuildScheduleRows();
+                Snackbar.Add("Schedule saved successfully.", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(Api.LastError ?? "Unable to save the schedule.", Severity.Error);
+            }
+        }
+        finally { _savingSchedule = false; }
+    }
+
+    private async Task LoadHolidaysAsync()
+    {
+        if (_employee is null)
+        {
+            Snackbar.Add("Employee profile is not loaded yet.", Severity.Warning);
+            return;
+        }
+        _holidays = [.. (await Api.GetEmployeeHolidaysAsync(_employee.Id) ?? [])];
+    }
+
+    private async Task AddHolidayAsync()
+    {
+        if (_employee is null)
+        {
+            Snackbar.Add("Employee profile is not loaded yet.", Severity.Warning);
+            return;
+        }
+        if (_holidayDate == default)
+        {
+            Snackbar.Add("Please select a valid date.", Severity.Warning);
+            return;
+        }
+        var result = await Api.AddEmployeeHolidayAsync(_employee.Id,
+            new BooknovaApiClient.AddHolidayRequest(_holidayDate, string.IsNullOrWhiteSpace(_holidayNote) ? null : _holidayNote));
+        if (result is not null)
+        {
+            _holidayNote = "";
+            Snackbar.Add("Day off added successfully.", Severity.Success);
+            await LoadHolidaysAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to add the day off.", Severity.Error);
+        }
+    }
+
+    private async Task RemoveHolidayAsync(BooknovaApiClient.HolidayDto h)
+    {
+        if (_employee is null)
+        {
+            Snackbar.Add("Employee profile is not loaded yet.", Severity.Warning);
+            return;
+        }
+        if (!await Api.RemoveEmployeeHolidayAsync(_employee.Id, h.Id))
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to remove the day off.", Severity.Error);
+            return;
+        }
+        Snackbar.Add("Day off removed successfully.", Severity.Success);
+        await LoadHolidaysAsync();
+    }
+
+    private async Task LoadServicesAsync()
+    {
+        if (_salonId is null)
+        {
+            Snackbar.Add("No salon context found. Please refresh the page.", Severity.Warning);
+            return;
+        }
+        _services = [.. (await Api.GetServicesAsync(_salonId.Value) ?? []).Where(s => s.IsActive)];
+    }
+
+    private async Task LoadEmployeeServicesAsync()
+    {
+        if (_salonId is null || _employee is null)
+        {
+            _employeeServices = [];
+            _promoServiceId = Guid.Empty;
+            _newBookingServiceId = Guid.Empty;
+            return;
+        }
+
+        var offers = await Api.GetSalonOffersAsync(_salonId.Value);
+        var offeredServiceIds = offers
+            ?.Where(o => o.Active && o.EmployeeId == _employee.Id)
+            .Select(o => o.ServiceId)
+            .ToHashSet() ?? [];
+
+        _employeeServices = [.. _services.Where(s => offeredServiceIds.Contains(s.Id))];
+
+        if (_employeeServices.Count == 0)
+        {
+            _promoServiceId = Guid.Empty;
+            _newBookingServiceId = Guid.Empty;
+            return;
+        }
+
+        if (_promoServiceId == Guid.Empty || !_employeeServices.Any(s => s.Id == _promoServiceId))
+            _promoServiceId = _employeeServices[0].Id;
+
+        if (_newBookingServiceId == Guid.Empty || !_employeeServices.Any(s => s.Id == _newBookingServiceId))
+            _newBookingServiceId = _employeeServices[0].Id;
+    }
+
+    private async Task OpenCreateServiceDialogAsync()
+    {
+        if (_salonId is null)
+        {
+            Snackbar.Add("No salon selected. Unable to create service.", Severity.Warning);
+            return;
+        }
+        if (!CanManageServices)
+        {
+            Snackbar.Add("You do not have permission to manage services.", Severity.Warning);
+            return;
+        }
+
+        var parameters = new DialogParameters<NewServiceDialog>
+        {
+            { d => d.SalonId, _salonId.Value }
+        };
+        var options = new DialogOptions
+        {
+            CloseButton = true,
+            CloseOnEscapeKey = true,
+            FullWidth = true,
+            MaxWidth = MaxWidth.Small
+        };
+
+        var dialog = await DialogService.ShowAsync<NewServiceDialog>("Add Service", parameters, options);
+        var result = await dialog.Result;
+        if (result?.Canceled != false) return;
+
+        await LoadServicesAsync();
+        Snackbar.Add("Service created successfully.", Severity.Success);
+    }
+
+    private async Task OpenEditServiceDialogAsync(BooknovaApiClient.ServiceDto service)
+    {
+        if (_salonId is null)
+        {
+            Snackbar.Add("No salon selected. Unable to edit service.", Severity.Warning);
+            return;
+        }
+        if (!CanManageServices)
+        {
+            Snackbar.Add("You do not have permission to manage services.", Severity.Warning);
+            return;
+        }
+
+        var parameters = new DialogParameters<NewServiceDialog>
+        {
+            { d => d.SalonId, _salonId.Value },
+            { d => d.Service, service }
+        };
+        var options = new DialogOptions
+        {
+            CloseButton = true,
+            CloseOnEscapeKey = true,
+            FullWidth = true,
+            MaxWidth = MaxWidth.Small
+        };
+
+        var dialog = await DialogService.ShowAsync<NewServiceDialog>("Edit Service", parameters, options);
+        var result = await dialog.Result;
+        if (result?.Canceled != false) return;
+
+        await LoadServicesAsync();
+        Snackbar.Add("Service updated successfully.", Severity.Success);
+    }
+
+    private async Task LoadPromotionsAsync()
+    {
+        if (_employee is null)
+        {
+            Snackbar.Add("Employee profile is not loaded yet.", Severity.Warning);
+            return;
+        }
+        _promotions = [.. (await Api.GetEmployeePromotionsAsync(_employee.Id) ?? [])];
+    }
+
+    private async Task CreateDiscountAsync()
+    {
+        if (_employee is null)
+        {
+            Snackbar.Add("Employee profile is not loaded yet.", Severity.Warning);
+            return;
+        }
+        if (_promoServiceId == Guid.Empty)
+        {
+            Snackbar.Add("Please choose a service for this discount.", Severity.Warning);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_promoTitle))
+        {
+            Snackbar.Add("Please enter a discount title.", Severity.Warning);
+            return;
+        }
+        if (!_promoStart.HasValue || !_promoEnd.HasValue)
+        {
+            Snackbar.Add("Please choose both start and end dates.", Severity.Warning);
+            return;
+        }
+        var result = await Api.CreateEmployeePromotionAsync(_employee.Id,
+            new BooknovaApiClient.CreateEmployeeServicePromotionRequest(
+                _promoServiceId, _promoTitle, _promoDiscount, _promoStart.Value, _promoEnd.Value));
+        if (result is not null)
+        {
+            _promoTitle = "";
+            _promoDiscount = 10;
+            Snackbar.Add("Discount created successfully.", Severity.Success);
+            await LoadPromotionsAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to create the discount.", Severity.Error);
+        }
+    }
+
+    private async Task DeleteDiscountAsync(BooknovaApiClient.EmployeeServicePromotionDto p)
+    {
+        if (_employee is null)
+        {
+            Snackbar.Add("Employee profile is not loaded yet.", Severity.Warning);
+            return;
+        }
+        if (!await Api.DeleteEmployeePromotionAsync(_employee.Id, p.Id))
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to remove the discount.", Severity.Error);
+            return;
+        }
+        Snackbar.Add("Discount removed successfully.", Severity.Success);
+        await LoadPromotionsAsync();
+    }
+
+    private async Task LoadBookingsAsync()
+    {
+        _bookingsLoading = true;
+        try
+        {
+            var date = DateOnly.FromDateTime(_bookingDate);
+            var salonId = _salonId ?? Guid.Empty; // backend will scope to employee when appropriate
+            _myBookings = [.. ((await Api.GetBookingsAsync(salonId, date))?.Items ?? []).OrderBy(b => b.StartsAt)];
+            if (_bookingDate.Date == DateTime.Today)
+            {
+                _todayBookingCount = _myBookings.Count;
+                _nextBooking = _myBookings.FirstOrDefault(b => b.StartsAt >= DateTime.Now && b.Status is "Pending" or "Confirmed");
+            }
+        }
+        finally { _bookingsLoading = false; }
+    }
+
+    private async Task LoadReturningClientsAsync()
+    {
+        _returningClients = [.. (await Api.GetReturningClientsAsync() ?? [])];
+    }
+
+    private async Task LoadSelectedClientPackagesAsync()
+    {
+        if (_selectedReturningClientId == Guid.Empty)
+        {
+            _selectedClientPackages = [];
+            _selectedClientPackageId = Guid.Empty;
+            return;
+        }
+
+        _selectedClientPackages = [.. (await Api.GetClientPackagesAsync(_selectedReturningClientId) ?? [])];
+        _selectedClientPackageId = _selectedClientPackages.FirstOrDefault()?.Id ?? Guid.Empty;
+    }
+
+    private async Task CreateDirectBookingAsync()
+    {
+        if (_employee is null || _salonId is null || _locationId is null)
+        {
+            Snackbar.Add("Booking context is incomplete. Please refresh and try again.", Severity.Warning);
+            return;
+        }
+        if (!CanCreateDirectBooking)
+        {
+            Snackbar.Add("Please complete all required booking fields.", Severity.Warning);
+            return;
+        }
+
+        var start = _newBookingDate!.Value.Date.Add(_newBookingTime!.Value);
+        var svc = _employeeServices.FirstOrDefault(s => s.Id == _newBookingServiceId);
+        if (svc is null)
+        {
+            Snackbar.Add("Please choose one of your assigned services.", Severity.Error);
+            return;
+        }
+
+        var created = await Api.CreateBookingAsync(new BooknovaApiClient.CreateBookingRequest(
+            _salonId.Value,
+            _locationId.Value,
+            _selectedReturningClientId,
+            _employee.Id,
+            _newBookingServiceId,
+            null,
+            DateTime.SpecifyKind(start, DateTimeKind.Utc),
+            string.IsNullOrWhiteSpace(_newBookingNotes) ? null : _newBookingNotes.Trim(),
+            null,
+            _newBookingMode == "Package" ? _selectedClientPackageId : null,
+            "EmployeeDirect"));
+
+        if (created is null)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to create the booking. Check availability and package validity.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("Booking created successfully.", Severity.Success);
+        _newBookingNotes = null;
+        _slotSuggestions = [];
+        _selectedSuggestedSlotStart = null;
+        await LoadBookingsAsync();
+        await LoadSelectedClientPackagesAsync();
+    }
+
+    private async Task OnReturningClientChanged(Guid clientId)
+    {
+        _selectedReturningClientId = clientId;
+        await LoadSelectedClientPackagesAsync();
+    }
+
+    private async Task OnBookingModeChanged(string mode)
+    {
+        _newBookingMode = mode;
+        if (_newBookingMode == "Package")
+            await LoadSelectedClientPackagesAsync();
+    }
+
+    private async Task LoadSlotSuggestionsAsync()
+    {
+        if (_employee is null)
+        {
+            Snackbar.Add("Employee profile is not loaded yet.", Severity.Warning);
+            return;
+        }
+        if (!_newBookingDate.HasValue || _newBookingServiceId == Guid.Empty)
+        {
+            Snackbar.Add("Please choose date and service first.", Severity.Warning);
+            return;
+        }
+        if (_employeeServices.All(s => s.Id != _newBookingServiceId))
+        {
+            Snackbar.Add("Please choose one of your assigned services.", Severity.Error);
+            return;
+        }
+        var date = DateOnly.FromDateTime(_newBookingDate.Value.Date);
+        _slotSuggestions = [.. (await Api.GetAvailableSlotsAsync(_employee.Id, _newBookingServiceId, date, _locationId) ?? [])];
+        _selectedSuggestedSlotStart = null;
+        if (_slotSuggestions.Count == 0)
+            Snackbar.Add("No available slots found for this date/service.", Severity.Info);
+    }
+
+    private void SelectSuggestedSlot(BooknovaApiClient.TimeSlotDto slot)
+    {
+        _selectedSuggestedSlotStart = slot.Start;
+        var local = slot.Start.ToLocalTime();
+        _newBookingDate = local.Date;
+        _newBookingTime = local.TimeOfDay;
+    }
+
+    private async Task PrevDay() { _bookingDate = _bookingDate.AddDays(-1); await LoadBookingsAsync(); }
+    private async Task NextDay() { _bookingDate = _bookingDate.AddDays(1); await LoadBookingsAsync(); }
+
+    private async Task ConfirmBookingAsync(BooknovaApiClient.BookingDto b)
+    {
+        if (await Api.UpdateBookingStatusAsync(b.Id, "Confirmed"))
+        {
+            Snackbar.Add("Booking confirmed successfully.", Severity.Success);
+            await LoadBookingsAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to confirm the booking.", Severity.Error);
+        }
+    }
+
+    private async Task CompleteBookingAsync(BooknovaApiClient.BookingDto b)
+    {
+        if (await Api.UpdateBookingStatusAsync(b.Id, "Completed"))
+        {
+            Snackbar.Add("Booking completed successfully.", Severity.Success);
+            await LoadBookingsAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to complete the booking.", Severity.Error);
+        }
+    }
+
+    private async Task DeclineBookingAsync(BooknovaApiClient.BookingDto b)
+    {
+        if (await Api.CancelBookingAsync(b.Id, "Declined from employee portal"))
+        {
+            Snackbar.Add("Booking declined successfully.", Severity.Info);
+            await LoadBookingsAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to decline the booking.", Severity.Error);
+        }
+    }
+
+    private static string StatusPillStyle(string status) => status switch
+    {
+        "Confirmed" => "padding:3px 8px; border-radius:999px; background:rgba(14,61,44,0.1); color:#0E3D2C; font-size:11px; font-weight:600;",
+        "Completed" => "padding:3px 8px; border-radius:999px; background:rgba(16,185,129,0.1); color:#059669; font-size:11px; font-weight:600;",
+        "Pending"   => "padding:3px 8px; border-radius:999px; background:rgba(245,158,11,0.1); color:#D97706; font-size:11px; font-weight:600;",
+        "Cancelled" => "padding:3px 8px; border-radius:999px; background:rgba(239,68,68,0.1); color:#DC2626; font-size:11px; font-weight:600;",
+        _           => "padding:3px 8px; border-radius:999px; background:#F3F4F6; color:#6B7567; font-size:11px; font-weight:600;",
+    };
+
+    private static string TypeLabel(string employeeType) =>
+        employeeType.Equals("RoomRenter", StringComparison.OrdinalIgnoreCase)
+            ? "Room renter"
+            : "Employed";
+
+    private async Task LoadEarningsAsync()
+    {
+        if (_employee is null || _salonId is null)
+        {
+            Snackbar.Add("Unable to load earnings: missing employee or salon context.", Severity.Warning);
+            return;
+        }
+        _earningsLoading = true;
+        try
+        {
+            var now = DateTime.Today;
+            var from = _earningsPeriod switch
+            {
+                "week"  => DateOnly.FromDateTime(now.AddDays(-(int)now.DayOfWeek + 1)),
+                "month" => new DateOnly(now.Year, now.Month, 1),
+                "year"  => new DateOnly(now.Year, 1, 1),
+                _       => new DateOnly(now.Year, now.Month, 1)
+            };
+            var to = DateOnly.FromDateTime(now);
+
+            var bookingsResult = await Api.GetBookingsAsync(_salonId.Value, DateOnly.FromDateTime(now));
+            var bookings = bookingsResult?.Items;
+
+            // For a range we need all booking days — use the report summary instead
+            var report = await Api.GetReportSummaryAsync(_salonId.Value, from, to);
+
+            var empPerf = report?.EmployeePerformance;
+
+            // Reconstruct row-level data from today's bookings for the preview
+            var commPct = _employee.CommissionPercentage / 100m;
+
+            if (empPerf != null)
+            {
+                var myPerf = empPerf.FirstOrDefault(e =>
+                    e.EmployeeName.Equals(_employee.FullName, StringComparison.OrdinalIgnoreCase));
+                if (myPerf != null)
+                {
+                    _earningsGross      = myPerf.Revenue;
+                    _earningsCommission = Math.Round(myPerf.Revenue * commPct, 2);
+                    _earningsCompleted  = myPerf.Completed;
+                }
+            }
+
+            // Build row-level from today bookings for display
+            _earningsRows = bookings?
+                .Where(b => b.EmployeeId == _employee.Id && b.Status == "Completed")
+                .Select(b => new EarningsRow
+                {
+                    Client     = b.ClientName,
+                    Service    = b.ServiceName,
+                    Date       = b.StartsAt,
+                    Amount     = b.TotalAmount,
+                    Commission = Math.Round(b.TotalAmount * commPct, 2)
+                })
+                .OrderByDescending(r => r.Date)
+                .ToList() ?? [];
+        }
+        finally { _earningsLoading = false; }
+    }
+
+    private sealed class ScheduleRow
+    {
+        public string Day { get; set; } = "";
+        public bool IsOff { get; set; }
+        public string StartsAt { get; set; } = "09:00";
+        public string EndsAt { get; set; } = "18:00";
+    }
+}

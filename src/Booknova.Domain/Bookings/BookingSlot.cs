@@ -30,4 +30,10 @@ public class BookingSlot : TenantEntity
         TimeSlot = timeSlot;
         SetUpdatedAt();
     }
+
+    internal void Reprice(Money price)
+    {
+        Price = price;
+        SetUpdatedAt();
+    }
 }

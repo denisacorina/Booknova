@@ -14,6 +14,21 @@ public class ClientRepository(AppDbContext db)
             .Take(500)
             .ToListAsync(ct);
 
+    public async Task<IList<Client>> GetByEmployeeBookingsAsync(Guid employeeId, CancellationToken ct = default)
+    {
+        var clientIds = await Db.Bookings
+            .Where(b => b.EmployeeId == employeeId)
+            .Select(b => b.ClientId)
+            .Distinct()
+            .ToListAsync(ct);
+
+        return await Db.Clients
+            .Where(c => clientIds.Contains(c.Id))
+            .OrderBy(c => c.LastName)
+            .ThenBy(c => c.FirstName)
+            .ToListAsync(ct);
+    }
+
     public async Task<IList<Client>> SearchAsync(string query, CancellationToken ct = default)
     {
         var lower = query.Trim().ToLowerInvariant();
@@ -36,4 +51,8 @@ public class ClientRepository(AppDbContext db)
             .Include(c => c.Notes)
             .Include(c => c.Preferences)
             .FirstOrDefaultAsync(c => c.Id == id, ct);
+
+    public void AddNote(ClientNote note) => Db.ClientNotes.Add(note);
+
+    public void AddPreference(ClientPreference preference) => Db.ClientPreferences.Add(preference);
 }

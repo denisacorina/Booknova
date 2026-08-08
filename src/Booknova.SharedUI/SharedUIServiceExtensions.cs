@@ -2,6 +2,7 @@ using Booknova.SharedUI.Auth;
 using Booknova.SharedUI.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.JSInterop;
 
 namespace Booknova.SharedUI;
@@ -28,6 +29,9 @@ public static class SharedUIServiceExtensions
             sp.GetRequiredService<BooknovaAuthStateProvider>());
 
         services.AddSingleton<BookingHubService>();
+
+        // Default no-op push service; MAUI overrides with MauiPushNotificationService
+        services.TryAddSingleton<IPushNotificationService, NullPushNotificationService>();
 
         return services;
     }

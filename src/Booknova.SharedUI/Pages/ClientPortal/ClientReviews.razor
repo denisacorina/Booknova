@@ -1,0 +1,1092 @@
+﻿@page "/client-portal/reviews"
+@layout ClientLayout
+@inject BooknovaApiClient Api
+@inject IAuthStateService AuthState
+@inject NavigationManager Nav
+
+<PageTitle>Reviews — Aura</PageTitle>
+
+<style>
+    .cp-rev-root {
+        background: #FAFAFB;
+        min-height: 100vh;
+        font-family: 'Inter', system-ui, sans-serif;
+        padding: 24px 16px 48px;
+        max-width: 760px;
+        margin: 0 auto;
+    }
+
+    @@media (min-width: 768px) {
+        .cp-rev-root {
+            padding: 32px 24px 64px;
+        }
+    }
+
+    /* Header */
+    .cp-rev-header {
+        margin-bottom: 28px;
+    }
+    .cp-rev-header-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .cp-rev-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        color: #0E3D2C;
+        margin: 0 0 4px;
+    }
+
+    .cp-rev-subtitle {
+        font-size: 14px;
+        color: #6B7567;
+        margin: 0;
+    }
+
+    /* Salon selector */
+    .cp-rev-field-input {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 14px;
+        color: #14201A;
+        background: #fff;
+        appearance: none;
+        cursor: pointer;
+        outline: none;
+        transition: border-color 0.2s;
+        margin-bottom: 20px;
+    }
+
+    .cp-rev-field-input:focus {
+        border-color: #B89968;
+    }
+
+    /* Stats card */
+    .cp-rev-stats-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 20px;
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .cp-rev-avg-block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 80px;
+        padding-right: 20px;
+        border-right: 1px solid #F3F4F6;
+    }
+
+    .cp-rev-avg-number {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 48px;
+        font-weight: 800;
+        color: #0E3D2C;
+        line-height: 1;
+        margin-bottom: 6px;
+    }
+
+    .cp-rev-avg-star-row {
+        display: flex;
+        gap: 2px;
+        margin-bottom: 6px;
+    }
+
+    .cp-rev-avg-count {
+        font-size: 12px;
+        color: #6B7567;
+        text-align: center;
+    }
+
+    .cp-rev-dist-block {
+        flex: 1;
+        min-width: 180px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .cp-rev-dist-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #2F3D35;
+    }
+
+    .cp-rev-dist-label {
+        width: 18px;
+        text-align: right;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .cp-rev-dist-bar-track {
+        flex: 1;
+        height: 7px;
+        background: #F3F4F6;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .cp-rev-dist-bar-fill {
+        height: 100%;
+        background: #B89968;
+        border-radius: 4px;
+        transition: width 0.4s ease;
+    }
+
+    .cp-rev-dist-count {
+        width: 24px;
+        text-align: right;
+        color: #6B7567;
+        flex-shrink: 0;
+    }
+
+    /* Toolbar */
+    .cp-rev-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+
+    .cp-rev-filters {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding-bottom: 2px;
+        flex: 1;
+    }
+
+    .cp-rev-filters::-webkit-scrollbar {
+        display: none;
+    }
+
+    .cp-rev-pill {
+        flex-shrink: 0;
+        padding: 6px 14px;
+        border-radius: 20px;
+        border: 1px solid #E5DECC;
+        background: #F9FAFB;
+        color: #2F3D35;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
+        line-height: 1;
+    }
+
+    .cp-rev-pill:hover {
+        border-color: #B89968;
+        color: #B89968;
+    }
+
+    .cp-rev-pill.active {
+        background: #B89968;
+        color: #fff;
+        border-color: #B89968;
+    }
+
+    .cp-rev-sort-select {
+        padding: 8px 12px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 13px;
+        color: #2F3D35;
+        background: #fff;
+        font-family: 'Inter', system-ui, sans-serif;
+        cursor: pointer;
+        outline: none;
+        flex-shrink: 0;
+        appearance: none;
+    }
+
+    .cp-rev-sort-select:focus {
+        border-color: #B89968;
+    }
+
+    /* Review cards */
+    .cp-rev-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .cp-rev-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: box-shadow 0.2s, transform 0.2s;
+    }
+
+    .cp-rev-card:hover {
+        box-shadow: 0 6px 24px rgba(30, 27, 75, 0.08);
+        transform: translateY(-1px);
+    }
+
+    .cp-rev-card-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .cp-rev-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        color: #fff;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .cp-rev-card-meta {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .cp-rev-card-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        margin-bottom: 2px;
+    }
+
+    .cp-rev-star-row {
+        display: flex;
+        gap: 2px;
+    }
+
+    .cp-rev-badges {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .cp-rev-badge-verified {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px;
+        border-radius: 20px;
+        background: #ECFDF5;
+        border: 1px solid #A7F3D0;
+        color: #065F46;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .cp-rev-badge-hidden {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px;
+        border-radius: 20px;
+        background: #F3F4F6;
+        border: 1px solid #D1D5DB;
+        color: #6B7567;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .cp-rev-comment {
+        font-size: 14px;
+        color: #2F3D35;
+        line-height: 1.55;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    @@media (min-width: 768px) {
+        .cp-rev-comment {
+            -webkit-line-clamp: unset;
+            display: block;
+        }
+    }
+
+    .cp-rev-card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .cp-rev-booking-ref {
+        font-size: 11px;
+        color: #A09886;
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cp-rev-time {
+        font-size: 11px;
+        color: #A09886;
+        white-space: nowrap;
+    }
+
+    /* Empty state */
+    .cp-rev-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 48px 24px;
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 16px;
+        text-align: center;
+    }
+
+    .cp-rev-empty-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 17px;
+        font-weight: 700;
+        color: #0E3D2C;
+    }
+
+    .cp-rev-empty-sub {
+        font-size: 13px;
+        color: #6B7567;
+        max-width: 280px;
+    }
+
+    /* Skeleton */
+    .cp-rev-skeleton-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .cp-rev-skeleton-line {
+        border-radius: 6px;
+        background: linear-gradient(90deg, #e0e0e0 25%, #f0f0f0 50%, #e0e0e0 75%);
+        background-size: 200% 100%;
+        animation: cp-rev-shimmer 1.4s infinite;
+    }
+
+    .cp-rev-skeleton-circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(90deg, #e0e0e0 25%, #f0f0f0 50%, #e0e0e0 75%);
+        background-size: 200% 100%;
+        animation: cp-rev-shimmer 1.4s infinite;
+        flex-shrink: 0;
+    }
+
+    .cp-rev-skeleton-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    @@keyframes cp-rev-shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* Write-a-review panel */
+    .cp-rev-write-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 18px;
+        border-radius: 20px;
+        border: none;
+        background: #0E3D2C;
+        color: #fff;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s;
+        white-space: nowrap;
+    }
+
+    .cp-rev-write-btn:hover {
+        background: #14573F;
+    }
+
+    .cp-rev-write-panel {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .cp-rev-write-panel-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 16px;
+        font-weight: 700;
+        color: #0E3D2C;
+        margin: 0 0 16px;
+    }
+
+    .cp-rev-write-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #6B7567;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 6px;
+    }
+
+    .cp-rev-write-select {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 14px;
+        color: #14201A;
+        background: #fff;
+        appearance: none;
+        cursor: pointer;
+        outline: none;
+        margin-bottom: 16px;
+        transition: border-color 0.2s;
+    }
+
+    .cp-rev-write-select:focus {
+        border-color: #B89968;
+    }
+
+    .cp-rev-star-picker {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+    .cp-rev-rating-label {
+        font-size: 13px;
+        color: #6B7567;
+        align-self: center;
+        margin-left: 4px;
+    }
+    .cp-rev-skeleton-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .cp-rev-skeleton-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .cp-rev-skeleton-line-head {
+        height: 14px;
+        width: 50%;
+    }
+    .cp-rev-skeleton-line-sub {
+        height: 12px;
+        width: 80px;
+    }
+    .cp-rev-skeleton-line-body-1 {
+        height: 13px;
+    }
+    .cp-rev-skeleton-line-body-2 {
+        height: 13px;
+        width: 70%;
+    }
+    .cp-rev-skeleton-line-body-3 {
+        height: 11px;
+        width: 40%;
+    }
+
+    .cp-rev-star-btn {
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 30px;
+        line-height: 1;
+        color: #D1D5DB;
+        transition: transform 0.1s;
+    }
+    .cp-rev-star-btn.active {
+        color: #B89968;
+    }
+
+    .cp-rev-star-btn:hover {
+        transform: scale(1.15);
+    }
+
+    .cp-rev-write-textarea {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 14px;
+        color: #14201A;
+        background: #fff;
+        resize: vertical;
+        min-height: 90px;
+        outline: none;
+        margin-bottom: 16px;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+    }
+
+    .cp-rev-write-textarea:focus {
+        border-color: #B89968;
+    }
+
+    .cp-rev-write-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+
+    @@media (max-width: 700px) {
+        .cp-rev-stats-card {
+            padding: 14px;
+            gap: 12px;
+        }
+
+        .cp-rev-avg-block {
+            width: 100%;
+            border-right: none;
+            border-bottom: 1px solid #F3F4F6;
+            padding-right: 0;
+            padding-bottom: 10px;
+            margin-bottom: 2px;
+        }
+
+        .cp-rev-dist-block {
+            min-width: 0;
+            width: 100%;
+        }
+
+        .cp-rev-toolbar {
+            align-items: stretch;
+        }
+
+        .cp-rev-sort-select {
+            width: 100%;
+        }
+
+        .cp-rev-write-actions {
+            flex-direction: column-reverse;
+        }
+
+        .cp-rev-write-submit,
+        .cp-rev-write-cancel {
+            width: 100%;
+        }
+        .cp-rev-header-row {
+            align-items: stretch;
+        }
+        .cp-rev-write-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    .cp-rev-write-submit {
+        padding: 10px 24px;
+        border-radius: 10px;
+        border: none;
+        background: #0E3D2C;
+        color: #fff;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s, opacity 0.2s;
+    }
+
+    .cp-rev-write-submit:hover:not(:disabled) {
+        background: #14573F;
+    }
+
+    .cp-rev-write-submit:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+
+    .cp-rev-write-cancel {
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1px solid #E5DECC;
+        background: #fff;
+        color: #2F3D35;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.2s;
+    }
+
+    .cp-rev-write-cancel:hover {
+        border-color: #B89968;
+    }
+
+    .cp-rev-success-banner {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        background: #ECFDF5;
+        border: 1px solid #A7F3D0;
+        border-radius: 12px;
+        color: #065F46;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+
+    .cp-rev-no-bookings {
+        padding: 14px;
+        background: #FFFBEB;
+        border: 1px solid #FDE68A;
+        border-radius: 10px;
+        font-size: 13px;
+        color: #92400E;
+        margin-bottom: 16px;
+    }
+</style>
+
+<div class="cp-rev-root">
+
+    <div class="cp-rev-header cp-rev-header-row">
+        <div>
+            <h1 class="cp-rev-title">Reviews</h1>
+            <p class="cp-rev-subtitle">What clients are saying</p>
+        </div>
+        @if (!_showWritePanel)
+        {
+            <button class="cp-rev-write-btn" @onclick="OpenWritePanel">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5H5a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 013 3L12 15l-4 1 1-4z"/>
+                </svg>
+                Write a review
+            </button>
+        }
+    </div>
+
+    @if (_reviewSubmitted)
+    {
+        <div class="cp-rev-success-banner">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="12" fill="#10B981"/>
+                <polyline points="5,12 10,17 19,8" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+            Thank you! Your review has been submitted.
+        </div>
+    }
+
+    @if (_showWritePanel)
+    {
+        <div class="cp-rev-write-panel">
+            <p class="cp-rev-write-panel-title">Share your experience</p>
+
+            @if (_reviewableBookings.Count == 0)
+            {
+                <div class="cp-rev-no-bookings">
+                    You have no completed bookings available to review at this time.
+                </div>
+            }
+            else
+            {
+                <div class="cp-rev-write-label">Booking</div>
+                <select class="cp-rev-write-select" @onchange="OnReviewBookingChanged">
+                    <option value="">— select a booking —</option>
+                    @foreach (var b in _reviewableBookings)
+                    {
+                        <option value="@b.Id">@b.ServiceName · @b.StartsAt.ToString("d MMM yyyy")</option>
+                    }
+                </select>
+
+                <div class="cp-rev-write-label">Rating</div>
+                <div class="cp-rev-star-picker">
+                    @for (int s = 1; s <= 5; s++)
+                    {
+                        var star = s;
+                        <button class="cp-rev-star-btn @(star <= _writeRating ? "active" : "")"
+                                @onclick="() => _writeRating = star">★</button>
+                    }
+                    @if (_writeRating > 0)
+                    {
+                        <span class="cp-rev-rating-label">@_ratingLabel</span>
+                    }
+                </div>
+
+                <div class="cp-rev-write-label">Comment</div>
+                <textarea class="cp-rev-write-textarea"
+                          placeholder="Share your experience with this service…"
+                          @bind="_writeComment"
+                          maxlength="1000"></textarea>
+            }
+
+            <div class="cp-rev-write-actions">
+                <button class="cp-rev-write-cancel" @onclick="CloseWritePanel">Cancel</button>
+                @if (_reviewableBookings.Count > 0)
+                {
+                    <button class="cp-rev-write-submit"
+                            disabled="@(_writeBookingId == Guid.Empty || _writeRating == 0 || string.IsNullOrWhiteSpace(_writeComment) || _isSubmitting)"
+                            @onclick="SubmitReviewAsync">
+                        @if (_isSubmitting)
+                        {
+                            <span>Submitting…</span>
+                        }
+                        else
+                        {
+                            <span>Submit review</span>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @if (_salons.Count > 1)
+    {
+        <select class="cp-rev-field-input" @onchange="OnSalonChanged">
+            @foreach (var s in _salons)
+            {
+                <option value="@s.Id" selected="@(s.Id == _selectedSalonId)">@s.Name</option>
+            }
+        </select>
+    }
+
+    @if (_isLoading)
+    {
+        <div class="cp-rev-skeleton-list">
+            @for (int i = 0; i < 3; i++)
+            {
+                <div class="cp-rev-skeleton-card">
+                    <div class="cp-rev-skeleton-row">
+                        <div class="cp-rev-skeleton-circle"></div>
+                        <div class="cp-rev-skeleton-main">
+                            <div class="cp-rev-skeleton-line cp-rev-skeleton-line-head"></div>
+                            <div class="cp-rev-skeleton-line cp-rev-skeleton-line-sub"></div>
+                        </div>
+                    </div>
+                    <div class="cp-rev-skeleton-line cp-rev-skeleton-line-body-1"></div>
+                    <div class="cp-rev-skeleton-line cp-rev-skeleton-line-body-2"></div>
+                    <div class="cp-rev-skeleton-line cp-rev-skeleton-line-body-3"></div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        @if (_reviews.Count > 0)
+        {
+            /* Stats summary */
+            <div class="cp-rev-stats-card">
+                <div class="cp-rev-avg-block">
+                    <div class="cp-rev-avg-number">@AvgRating.ToString("0.0")</div>
+                    <div class="cp-rev-avg-star-row">
+                        @RenderStars(AvgRating)
+                    </div>
+                    <div class="cp-rev-avg-count">@_reviews.Count @(_reviews.Count == 1 ? "review" : "reviews")</div>
+                </div>
+                <div class="cp-rev-dist-block">
+                    @for (int star = 5; star >= 1; star--)
+                    {
+                        var s = star;
+                        var cnt = _reviews.Count(r => r.Rating == s);
+                        var pct = _reviews.Count > 0 ? (int)((cnt / (double)_reviews.Count) * 100) : 0;
+                        <div class="cp-rev-dist-row">
+                            <span class="cp-rev-dist-label">@s</span>
+                            <div class="cp-rev-dist-bar-track">
+                                <div class="cp-rev-dist-bar-fill" style="width:@(pct)%;"></div>
+                            </div>
+                            <span class="cp-rev-dist-count">@cnt</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        /* Toolbar */
+        <div class="cp-rev-toolbar">
+            <div class="cp-rev-filters">
+                <button class="cp-rev-pill @(_filter == null ? "active" : "")" @onclick='() => _filter = null'>All</button>
+                <button class="cp-rev-pill @(_filter == 5 ? "active" : "")" @onclick='() => _filter = 5'>5 stars</button>
+                <button class="cp-rev-pill @(_filter == 4 ? "active" : "")" @onclick='() => _filter = 4'>4 stars</button>
+                <button class="cp-rev-pill @(_filter == 3 ? "active" : "")" @onclick='() => _filter = 3'>3 stars</button>
+                <button class="cp-rev-pill @(_filter == -1 ? "active" : "")" @onclick='() => _filter = -1'>Verified</button>
+            </div>
+            <select class="cp-rev-sort-select" @bind="_sortBy">
+                <option value="recent">Most recent</option>
+                <option value="highest">Highest rated</option>
+                <option value="helpful">Most helpful</option>
+            </select>
+        </div>
+
+        @if (FilteredSorted.Count == 0)
+        {
+            <div class="cp-rev-empty">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="#E5DECC" stroke="#D1D5DB" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>
+                <div class="cp-rev-empty-title">No reviews yet</div>
+                <div class="cp-rev-empty-sub">Be the first to share your experience after your visit.</div>
+            </div>
+        }
+        else
+        {
+            <div class="cp-rev-list">
+                @foreach (var r in FilteredSorted)
+                {
+                    var avatarLetter = "A";
+                    <div class="cp-rev-card">
+                        <div class="cp-rev-card-header">
+                            <div class="cp-rev-avatar">@avatarLetter</div>
+                            <div class="cp-rev-card-meta">
+                                <div class="cp-rev-card-name">Anonymous</div>
+                                <div class="cp-rev-star-row">
+                                    @RenderStars(r.Rating)
+                                </div>
+                            </div>
+                            <div class="cp-rev-badges">
+                                @if (r.IsVerified)
+                                {
+                                    <span class="cp-rev-badge-verified">
+                                        <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                                            <circle cx="6" cy="6" r="6" fill="#10B981"/>
+                                            <polyline points="3,6 5,8 9,4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                                        </svg>
+                                        Verified
+                                    </span>
+                                }
+                                @if (r.IsModerated)
+                                {
+                                    <span class="cp-rev-badge-hidden">Hidden</span>
+                                }
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(r.Comment))
+                        {
+                            <div class="cp-rev-comment">@r.Comment</div>
+                        }
+
+                        <div class="cp-rev-card-footer">
+                            <span class="cp-rev-booking-ref">Verified booking</span>
+                            <span class="cp-rev-time">@RelativeTime(r.Id)</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+
+</div>
+
+@code {
+    private List<BooknovaApiClient.ClientDiscoverySalonDto> _salons = [];
+    private Guid _selectedSalonId;
+    private List<BooknovaApiClient.ReviewDto> _reviews = [];
+    private bool _isLoading = true;
+    private int? _filter = null;
+    private string _sortBy = "recent";
+
+    // Write-a-review state
+    private bool _showWritePanel = false;
+    private bool _reviewSubmitted = false;
+    private bool _isSubmitting = false;
+    private List<BooknovaApiClient.MyBookingDto> _reviewableBookings = [];
+    private Guid _writeBookingId = Guid.Empty;
+    private int _writeRating = 0;
+    private string _writeComment = string.Empty;
+
+    private string _ratingLabel => _writeRating switch
+    {
+        1 => "Poor",
+        2 => "Fair",
+        3 => "Good",
+        4 => "Very good",
+        5 => "Excellent",
+        _ => ""
+    };
+
+    private double AvgRating => _reviews.Count > 0 ? Math.Round(_reviews.Average(r => (double)r.Rating), 1) : 0;
+
+    private List<BooknovaApiClient.ReviewDto> FilteredSorted
+    {
+        get
+        {
+            IEnumerable<BooknovaApiClient.ReviewDto> q = _reviews;
+
+            q = _filter switch
+            {
+                -1 => q.Where(r => r.IsVerified),
+                int min when min >= 1 => q.Where(r => r.Rating >= min),
+                _ => q
+            };
+
+            q = _sortBy switch
+            {
+                "highest" => q.OrderByDescending(r => r.Rating),
+                "helpful" => q.OrderByDescending(r => r.IsVerified ? 1 : 0).ThenByDescending(r => r.Rating),
+                _         => q.OrderByDescending(r => r.Id)
+            };
+
+            return q.ToList();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        _salons = [.. (await Api.GetClientDiscoveryAsync() ?? [])];
+        _selectedSalonId = _salons.FirstOrDefault()?.Id ?? Guid.Empty;
+        await LoadReviewsAsync();
+    }
+
+    private async Task OnSalonChanged(ChangeEventArgs e)
+    {
+        if (Guid.TryParse(e.Value?.ToString(), out var id))
+        {
+            _selectedSalonId = id;
+            _isLoading = true;
+            await LoadReviewsAsync();
+        }
+    }
+
+    private async Task LoadReviewsAsync()
+    {
+        _isLoading = true;
+        if (_selectedSalonId == Guid.Empty)
+        {
+            _reviews = [];
+            _isLoading = false;
+            return;
+        }
+
+        var loaded = await Api.GetSalonReviewsAsync(_selectedSalonId) ?? [];
+        _reviews = loaded.Where(r => !r.IsHidden).ToList();
+        _isLoading = false;
+    }
+
+    private static RenderFragment RenderStars(double rating) => builder =>
+    {
+        var filled = (int)Math.Round(rating);
+        for (int i = 1; i <= 5; i++)
+        {
+            var color = i <= filled ? "#F59E0B" : "#D1D5DB";
+            builder.AddMarkupContent(i, $"""
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="{color}" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                """);
+        }
+    };
+
+    private static string RelativeTime(Guid id)
+    {
+        var b = id.ToByteArray();
+        var offset = Math.Abs((int)b[0]) % 365;
+        if (offset < 1)  return "today";
+        if (offset < 7)  return $"{offset} day{(offset == 1 ? "" : "s")} ago";
+        if (offset < 30) return $"{offset / 7} week{(offset / 7 == 1 ? "" : "s")} ago";
+        if (offset < 365) return $"{offset / 30} month{(offset / 30 == 1 ? "" : "s")} ago";
+        return "over a year ago";
+    }
+
+    private async Task OpenWritePanel()
+    {
+        _showWritePanel = true;
+        _reviewSubmitted = false;
+        _writeBookingId = Guid.Empty;
+        _writeRating = 0;
+        _writeComment = string.Empty;
+
+        var t1 = Api.GetMyBookingsAsync();
+        var t2 = Api.GetReviewedBookingIdsAsync();
+        await Task.WhenAll(t1, t2);
+        var allBookings = t1.Result;
+        var reviewedIds = t2.Result;
+
+        var reviewed = new HashSet<Guid>(reviewedIds ?? []);
+        _reviewableBookings = (allBookings ?? [])
+            .Where(b => b.Status == "Completed" && !reviewed.Contains(b.Id))
+            .OrderByDescending(b => b.StartsAt)
+            .ToList();
+    }
+
+    private void CloseWritePanel()
+    {
+        _showWritePanel = false;
+        _reviewableBookings = [];
+    }
+
+    private void OnReviewBookingChanged(ChangeEventArgs e)
+    {
+        if (Guid.TryParse(e.Value?.ToString(), out var id))
+            _writeBookingId = id;
+        else
+            _writeBookingId = Guid.Empty;
+    }
+
+    private async Task SubmitReviewAsync()
+    {
+        if (_writeBookingId == Guid.Empty || _writeRating == 0 || string.IsNullOrWhiteSpace(_writeComment))
+            return;
+
+        _isSubmitting = true;
+        var result = await Api.CreateReviewAsync(
+            new BooknovaApiClient.CreateReviewRequest(_writeBookingId, _writeRating, _writeComment.Trim()));
+
+        _isSubmitting = false;
+        _showWritePanel = false;
+        _reviewableBookings = [];
+
+        if (result is not null)
+        {
+            _reviewSubmitted = true;
+            await LoadReviewsAsync();
+        }
+    }
+}

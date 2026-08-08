@@ -17,6 +17,7 @@ public class SalonConfiguration : IEntityTypeConfiguration<Salon>
         builder.Property(s => s.Website).HasMaxLength(500);
         builder.Property(s => s.LogoUrl).HasMaxLength(1000);
         builder.Property(s => s.AdvancePaymentAmount).HasPrecision(18, 2);
+        builder.Property(s => s.TimeZoneId).HasMaxLength(100).HasDefaultValue("UTC");
 
         builder.OwnsOne(s => s.Phone, p => p.Property(x => x.Value).HasColumnName("Phone").HasMaxLength(20));
 

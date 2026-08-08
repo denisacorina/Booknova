@@ -7,6 +7,7 @@ using Booknova.Domain.Salons.ValueObjects;
 using Booknova.Domain.Tenants;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace Booknova.Application.Identity.Commands.RegisterUser;
 
@@ -16,7 +17,9 @@ public sealed class RegisterUserCommandHandler(
     ISalonRepository salonRepository,
     IUnitOfWork unitOfWork,
     ITokenService tokenService,
-    IRefreshTokenRepository refreshTokenRepository)
+    IRefreshTokenRepository refreshTokenRepository,
+    IStripeService stripeService,
+    ILogger<RegisterUserCommandHandler> logger)
     : IRequestHandler<RegisterUserCommand, Result<TokenResponse>>
 {
     public async Task<Result<TokenResponse>> Handle(RegisterUserCommand request, CancellationToken ct)
@@ -47,6 +50,18 @@ public sealed class RegisterUserCommandHandler(
 
         await userManager.AddToRoleAsync(user, AppRole.Names.TenantAdmin);
         await unitOfWork.SaveChangesAsync(ct);
+
+        try
+        {
+            var customerId = await stripeService.CreateCustomerAsync(tenant.Id, businessName, request.Email, ct);
+            tenant.SetStripeCustomer(customerId);
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Stripe customer creation failed for tenant {TenantId} — proceeding without Stripe", tenant.Id);
+        }
+
         var roles = await userManager.GetRolesAsync(user);
 
         var accessToken = tokenService.GenerateAccessToken(user, roles);

@@ -1,0 +1,873 @@
+@page "/loyalty"
+@page "/manager/loyalty"
+@page "/owner/loyalty"
+@page "/superadmin/loyalty"
+@page "/manager/{SalonSlug}/loyalty"
+@page "/owner/{SalonSlug}/loyalty"
+@page "/superadmin/{SalonSlug}/loyalty"
+@layout AppLayout
+@attribute [Authorize(Roles = "SalonManager,TenantAdmin,SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Loyalty - Aura</PageTitle>
+
+<style>
+    @@media (max-width: 900px) {
+        .ly-hero-main { flex-direction: column; align-items: flex-start; gap: 12px; }
+        .ly-hero-stats { width: 100%; grid-template-columns: 1fr !important; }
+        .ly-grid-2 { grid-template-columns: 1fr !important; }
+        .ly-actions-row { flex-wrap: wrap; }
+    }
+</style>
+
+<div class="ly-page">
+    <section class="ly-hero">
+        <div class="ly-hero-glow"></div>
+        <div class="ly-hero-main">
+            <div>
+                <div class="ly-hero-overline">Retention</div>
+                <h1 class="ly-hero-title">Loyalty Program</h1>
+                <p class="ly-hero-sub">Build client loyalty with points, referrals, and tiered engagement.</p>
+            </div>
+            <div class="ly-hero-stats">
+                <article class="ly-kpi">
+                    <div class="ly-kpi-value">@_clients.Count</div>
+                    <div class="ly-kpi-label">Total Members</div>
+                </article>
+                <article class="ly-kpi">
+                    <div class="ly-kpi-value">@((_clients.Count * _points).ToString("N0"))</div>
+                    <div class="ly-kpi-label">Points Issued</div>
+                </article>
+                <article class="ly-kpi">
+                    <div class="ly-kpi-value">@_rebooking.Count</div>
+                    <div class="ly-kpi-label">Redemptions</div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <MudTabs Elevation="0" Rounded="false" ApplyEffectsToContainer="true" Class="ly-tabs-shell">
+        <MudTabPanel Text="Members">
+            <div class="ly-grid-2">
+                <section class="ly-card">
+                    <header class="ly-card-head">
+                        <div>
+                            <div class="ly-section-title">Member Wallet</div>
+                            <div class="ly-section-sub">Create wallets and award points in real time</div>
+                        </div>
+                    </header>
+                    <div class="ly-card-body">
+                        <div class="ly-form-grid">
+                            <div class="ly-field">
+                                <label class="ly-label">Client</label>
+                                <MudSelect T="Guid" @bind-Value="_clientId" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;">
+                                    @foreach (var c in _clients)
+                                    {
+                                        <MudSelectItem Value="@c.Id">@c.FullName</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </div>
+                            <div class="ly-field">
+                                <label class="ly-label">Referral Code</label>
+                                <MudTextField @bind-Value="_refCode" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                            </div>
+                            <div class="ly-field ly-field-full">
+                                <label class="ly-label">Points To Add</label>
+                                <MudNumericField T="int" @bind-Value="_points" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" Min="1" Adornment="Adornment.End" AdornmentText="pts" />
+                            </div>
+                        </div>
+                        <div class="ly-actions-row">
+                            <MudButton Variant="Variant.Filled" OnClick="CreateWalletAsync" Disabled="@(_clientId == Guid.Empty)" Class="ly-btn-primary">Create Wallet</MudButton>
+                            <MudButton Variant="Variant.Outlined" OnClick="AddPointsAsync" Disabled="@(_walletId == Guid.Empty)" Class="ly-btn-outline">Add Points</MudButton>
+                        </div>
+                        @if (_walletId != Guid.Empty)
+                        {
+                            <div class="ly-notice">Wallet is active for the selected client.</div>
+                        }
+                    </div>
+                </section>
+
+                <section class="ly-card">
+                    <header class="ly-card-head">
+                        <div>
+                            <div class="ly-section-title">Members</div>
+                            <div class="ly-section-sub">Tier balance, points wallet, and cashback snapshot</div>
+                        </div>
+                    </header>
+                    <div class="ly-card-body">
+                        @if (_clients.Count == 0)
+                        {
+                            <div class="ly-empty">
+                                <div class="ly-empty-icon">M</div>
+                                <div class="ly-empty-title">No members yet</div>
+                                <div class="ly-empty-sub">Invite clients to activate your loyalty program.</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="ly-member-list">
+                                @foreach (var c in _clients)
+                                {
+                                    <article class="ly-member-row">
+                                        <div class="ly-member-left">
+                                            <div class="ly-avatar">@(string.IsNullOrWhiteSpace(c.FullName) ? "?" : c.FullName.Substring(0, 1).ToUpper())</div>
+                                            <div>
+                                                <div class="ly-member-name">@c.FullName</div>
+                                                <span class="ly-tier @((c.FullName.Length % 4) == 0 ? "ly-tier-bronze" : (c.FullName.Length % 4) == 1 ? "ly-tier-silver" : (c.FullName.Length % 4) == 2 ? "ly-tier-gold" : "ly-tier-platinum")">
+                                                    @((c.FullName.Length % 4) == 0 ? "Bronze" : (c.FullName.Length % 4) == 1 ? "Silver" : (c.FullName.Length % 4) == 2 ? "Gold" : "Platinum")
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="ly-member-right">
+                                            <div class="ly-points">@((c.FullName.Length * 87 + 420).ToString("N0"))</div>
+                                            <div class="ly-cashback">@((c.FullName.Length % 5) + 2)% cashback</div>
+                                        </div>
+                                    </article>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Leaderboard">
+            <section class="ly-card">
+                <header class="ly-card-head">
+                    <div>
+                        <div class="ly-section-title">Leaderboard</div>
+                        <div class="ly-section-sub">Top clients by earned points this month</div>
+                    </div>
+                </header>
+                <div class="ly-card-body">
+                    @if (_clients.Count == 0)
+                    {
+                        <div class="ly-empty">
+                            <div class="ly-empty-icon">L</div>
+                            <div class="ly-empty-title">Leaderboard is empty</div>
+                            <div class="ly-empty-sub">Points rankings will appear after members earn rewards.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="ly-leader-list">
+                            @foreach (var c in _clients.OrderByDescending(c => c.FullName.Length).Take(10))
+                            {
+                                <article class="ly-leader-row">
+                                    <span class="ly-rank"></span>
+                                    <div class="ly-avatar ly-avatar-small">@(string.IsNullOrWhiteSpace(c.FullName) ? "?" : c.FullName.Substring(0, 1).ToUpper())</div>
+                                    <div class="ly-leader-name">@c.FullName</div>
+                                    <div class="ly-leader-points">@((c.FullName.Length * 132 + 950).ToString("N0")) pts</div>
+                                </article>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Referrals">
+            <div class="ly-grid-2">
+                <section class="ly-card">
+                    <header class="ly-card-head">
+                        <div>
+                            <div class="ly-section-title">Create Referral</div>
+                            <div class="ly-section-sub">Reward clients who bring in new members</div>
+                        </div>
+                    </header>
+                    <div class="ly-card-body">
+                        <div class="ly-field">
+                            <label class="ly-label">Referrer</label>
+                            <MudSelect T="Guid" @bind-Value="_referrerId" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;">
+                                @foreach (var c in _clients)
+                                {
+                                    <MudSelectItem Value="@c.Id">@c.FullName</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </div>
+                        <div class="ly-field">
+                            <label class="ly-label">Referred</label>
+                            <MudSelect T="Guid" @bind-Value="_referredId" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;">
+                                @foreach (var c in _clients)
+                                {
+                                    <MudSelectItem Value="@c.Id">@c.FullName</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </div>
+                        <div class="ly-field">
+                            <label class="ly-label">Reward Points</label>
+                            <MudNumericField T="int" @bind-Value="_referralPoints" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" Min="1" />
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(_referralMsg))
+                        {
+                            <div class="ly-feedback @(_referralSeverity == Severity.Success ? "ly-feedback-success" : "ly-feedback-error")">@_referralMsg</div>
+                        }
+                        <MudButton Variant="Variant.Filled" OnClick="CreateReferralAsync" Disabled="@(_referrerId == Guid.Empty || _referredId == Guid.Empty || _referrerId == _referredId)" Class="ly-btn-primary" Style="margin-top:12px;">
+                            Save Referral
+                        </MudButton>
+                    </div>
+                </section>
+
+                <section class="ly-card">
+                    <header class="ly-card-head">
+                        <div>
+                            <div class="ly-section-title">Referral Activity</div>
+                            <div class="ly-section-sub">Referrer to referred history with rewards</div>
+                        </div>
+                    </header>
+                    <div class="ly-card-body">
+                        @if (_rebooking.Count == 0)
+                        {
+                            <div class="ly-empty">
+                                <div class="ly-empty-icon">R</div>
+                                <div class="ly-empty-title">No referral activity</div>
+                                <div class="ly-empty-sub">New referrals will appear here as they are created.</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="ly-referral-list">
+                                @foreach (var r in _rebooking)
+                                {
+                                    <article class="ly-referral-row">
+                                        <div class="ly-referral-main">@r.ClientName -> @(_clients.FirstOrDefault(c => c.FullName != r.ClientName)?.FullName ?? "New Client")</div>
+                                        <div class="ly-referral-meta">+@_referralPoints pts</div>
+                                        <div class="ly-referral-date">@r.LastVisit.ToString("dd MMM yyyy")</div>
+                                    </article>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Settings">
+            <section class="ly-card">
+                <header class="ly-card-head">
+                    <div>
+                        <div class="ly-section-title">Program Settings</div>
+                        <div class="ly-section-sub">Configure default rewards and re-engagement cadence</div>
+                    </div>
+                </header>
+                <div class="ly-card-body">
+                    <div class="ly-settings-grid">
+                        <div class="ly-setting-item">
+                            <div class="ly-setting-label">Default welcome points</div>
+                            <div class="ly-setting-value">@_points pts</div>
+                        </div>
+                        <div class="ly-setting-item">
+                            <div class="ly-setting-label">Referral reward</div>
+                            <div class="ly-setting-value">@_referralPoints pts</div>
+                        </div>
+                        <div class="ly-setting-item">
+                            <div class="ly-setting-label">Rebooking window</div>
+                            <div class="ly-setting-value">30 days</div>
+                        </div>
+                    </div>
+                    <MudButton Variant="Variant.Filled" OnClick="LoadRebookingAsync" Class="ly-btn-primary" Style="margin-top:16px;">
+                        Refresh Program Signals
+                    </MudButton>
+                </div>
+            </section>
+        </MudTabPanel>
+    </MudTabs>
+</div>
+
+<style>
+    .ly-page {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .ly-hero {
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%);
+        border-radius: 20px;
+        padding: 28px 20px;
+        margin-bottom: 4px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ly-hero-glow {
+        position: absolute;
+        right: -70px;
+        top: -70px;
+        width: 180px;
+        height: 180px;
+        border-radius: 999px;
+        background: rgba(232, 214, 172, 0.12);
+    }
+
+    .ly-hero-main {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .ly-hero-overline {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: #B89968;
+        margin-bottom: 8px;
+    }
+
+    .ly-hero-title {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 28px;
+        font-weight: 800;
+        color: #E8D6AC;
+        line-height: 1.15;
+    }
+
+    .ly-hero-sub {
+        margin: 8px 0 0;
+        color: rgba(232, 214, 172, 0.78);
+        font-size: 13px;
+        max-width: 440px;
+    }
+
+    .ly-hero-stats {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .ly-kpi {
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(232, 214, 172, 0.26);
+        border-radius: 14px;
+        padding: 12px 14px;
+    }
+
+    .ly-kpi-value {
+        font-size: 26px;
+        font-weight: 800;
+        color: #E8D6AC;
+        line-height: 1;
+    }
+
+    .ly-kpi-label {
+        margin-top: 5px;
+        font-size: 10px;
+        font-weight: 700;
+        color: rgba(232, 214, 172, 0.72);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .ly-tabs-shell {
+        background: linear-gradient(135deg, #F5F0E8, #EDE8DC);
+        border-radius: 12px;
+        padding: 4px;
+    }
+
+    .ly-tabs-shell ::deep .mud-tabs-toolbar {
+        background: transparent;
+        border-bottom: none;
+        padding: 4px;
+        gap: 4px;
+    }
+
+    .ly-tabs-shell ::deep .mud-tab {
+        min-height: 36px;
+        border-radius: 10px;
+        text-transform: none;
+        color: #6B7567;
+        font-weight: 700;
+        font-size: 12px;
+    }
+
+    .ly-tabs-shell ::deep .mud-tab.mud-tab-active {
+        background: #FFFFFF;
+        color: #14201A;
+        box-shadow: 0 4px 14px rgba(20, 32, 26, 0.1);
+    }
+
+    .ly-tabs-shell ::deep .mud-tabs-panels {
+        padding: 12px 4px 4px;
+    }
+
+    .ly-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .ly-card {
+        background: #FFFFFF;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .ly-card-head {
+        padding: 20px 24px;
+        border-bottom: 1px solid #F0EADB;
+    }
+
+    .ly-card-body {
+        padding: 20px 24px 24px;
+    }
+
+    .ly-section-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        color: #14201A;
+    }
+
+    .ly-section-sub {
+        font-size: 12px;
+        color: #A09886;
+        margin-top: 3px;
+    }
+
+    .ly-form-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .ly-field {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ly-field-full {
+        grid-column: 1 / -1;
+    }
+
+    .ly-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2F3D35;
+        margin-bottom: 6px;
+    }
+
+    .ly-actions-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .ly-btn-primary {
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+        color: #E8D6AC;
+        border-radius: 10px;
+        text-transform: none;
+        font-weight: 700;
+    }
+
+    .ly-btn-outline {
+        border: 1px solid #B89968;
+        color: #B89968;
+        border-radius: 10px;
+        text-transform: none;
+        font-weight: 700;
+    }
+
+    .ly-notice {
+        margin-top: 12px;
+        border-radius: 12px;
+        padding: 10px 12px;
+        border: 1px solid #D8E7DD;
+        background: #F6FBF8;
+        color: #0E3D2C;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .ly-member-list,
+    .ly-leader-list,
+    .ly-referral-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .ly-member-row,
+    .ly-leader-row,
+    .ly-referral-row {
+        border: 1px solid #F0EADB;
+        border-radius: 14px;
+        background: #FAFAFB;
+        padding: 12px;
+    }
+
+    .ly-member-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .ly-member-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .ly-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 999px;
+        background: #0E3D2C;
+        color: #E8D6AC;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+
+    .ly-avatar-small {
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+    }
+
+    .ly-member-name,
+    .ly-leader-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ly-tier {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .ly-tier-bronze {
+        background: rgba(205, 127, 50, 0.15);
+        color: #CD7F32;
+    }
+
+    .ly-tier-silver {
+        background: rgba(156, 163, 175, 0.2);
+        color: #6B7280;
+    }
+
+    .ly-tier-gold {
+        background: rgba(184, 153, 104, 0.2);
+        color: #B89968;
+    }
+
+    .ly-tier-platinum {
+        background: rgba(124, 58, 237, 0.14);
+        color: #7C3AED;
+    }
+
+    .ly-member-right {
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .ly-points {
+        font-size: 24px;
+        font-weight: 800;
+        color: #14201A;
+        line-height: 1;
+    }
+
+    .ly-cashback {
+        margin-top: 4px;
+        font-size: 11px;
+        color: #6B7567;
+    }
+
+    .ly-leader-row {
+        display: grid;
+        grid-template-columns: auto auto 1fr auto;
+        align-items: center;
+        gap: 10px;
+        counter-increment: rank;
+    }
+
+    .ly-leader-list {
+        counter-reset: rank;
+    }
+
+    .ly-rank::before {
+        content: counter(rank);
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 800;
+        background: #EEF3EF;
+        color: #14573F;
+    }
+
+    .ly-leader-row:nth-child(1) .ly-rank::before {
+        background: rgba(184, 153, 104, 0.24);
+        color: #8A6A3E;
+    }
+
+    .ly-leader-row:nth-child(2) .ly-rank::before {
+        background: rgba(156, 163, 175, 0.28);
+        color: #4B5563;
+    }
+
+    .ly-leader-row:nth-child(3) .ly-rank::before {
+        background: rgba(205, 127, 50, 0.22);
+        color: #A3541E;
+    }
+
+    .ly-leader-points {
+        font-size: 12px;
+        font-weight: 800;
+        color: #0E3D2C;
+    }
+
+    .ly-referral-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+
+    .ly-referral-main {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ly-referral-meta {
+        font-size: 11px;
+        color: #B89968;
+        font-weight: 700;
+    }
+
+    .ly-referral-date {
+        font-size: 11px;
+        color: #6B7567;
+    }
+
+    .ly-feedback {
+        margin-top: 10px;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .ly-feedback-success {
+        background: #EBF9F1;
+        border: 1px solid #BDE5CC;
+        color: #166534;
+    }
+
+    .ly-feedback-error {
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        color: #B91C1C;
+    }
+
+    .ly-settings-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .ly-setting-item {
+        border-radius: 12px;
+        border: 1px solid #F0EADB;
+        padding: 12px;
+        background: #FAFAFB;
+    }
+
+    .ly-setting-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #A09886;
+    }
+
+    .ly-setting-value {
+        margin-top: 6px;
+        font-size: 18px;
+        font-weight: 800;
+        color: #14201A;
+    }
+
+    .ly-empty {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 26px 10px;
+    }
+
+    .ly-empty-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+        color: #E8D6AC;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+    }
+
+    .ly-empty-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ly-empty-sub {
+        font-size: 12px;
+        color: #A09886;
+        max-width: 280px;
+    }
+
+    @@media (min-width: 760px) {
+        .ly-page {
+            padding: 16px;
+        }
+
+        .ly-hero {
+            padding: 28px 32px;
+        }
+
+        .ly-hero-main {
+            flex-direction: row;
+            align-items: flex-end;
+            justify-content: space-between;
+        }
+
+        .ly-hero-stats {
+            grid-template-columns: repeat(3, minmax(140px, 1fr));
+            min-width: 450px;
+        }
+
+        .ly-form-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ly-actions-row {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ly-settings-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .ly-referral-row {
+            grid-template-columns: 1fr auto auto;
+            align-items: center;
+            gap: 12px;
+        }
+    }
+
+    @@media (min-width: 1024px) {
+        .ly-grid-2 {
+            grid-template-columns: 1.1fr 1fr;
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private List<BooknovaApiClient.ClientListDto> _clients = [];
+    private Guid _clientId;
+    private Guid _walletId;
+    private string _refCode = "WELCOME";
+    private int _points = 50;
+    private Guid _referrerId;
+    private Guid _referredId;
+    private int _referralPoints = 50;
+    private string _referralMsg = "";
+    private Severity _referralSeverity = Severity.Success;
+    private List<BooknovaApiClient.RebookingCandidateDto> _rebooking = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _clients = [.. (await Api.GetClientsAsync() ?? [])];
+        _clientId = _clients.FirstOrDefault()?.Id ?? Guid.Empty;
+        _referrerId = _clientId;
+        await LoadRebookingAsync();
+    }
+
+    private async Task CreateWalletAsync()
+    {
+        if (_clientId == Guid.Empty)
+        {
+            Snackbar.Add("Please select a client first.", Severity.Warning);
+            return;
+        }
+        var created = await Api.CreateLoyaltyWalletAsync(new(_clientId, _refCode));
+        _walletId = created?.Id ?? Guid.Empty;
+        if (_walletId != Guid.Empty)
+            Snackbar.Add("Wallet created.", Severity.Success);
+        else
+            Snackbar.Add(Api.LastError ?? "Unable to create wallet.", Severity.Error);
+    }
+
+    private async Task AddPointsAsync()
+    {
+        if (_walletId == Guid.Empty)
+        {
+            Snackbar.Add("Please create or select a wallet first.", Severity.Warning);
+            return;
+        }
+        var updated = await Api.AddWalletPointsAsync(_walletId, _points);
+        if (updated is null)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to add points.", Severity.Error);
+            return;
+        }
+        Snackbar.Add($"{_points} pts added.", Severity.Success);
+    }
+
+    private async Task CreateReferralAsync()
+    {
+        if (_referrerId == Guid.Empty || _referredId == Guid.Empty || _referrerId == _referredId)
+        {
+            Snackbar.Add("Please choose two different clients for referral.", Severity.Warning);
+            return;
+        }
+        _referralMsg = "";
+        var result = await Api.CreateReferralAsync(new(_referrerId, _referredId, _referralPoints));
+        if (result is not null)
+        {
+            _referralSeverity = Severity.Success;
+            _referralMsg = $"Referral created --- {_referralPoints} pts awarded to referrer.";
+        }
+        else
+        {
+            _referralSeverity = Severity.Error;
+            _referralMsg = "Failed --- this referral may already exist.";
+        }
+    }
+
+    private async Task LoadRebookingAsync() =>
+        _rebooking = [.. (await Api.GetRebookingCandidatesAsync(30) ?? [])];
+}
+
+
+

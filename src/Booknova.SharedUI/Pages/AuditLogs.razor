@@ -1,0 +1,360 @@
+@page "/audit-logs"
+@page "/admin/audit-logs"
+@page "/tenant/audit-logs"
+@page "/owner/audit-logs"
+@page "/owner/{SalonSlug}/audit-logs"
+@page "/superadmin/audit-logs"
+@page "/superadmin/{SalonSlug}/audit-logs"
+@layout AppLayout
+@attribute [Authorize(Roles = "TenantAdmin,SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Audit Log — Aura</PageTitle>
+
+<style>
+    @@keyframes al-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    @@media (max-width: 900px) {
+        .al-table-row,
+        .al-table-head {
+            grid-template-columns: 1fr !important;
+            gap: 8px !important;
+        }
+    }
+</style>
+
+<!-- Hero gradient -->
+<div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); border-radius:18px; padding:28px 32px; margin-bottom:24px;">
+    <div style="font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#B89968; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Security</div>
+    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:28px; font-weight:800; color:#fff; line-height:1.1; letter-spacing:-.01em; margin-bottom:16px;">Audit Log</div>
+    <!-- Search bar inside hero -->
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div style="position:relative; flex:1; min-width:200px; max-width:360px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 style="position:absolute; left:11px; top:50%; transform:translateY(-50%); pointer-events:none;">
+                <circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input @bind="_filterText" @bind:event="oninput"
+                   placeholder="Filter by action, entity type, or user..."
+                   style="width:100%; padding:10px 12px 10px 34px; border:1px solid rgba(255,255,255,0.2); border-radius:10px; font-size:13px; font-family:'Inter',system-ui,sans-serif; color:#fff; background:rgba(255,255,255,0.1); outline:none; box-sizing:border-box; backdrop-filter:blur(4px);" />
+        </div>
+        <button @onclick="LoadAsync"
+                style="display:flex; align-items:center; gap:7px; padding:10px 18px; background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:10px; font-size:13px; font-weight:700; font-family:'Inter',system-ui,sans-serif; cursor:pointer; white-space:nowrap;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.87"/>
+            </svg>
+            Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Action type filter pills -->
+<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:20px;">
+    @foreach (var pill in _filterPills)
+    {
+        var p = pill;
+        <button @onclick="() => _activeEntityFilter = p.Key"
+                style="@FilterPillStyle(_activeEntityFilter == p.Key)">
+            @p.Label
+        </button>
+    }
+</div>
+
+@if (_loading)
+{
+    <div style="display:flex; flex-direction:column; gap:10px;">
+        @for (int i = 0; i < 6; i++)
+        {
+            <MudSkeleton Width="100%" Height="56px" Style="border-radius:14px; animation:al-pulse 1.5s infinite;" />
+        }
+    </div>
+}
+else if (_filtered.Count == 0)
+{
+    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:72px 24px; text-align:center;">
+        <div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#E8F0EB,#FAF3E0); display:flex; align-items:center; justify-content:center; margin-bottom:20px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.5"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3 5 6v6c0 5 3.5 8 7 9 3.5-1 7-4 7-9V6l-7-3z"/>
+                <path d="M9 12l2 2 4-4"/>
+            </svg>
+        </div>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:16px; font-weight:800; color:#14201A; margin-bottom:8px;">No audit events found</div>
+        <div style="font-size:13px; color:#6B7567; max-width:320px; line-height:1.6; font-family:'Inter',system-ui,sans-serif;">
+            @if (!string.IsNullOrWhiteSpace(_filterText) || _activeEntityFilter != "All")
+            {
+                <span>No events match your filter. Try clearing the search or selecting a different type.</span>
+            }
+            else
+            {
+                <span>Audit events will appear here as actions are performed.</span>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <!-- Table card -->
+    <div style="background:#fff; border:1px solid #EDE8DC; border-radius:18px; overflow:hidden; box-shadow:0 1px 8px rgba(14,61,44,0.05);">
+        <!-- Header row -->
+        <div class="al-table-head" style="display:grid; grid-template-columns:180px 200px 1fr 130px 120px 36px; gap:0; padding:10px 20px; background:#F9F6F1; border-bottom:1px solid #EDE8DC;">
+            <div style="@ColHeaderStyle">Time</div>
+            <div style="@ColHeaderStyle">User</div>
+            <div style="@ColHeaderStyle">Action</div>
+            <div style="@ColHeaderStyle">Entity Type</div>
+            <div style="@ColHeaderStyle">Entity Reference</div>
+            <div></div>
+        </div>
+
+        @foreach (var log in _paged)
+        {
+            var isExpanded = _expandedId == log.Id;
+            <div style="border-bottom:1px solid #F0EDE8;">
+                <!-- Main row -->
+                <div class="al-table-row" @onclick="@(() => ToggleExpand(log.Id))"
+                     style="display:grid; grid-template-columns:180px 200px 1fr 130px 120px 36px; gap:0; padding:13px 20px; cursor:pointer; transition:background 0.12s; background:@(isExpanded ? "#F9F6F0" : "transparent");">
+                    <!-- Time -->
+                    <div style="display:flex; flex-direction:column; gap:2px;">
+                        <span style="font-size:12px; font-weight:700; color:#14201A; font-family:'Inter',system-ui,sans-serif; white-space:nowrap;">@RelativeTime(log.OccurredAt)</span>
+                        <span style="font-size:10px; color:#A09886; font-family:'Inter',system-ui,sans-serif; white-space:nowrap;">@log.OccurredAt.ToString("dd MMM, HH:mm") UTC</span>
+                    </div>
+                    <!-- User -->
+                    <div style="display:flex; align-items:center; gap:8px; overflow:hidden;">
+                        <div style="width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#072418,#0E3D2C); color:#E8D6AC; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; flex-shrink:0; font-family:'Inter',system-ui,sans-serif;">
+                            @UserInitials(log.UserEmail)
+                        </div>
+                        <span style="font-size:12px; color:#14201A; font-family:'Inter',system-ui,sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="@log.UserEmail">
+                            @(log.UserEmail ?? "System")
+                        </span>
+                    </div>
+                    <!-- Action chip -->
+                    <div style="display:flex; align-items:center;">
+                        <span style="@ActionChipStyle(log.Action)">@log.Action</span>
+                    </div>
+                    <!-- Entity Type chip -->
+                    <div style="display:flex; align-items:center;">
+                        <span style="@EntityTypeChipStyle(log.EntityType)">@log.EntityType</span>
+                    </div>
+                    <!-- Entity reference -->
+                    <div style="display:flex; align-items:center;">
+                        <span style="font-size:11px; color:#6B7567; font-family:'Inter',system-ui,sans-serif; background:#F5F0E8; padding:2px 8px; border-radius:6px; white-space:nowrap;">
+                            Internal reference
+                        </span>
+                    </div>
+                    <!-- Expand arrow -->
+                    <div style="display:flex; align-items:center; justify-content:center;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                             style="transform:rotate(@(isExpanded ? "180deg" : "0deg")); transition:transform 0.2s; flex-shrink:0;">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </div>
+                </div>
+
+                @if (isExpanded)
+                {
+                    <!-- Detail panel -->
+                    <div style="padding:0 20px 18px 20px; background:#F9F6F0; border-top:1px solid #EDE9E0;">
+                        <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; font-size:12px; color:#6B7567; font-family:'Inter',system-ui,sans-serif; padding-top:14px;">
+                            <span><strong style="color:#14201A;">Full time:</strong> @log.OccurredAt.ToString("yyyy-MM-dd HH:mm:ss") UTC</span>
+                            @if (!string.IsNullOrWhiteSpace(log.IpAddress))
+                            {
+                                <span><strong style="color:#14201A;">IP:</strong> @log.IpAddress</span>
+                            }
+                            @if (log.UserId.HasValue)
+                            {
+                                <span><strong style="color:#14201A;">User:</strong> Internal user reference available</span>
+                            }
+                            <span><strong style="color:#14201A;">Entity:</strong> Internal reference available</span>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                            @if (!string.IsNullOrWhiteSpace(log.OldValues))
+                            {
+                                <div>
+                                    <div style="font-size:11px; font-weight:700; color:#B89968; font-family:'Inter',system-ui,sans-serif; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Before</div>
+                                    <pre style="@JsonPreStyle">@FormatJson(log.OldValues)</pre>
+                                </div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(log.NewValues))
+                            {
+                                <div>
+                                    <div style="font-size:11px; font-weight:700; color:#0E3D2C; font-family:'Inter',system-ui,sans-serif; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">After</div>
+                                    <pre style="@JsonPreStyle">@FormatJson(log.NewValues)</pre>
+                                </div>
+                            }
+                            @if (string.IsNullOrWhiteSpace(log.OldValues) && string.IsNullOrWhiteSpace(log.NewValues))
+                            {
+                                <div style="grid-column:span 2; font-size:12px; color:#9CA3AF; font-family:'Inter',system-ui,sans-serif; font-style:italic;">No value snapshots recorded for this event.</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Pagination -->
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 4px 4px; flex-wrap:wrap; gap:10px;">
+        <div style="font-size:12px; color:#6B7567; font-family:'Inter',system-ui,sans-serif;">
+            Showing @(_filtered.Count == 0 ? 0 : (_currentPage - 1) * _pageSize + 1)–@(Math.Min(_currentPage * _pageSize, _filtered.Count)) of @_filtered.Count events
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button @onclick="PrevPage" disabled="@(_currentPage <= 1)"
+                    style="@PaginationBtnStyle(_currentPage <= 1)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                Previous
+            </button>
+            <span style="font-size:13px; color:#14201A; font-family:'Inter',system-ui,sans-serif; font-weight:700; padding:0 6px;">
+                Page @_currentPage of @TotalPages
+            </span>
+            <button @onclick="NextPage" disabled="@(_currentPage >= TotalPages)"
+                    style="@PaginationBtnStyle(_currentPage >= TotalPages)">
+                Next
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private bool _loading = true;
+    private string _filterText = "";
+    private string _activeEntityFilter = "All";
+    private Guid? _expandedId;
+    private int _currentPage = 1;
+    private const int _pageSize = 25;
+
+    private List<BooknovaApiClient.AuditLogDto> _all = [];
+
+    private record FilterPill(string Key, string Label);
+
+    private static readonly FilterPill[] _filterPills =
+    [
+        new("All",      "All"),
+        new("Booking",  "Booking"),
+        new("Client",   "Client"),
+        new("Employee", "Employee"),
+        new("Salon",    "Salon"),
+        new("Campaign", "Campaign"),
+    ];
+
+    private List<BooknovaApiClient.AuditLogDto> _filtered =>
+        _all.Where(l =>
+            (_activeEntityFilter == "All" || l.EntityType.Contains(_activeEntityFilter, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(_filterText) ||
+             l.Action.Contains(_filterText, StringComparison.OrdinalIgnoreCase) ||
+             l.EntityType.Contains(_filterText, StringComparison.OrdinalIgnoreCase) ||
+             (l.UserEmail?.Contains(_filterText, StringComparison.OrdinalIgnoreCase) ?? false)))
+        .ToList();
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)_pageSize));
+
+    private List<BooknovaApiClient.AuditLogDto> _paged =>
+        _filtered.Skip((_currentPage - 1) * _pageSize).Take(_pageSize).ToList();
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _all = await Api.GetAuditLogsAsync(page: 1, pageSize: 500) ?? [];
+        _currentPage = 1;
+        _loading = false;
+    }
+
+    private void ToggleExpand(Guid id) =>
+        _expandedId = _expandedId == id ? null : id;
+
+    private void PrevPage()
+    {
+        if (_currentPage > 1) _currentPage--;
+    }
+
+    private void NextPage()
+    {
+        if (_currentPage < TotalPages) _currentPage++;
+    }
+
+    private static string UserInitials(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return "SY";
+        var parts = email.Split('@')[0].Split(new[] { '.', '_', '-' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2) return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        return email.Length >= 2 ? email[..2].ToUpper() : email[..1].ToUpper();
+    }
+
+    private static string RelativeTime(DateTime utc)
+    {
+        var diff = DateTime.UtcNow - utc;
+        if (diff.TotalSeconds < 60) return "just now";
+        if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes}m ago";
+        if (diff.TotalHours < 24) return $"{(int)diff.TotalHours}h ago";
+        if (diff.TotalDays < 7) return $"{(int)diff.TotalDays}d ago";
+        return utc.ToString("d MMM yyyy");
+    }
+    private static string FormatJson(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        try
+        {
+            var doc = System.Text.Json.JsonDocument.Parse(raw);
+            return System.Text.Json.JsonSerializer.Serialize(
+                doc, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        }
+        catch
+        {
+            return raw;
+        }
+    }
+
+    private static string FilterPillStyle(bool active) =>
+        $"padding:6px 14px; border-radius:999px; font-size:12px; font-weight:700; font-family:'Inter',system-ui,sans-serif; cursor:pointer; transition:all 0.15s; border:1px solid {(active ? "#0E3D2C" : "#E5DECC")}; background:{(active ? "#0E3D2C" : "#fff")}; color:{(active ? "#fff" : "#6B7567")};";
+
+    private static string ActionChipStyle(string action)
+    {
+        var (bg, fg) = action switch
+        {
+            var a when a.EndsWith(".Created")    => ("#ECFDF5", "#059669"),
+            var a when a.EndsWith(".Modified")   => ("#EFF6FF", "#2563EB"),
+            var a when a.EndsWith(".Deleted")    => ("#FEF2F2", "#DC2626"),
+            var a when a.EndsWith(".Cancelled")  => ("#FFF7ED", "#D97706"),
+            var a when a.EndsWith(".Blacklisted")=> ("#FEF2F2", "#DC2626"),
+            _                                    => ("#F5F2EC", "#6B7567")
+        };
+        return $"display:inline-block; font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; background:{bg}; color:{fg}; font-family:'Inter',system-ui,sans-serif; white-space:nowrap;";
+    }
+
+    private static string EntityTypeChipStyle(string entityType)
+    {
+        var (bg, fg) = entityType switch
+        {
+            var t when t.Contains("Booking",  StringComparison.OrdinalIgnoreCase) => ("#ECFDF5", "#059669"),
+            var t when t.Contains("Client",   StringComparison.OrdinalIgnoreCase) => ("#FAF3E0", "#B89968"),
+            var t when t.Contains("Employee", StringComparison.OrdinalIgnoreCase) => ("#F3E8FF", "#7C3AED"),
+            var t when t.Contains("Salon",    StringComparison.OrdinalIgnoreCase) => ("#EFF6FF", "#2563EB"),
+            var t when t.Contains("Campaign", StringComparison.OrdinalIgnoreCase) => ("#FFF7ED", "#D97706"),
+            _                                                                      => ("#F5F2EC", "#6B7567")
+        };
+        return $"display:inline-block; font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px; background:{bg}; color:{fg}; font-family:'Inter',system-ui,sans-serif; white-space:nowrap;";
+    }
+
+    private static string ColHeaderStyle =>
+        "font-size:11px; font-weight:700; color:#6B7567; text-transform:uppercase; letter-spacing:0.05em; font-family:'Inter',system-ui,sans-serif;";
+
+    private static string JsonPreStyle =>
+        "margin:0; padding:10px 12px; background:#1A1A2E; color:#A8D8A8; font-size:11px; font-family:'Fira Code','Courier New',monospace; border-radius:8px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; max-height:220px; overflow-y:auto;";
+
+    private static string PaginationBtnStyle(bool disabled) =>
+        $"display:flex; align-items:center; gap:5px; padding:7px 14px; border:1px solid #E5DECC; border-radius:8px; background:{(disabled ? "#F5F2EC" : "#fff")}; color:{(disabled ? "#C4BDB1" : "#14201A")}; font-size:12px; font-weight:700; font-family:'Inter',system-ui,sans-serif; cursor:{(disabled ? "not-allowed" : "pointer")}; transition:all 0.12s;";
+}
+
+

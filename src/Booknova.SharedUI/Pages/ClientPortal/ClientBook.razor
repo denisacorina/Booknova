@@ -1,413 +1,2409 @@
-@page "/client-portal/book"
+﻿@page "/client-portal/book"
 @layout ClientLayout
 @inject BooknovaApiClient Api
 @inject NavigationManager Nav
 @inject IAuthStateService AuthState
+@inject IJSRuntime JS
+@using Microsoft.AspNetCore.Components
+@implements IAsyncDisposable
 
-<PageTitle>Book appointment — Booknova</PageTitle>
+<PageTitle>Book Appointment - Aura</PageTitle>
 
-<div style="margin-bottom: 24px; display: flex; align-items: center; gap: 16px;">
-    <a href="/client-portal/dashboard" style="color: #6B7280; text-decoration: none; font-size: 13px;">&larr; My appointments</a>
-</div>
-<div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 24px; font-weight: 700; color: #111827; margin-bottom: 6px;">Book an appointment</div>
+<style>
+    .cb-root {
+        font-family: Inter, system-ui, sans-serif;
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 0 0 100px 0;
+        background: #FAFAFB;
+        min-height: 100vh;
+    }
+    .cb-salon-strip,
+    .cb-step-header,
+    .cb-content {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+    .cb-salon-strip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fff;
+        border-bottom: 1px solid #E5DECC;
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+    .cb-step-header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: #fff;
+        border-bottom: 1px solid #E5DECC;
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+    .cb-step-progress {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+    .cb-step-progress-connector {
+        width: 28px;
+        height: 2px;
+        border-radius: 2px;
+    }
+    .cb-step-title-wrap {
+        text-align: center;
+    }
+    .cb-step-title {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 16px;
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cb-step-subtitle {
+        font-size: 11px;
+        color: #6B7567;
+        margin-top: 1px;
+    }
+    .cb-content {
+        padding-top: 20px;
+        padding-bottom: 20px;
+    }
+    .cb-step2-week-nav,
+    .cb-step2-actions,
+    .cb-step3-actions,
+    .cb-promo-row,
+    .cb-draft-actions {
+        display: flex;
+        gap: 10px;
+    }
+    .cb-draft-actions {
+        margin-top: 14px;
+    }
+    .cb-step2-week-nav {
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+    }
+    .cb-step2-actions,
+    .cb-step3-actions {
+        margin-top: 24px;
+    }
+    .cb-step2-nav-btn {
+        border: 1px solid #E5DECC;
+        background: #FFFFFF;
+        border-radius: 10px;
+        padding: 6px 14px;
+        font-family: Inter,system-ui,sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        color: #2F3D35;
+        cursor: pointer;
+    }
+    .cb-step2-range {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+        text-align: center;
+    }
+    .cb-step2-find-btn {
+        width: 100%;
+        border: 0;
+        border-radius: 12px;
+        padding: 10px 16px;
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #0E3D2C;
+        background: #E8F0EB;
+        margin-bottom: 16px;
+    }
+    .cb-step2-find-btn.loading {
+        cursor: default;
+        opacity: 0.6;
+    }
+    .cb-step2-find-btn.ready {
+        cursor: pointer;
+        opacity: 1;
+    }
+    .cb-loading-slots {
+        text-align: center;
+        padding: 32px 0;
+    }
+    .cb-loading-slots-text {
+        font-family: Inter,system-ui,sans-serif;
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 8px;
+    }
+    .cb-days-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .cb-day-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: #FAFAF7;
+        border: 1px solid #F0EAD8;
+        min-height: 44px;
+    }
+    .cb-day-row.past {
+        opacity: 0.45;
+    }
+    .cb-day-row.current {
+        opacity: 1;
+    }
+    .cb-day-label {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        color: #2F3D35;
+        min-width: 52px;
+    }
+    .cb-day-slots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        flex: 1;
+    }
+    .cb-day-empty {
+        font-family: Inter,system-ui,sans-serif;
+        font-size: 12px;
+        color: #A09886;
+    }
+    .cb-step2-selected-slot {
+        margin-top: 14px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #E8F0EB;
+        border: 1px solid rgba(14,61,44,0.15);
+        font-family: Inter,system-ui,sans-serif;
+        font-size: 13px;
+        color: #0E3D2C;
+        font-weight: 700;
+    }
+    .cb-waitlist {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #E8F0EB;
+        border: 1px solid rgba(14,61,44,0.12);
+    }
+    .cb-waitlist-title {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #0E3D2C;
+    }
+    .cb-waitlist-sub {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 3px;
+    }
+    .cb-waitlist-btn {
+        margin-top: 10px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(14,61,44,0.2);
+        background: rgba(14,61,44,0.1);
+        color: #0E3D2C;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .cb-waitlist-joined {
+        margin-top: 9px;
+        font-size: 12px;
+        color: #0E3D2C;
+        font-weight: 700;
+    }
+    .cb-waitlist-meta {
+        margin-top: 4px;
+        font-size: 12px;
+        color: #6B7567;
+    }
+    .cb-waitlist-claim-btn {
+        margin-top: 10px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(14,61,44,0.25);
+        background: #E8F0EB;
+        color: #0E3D2C;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+    }
+    .cb-waitlist-message {
+        margin-top: 6px;
+        font-size: 12px;
+        color: #6B7567;
+    }
+    .cb-section-title {
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:13px;
+        font-weight:700;
+        color:#14201A;
+        margin-bottom:10px;
+        letter-spacing:0.3px;
+    }
+    .cb-section-title-sm {
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:13px;
+        font-weight:700;
+        color:#14201A;
+        margin-bottom:8px;
+    }
+    .cb-step1-employees-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .cb-step1-services-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .cb-service-head-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+    .cb-service-main {
+        text-align: left;
+    }
+    .cb-assigned-box {
+        margin-top: -2px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #F8F5EE;
+        border: 1px solid #E5DECC;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .cb-assigned-label {
+        font-family: Inter,system-ui,sans-serif;
+        font-size: 12px;
+        color: #2F3D35;
+    }
+    .cb-assigned-select-style {
+        height: 30px;
+        border: 1px solid #E5DECC;
+        border-radius: 8px;
+        background: #fff;
+        padding: 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #14201A;
+    }
+    .cb-multi-specialist-note {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #FFF7E6;
+        border: 1px solid #F4D8A2;
+        font-family: Inter,system-ui,sans-serif;
+        font-size: 12px;
+        color: #7A5A1B;
+    }
+    .cb-step1-actions {
+        margin-top: 24px;
+    }
+    .cb-step3-summary {
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: #E8F0EB;
+        border: 1px solid rgba(14,61,44,0.12);
+        margin-bottom: 18px;
+    }
+    .cb-step3-summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+    }
+    .cb-step3-summary-name {
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:13px;
+        font-weight:700;
+        color:#14201A;
+    }
+    .cb-step3-summary-sub {
+        font-family:Inter,system-ui,sans-serif;
+        font-size:12px;
+        color:#6B7567;
+        margin-top:2px;
+    }
+    .cb-step3-summary-price {
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:16px;
+        font-weight:800;
+        color:#0E3D2C;
+        white-space:nowrap;
+        margin-left:12px;
+    }
+    .cb-step3-pricing {
+        padding:14px 16px;
+        border-radius:14px;
+        background:#FAFAF7;
+        border:1px solid #EDE6D7;
+        margin-bottom:18px;
+    }
+    .cb-price-row {
+        display:flex;
+        justify-content:space-between;
+        font-family:Inter,system-ui,sans-serif;
+        font-size:13px;
+        color:#2F3D35;
+        margin-bottom:6px;
+    }
+    .cb-price-row-discount {
+        color:#059669;
+    }
+    .cb-price-row strong {
+        font-weight:600;
+    }
+    .cb-price-total-row {
+        display:flex;
+        justify-content:space-between;
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:15px;
+        color:#14201A;
+        font-weight:700;
+        border-top:1px solid #E5DECC;
+        padding-top:10px;
+        margin-top:4px;
+    }
+    .cb-price-total-value {
+        color:#0E3D2C;
+    }
+    .cb-promo-row {
+        margin-top: 14px;
+    }
+    .cb-promo-input {
+        flex:1;
+        padding:9px 12px;
+        border:1px solid #E5DECC;
+        border-radius:9px;
+        font-family:Inter,system-ui,sans-serif;
+        font-size:12px;
+        color:#14201A;
+        background:#fff;
+        outline:none;
+        text-transform:uppercase;
+        letter-spacing:0.04em;
+    }
+    .cb-promo-btn-remove {
+        padding:9px 14px;
+        border:1px solid rgba(14,61,44,0.2);
+        border-radius:9px;
+        background:#E8F0EB;
+        color:#0E3D2C;
+        font-size:12px;
+        font-weight:700;
+        cursor:pointer;
+    }
+    .cb-promo-btn-apply {
+        padding:9px 14px;
+        border:1px solid #E5DECC;
+        border-radius:9px;
+        background:#fff;
+        color:#2F3D35;
+        font-size:12px;
+        font-weight:700;
+        cursor:pointer;
+    }
+    .cb-promo-chip {
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        margin-top:8px;
+        padding:5px 9px;
+        border-radius:999px;
+        background:rgba(14,61,44,0.08);
+        color:#0E3D2C;
+        font-family:Inter,system-ui,sans-serif;
+        font-size:11px;
+        font-weight:700;
+    }
+    .cb-promo-error {
+        color:#EF4444;
+        font-family:Inter,system-ui,sans-serif;
+        font-size:12px;
+        margin-top:7px;
+    }
+    .cb-notes-block {
+        margin-bottom:18px;
+    }
+    .cb-notes-optional {
+        font-weight:400;
+        color:#A09886;
+    }
+    .cb-notes-input {
+        width:100%;
+        padding:10px 14px;
+        border:1px solid #E5DECC;
+        border-radius:10px;
+        font-family:Inter,system-ui,sans-serif;
+        font-size:13px;
+        color:#14201A;
+        resize:vertical;
+        outline:none;
+        background:#FFFFFF;
+        box-sizing:border-box;
+    }
+    .cb-policy-box {
+        display:flex;
+        gap:10px;
+        padding:12px 14px;
+        border-radius:10px;
+        background:#FBF8F1;
+        border:1px solid #EDE6D7;
+        font-family:Inter,system-ui,sans-serif;
+        font-size:12px;
+        color:#6B7567;
+        margin-bottom:24px;
+        align-items:flex-start;
+    }
+    .cb-policy-icon {
+        flex-shrink:0;
+    }
+    .cb-policy-box strong {
+        color:#2F3D35;
+    }
+    .cb-step-back-btn {
+        flex: 1;
+        height: 44px;
+        border: 1px solid #E5DECC;
+        border-radius: 12px;
+        background: #FFFFFF;
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:14px;
+        font-weight:600;
+        color:#6B7567;
+    }
+    .cb-step-back-btn.ready {
+        cursor: pointer;
+        opacity: 1;
+    }
+    .cb-step-back-btn.loading {
+        cursor: default;
+        opacity: 0.5;
+    }
+    .cb-success {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 60px 24px;
+        text-align: center;
+    }
+    .cb-success-icon {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        background: linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+        font-size: 32px;
+        color: #E8D6AC;
+        box-shadow: 0 8px 28px rgba(14,61,44,0.25);
+    }
+    .cb-success-title {
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:24px;
+        font-weight:800;
+        color:#14201A;
+        margin-bottom:8px;
+    }
+    .cb-success-sub {
+        font-family:Inter,system-ui,sans-serif;
+        font-size:14px;
+        color:#6B7567;
+        margin-bottom:32px;
+        max-width:320px;
+    }
+    .cb-success-card {
+        width:100%;
+        max-width:360px;
+        padding:16px;
+        border-radius:16px;
+        background:#FAF7ED;
+        border:1px solid rgba(184,153,104,0.2);
+        margin-bottom:24px;
+        text-align:left;
+    }
+    .cb-success-card-title {
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:14px;
+        font-weight:700;
+        color:#14201A;
+        margin-bottom:12px;
+    }
+    .cb-success-card-row {
+        font-family:Inter,system-ui,sans-serif;
+        font-size:13px;
+        color:#2F3D35;
+        margin-bottom:6px;
+    }
+    .cb-success-card-row:last-child {
+        margin-bottom: 0;
+    }
+    .cb-success-actions {
+        display:flex;
+        flex-direction:column;
+        gap:10px;
+        width:100%;
+        max-width:360px;
+    }
+    .cb-success-btn {
+        height:44px;
+        border:1px solid #E5DECC;
+        border-radius:12px;
+        background:#FFFFFF;
+        font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size:14px;
+        font-weight:600;
+        color:#2F3D35;
+        cursor:pointer;
+    }
+    .cb-success-btn.soft {
+        border:1px solid rgba(14,61,44,0.2);
+        background:#E8F0EB;
+        font-weight:700;
+        color:#0E3D2C;
+    }
+    .cb-success-btn.primary {
+        border:0;
+        background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);
+        font-weight:700;
+        color:#FFFFFF;
+    }
+    .cb-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 80px 20px;
+        gap: 16px;
+    }
+    .cb-loading-text {
+        font-size: 13px;
+        color: #6B7567;
+    }
+    .cb-picker-head {
+        padding: 24px 20px 0;
+    }
+    .cb-picker-title {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        color: #0E3D2C;
+        margin: 0 0 6px;
+    }
+    .cb-picker-sub {
+        font-size: 14px;
+        color: #6B7567;
+        margin: 0 0 20px;
+    }
+    .cb-picker-search {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 12px;
+        font-size: 14px;
+        color: #14201A;
+        background: #fff;
+        outline: none;
+        box-sizing: border-box;
+        margin-bottom: 16px;
+    }
+    .cb-picker-list {
+        padding: 0 20px;
+    }
+    .cb-picker-item {
+        width: 100%;
+        background: #fff;
+        border: 1.5px solid #E5DECC;
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-align: left;
+    }
+    .cb-picker-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        background: linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 20px;
+        font-weight: 800;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .cb-picker-meta {
+        flex: 1;
+        min-width: 0;
+    }
+    .cb-picker-name {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        color: #0E3D2C;
+        margin: 0 0 3px;
+    }
+    .cb-picker-city {
+        font-size: 12px;
+        color: #6B7567;
+    }
+    .cb-assigned-select {
+        min-width: 160px;
+    }
+    .cb-draft-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(17,24,39,0.48);
+        z-index: 200;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+    }
+    .cb-draft-sheet {
+        width: 100%;
+        max-width: 640px;
+        background: #fff;
+        border-radius: 18px 18px 0 0;
+        padding: 18px 16px 20px;
+        box-shadow: 0 -6px 28px rgba(0,0,0,0.2);
+    }
+    .cb-draft-handle {
+        width: 36px;
+        height: 4px;
+        border-radius: 999px;
+        background: #E5DECC;
+        margin: 0 auto 10px;
+    }
+    .cb-draft-title {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 18px;
+        font-weight: 800;
+        color: #14201A;
+    }
+    .cb-draft-sub {
+        font-size: 13px;
+        color: #6B7567;
+        margin-top: 6px;
+    }
+    .cb-draft-btn {
+        flex: 1;
+        height: 42px;
+        border-radius: 12px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .cb-draft-btn.ghost {
+        border: 1px solid #E5DECC;
+        background: #fff;
+        color: #6B7567;
+        font-weight: 700;
+    }
+    .cb-draft-btn.primary {
+        border: 1px solid rgba(232,214,172,0.28);
+        background: #0E3D2C;
+        color: #fff;
+        font-weight: 800;
+    }
+    .cb-salon-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        background: linear-gradient(135deg,#072418,#0E3D2C,#14573F);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+    .cb-salon-meta {
+        flex: 1;
+        min-width: 0;
+    }
+    .cb-salon-name {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cb-salon-city {
+        font-size: 11px;
+        color: #6B7567;
+    }
+    .cb-salon-change {
+        border: 1px solid #E5DECC;
+        background: #fff;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #6B7567;
+        cursor: pointer;
+    }
+    .cb-step2-continue,
+    .cb-step3-confirm {
+        flex: 2;
+    }
 
-<!-- Step indicator -->
-<div style="display: flex; gap: 8px; margin-bottom: 28px; align-items: center;">
-    @for (var s = 1; s <= 3; s++)
-    {
-        var step = s;
-        <div style="display: flex; align-items: center; gap: 8px;">
-            <div style="width: 28px; height: 28px; border-radius: 50%; background: @(step <= _step ? "linear-gradient(135deg,#7C3AED,#1E1B4B)" : "#E5E7EB"); color: @(step <= _step ? "#fff" : "#9CA3AF"); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;">@step</div>
-            <div style="font-size: 13px; font-weight: @(step == _step ? "700" : "400"); color: @(step == _step ? "#111827" : "#9CA3AF");">
-                @(step switch { 1 => "Staff & service", 2 => "Choose a time", _ => "Confirm" })
-            </div>
-        </div>
-        @if (s < 3)
-        {
-            <div style="flex: 1; height: 1px; background: #E5E7EB; max-width: 40px;"></div>
+    @@media (max-width: 700px) {
+        .cb-salon-strip,
+        .cb-step-header,
+        .cb-content {
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+        .cb-step2-week-nav {
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+        .cb-step2-week-nav > div {
+            width: 100%;
+            order: -1;
+            margin-bottom: 2px;
+        }
+        .cb-step2-week-nav > button {
+            flex: 1;
+            min-width: 0;
+        }
+        .cb-waitlist button {
+            width: 100%;
+        }
+        .cb-assigned-select {
+            min-width: 0;
+            width: 100%;
+        }
+        .cb-step2-actions,
+        .cb-step3-actions,
+        .cb-promo-row,
+        .cb-draft-actions {
+            flex-direction: column;
+        }
+        .cb-step2-actions > button,
+        .cb-step3-actions > button,
+        .cb-promo-row > button,
+        .cb-promo-row > input,
+        .cb-draft-actions > button {
+            width: 100%;
+        }
+        .cb-step2-continue,
+        .cb-step3-confirm {
+            flex: 1 !important;
+        }
+        .cb-picker-head,
+        .cb-picker-list {
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+        .cb-picker-title {
+            font-size: 22px;
         }
     }
-</div>
+</style>
 
-@if (_isInitializing)
-{
-    <div style="text-align: center; padding: 48px;">
-        <MudProgressCircular Color="Color.Secondary" Indeterminate="true" />
-    </div>
-}
-else if (_step == 1)
-{
-    <!-- Employee grid -->
-    <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px;">Choose staff member</div>
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px;">
-        @foreach (var emp in _employees.Where(e => e.IsActive))
-        {
-            var isSel = _selectedEmployee?.Id == emp.Id;
-            <button type="button" @onclick="() => SelectEmployee(emp)"
-                    style="border: @(isSel ? "0" : "1px solid #E5E7EB"); border-radius: 14px; padding: 16px; cursor: pointer; background: @(isSel ? "linear-gradient(135deg,#1E1B4B,#7C3AED)" : "#FFFFFF"); color: @(isSel ? "#fff" : "#111827"); text-align: left; width: 100%;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 40px; height: 40px; border-radius: 50%; background: @(isSel ? "rgba(255,255,255,0.2)" : "#7C3AED"); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0;">
-                        @GetInitials(emp.FullName)
-                    </div>
-                    <div>
-                        <div style="font-size: 13px; font-weight: 700;">@emp.FullName</div>
-                        <div style="font-size: 11px; opacity: 0.7;">@emp.Role</div>
-                    </div>
-                </div>
-            </button>
-        }
-    </div>
+<div class="cb-root">
 
-    @if (_selectedEmployee is not null)
+    @* ── Loading ── *@
+    @if (_isLoading)
     {
-        <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px;">Services</div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px;">
-            @foreach (var svc in ServicesFor(_selectedEmployee))
+        <div class="cb-loading">
+            <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Medium" />
+            <span class="cb-loading-text">Loading...</span>
+        </div>
+    }
+
+    @* ── Salon picker ── *@
+    else if (_salonPickerActive)
+    {
+        <div class="cb-picker-head">
+            <div class="cb-picker-title">
+                Choose a salon
+            </div>
+            <div class="cb-picker-sub">
+                Select where you'd like your appointment
+            </div>
+            <input type="text" placeholder="Search salons..." value="@_search"
+                   @oninput="e => _search = e.Value?.ToString() ?? string.Empty"
+                   class="cb-picker-search" />
+        </div>
+        <div class="cb-picker-list">
+            @foreach (var s in FilteredSalons)
             {
-                var isSel = _selectedService?.Id == svc.Id;
-                <button type="button" @onclick="() => SelectService(svc)"
-                        style="border: @(isSel ? "0" : "1px solid rgba(124,58,237,0.14)"); border-radius: 12px; padding: 14px; cursor: pointer; background: @(isSel ? "linear-gradient(135deg,#1E1B4B,#7C3AED)" : "linear-gradient(135deg,#FFFFFF,#FAF7FF)"); color: @(isSel ? "#fff" : "#111827"); text-align: left; width: 100%;">
-                    <div style="font-size: 13px; font-weight: 700;">@svc.Name</div>
-                    <div style="font-size: 11px; opacity: 0.75; margin-top: 3px;">@FormatDuration(svc.DurationMinutes) &middot; @svc.Price.ToString("C0")</div>
+                var salon = s;
+                <button type="button" @onclick="() => SelectSalon(salon)"
+                        class="cb-picker-item">
+                    <div class="cb-picker-avatar">
+                        @(salon.Name.Length > 0 ? salon.Name[0].ToString().ToUpper() : "?")
+                    </div>
+                    <div class="cb-picker-meta">
+                        <div class="cb-picker-name">@salon.Name</div>
+                        <div class="cb-picker-city">@(salon.Locations.FirstOrDefault()?.City ?? string.Empty)</div>
+                    </div>
                 </button>
             }
         </div>
     }
 
-    <button @onclick="GoStep2" disabled="@(_selectedEmployee is null || _selectedService is null)"
-            style="width: 100%; padding: 14px; border: none; border-radius: 12px; background: linear-gradient(135deg,#1E1B4B,#7C3AED); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; opacity: @((_selectedEmployee is null || _selectedService is null) ? "0.5" : "1"); font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
-        Continue &rarr;
-    </button>
-}
-else if (_step == 2)
-{
-    <!-- Week slot picker -->
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
-        <div style="display: flex; align-items: center; gap: 6px;">
-            <button @onclick="PrevWeek" style="padding: 7px 12px; border: 1px solid #E5E7EB; border-radius: 8px; background: #fff; cursor: pointer; font-size: 13px;">&larr;</button>
-            <div style="font-size: 14px; font-weight: 600; color: #111827; padding: 0 8px;">@WeekLabel</div>
-            <button @onclick="NextWeek" style="padding: 7px 12px; border: 1px solid #E5E7EB; border-radius: 8px; background: #fff; cursor: pointer; font-size: 13px;">&rarr;</button>
-        </div>
-        <button @onclick="FindNextAsync" disabled="@_isFinding"
-                style="padding: 8px 14px; border: 1px solid rgba(124,58,237,0.3); border-radius: 8px; background: #F5F3FF; color: #7C3AED; font-size: 12px; font-weight: 700; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">
-            @(_isFinding ? "Searching..." : "Next available")
-        </button>
-    </div>
-
-    @if (_isLoadingWeek)
+    @* ── Main booking flow ── *@
+    else if (!_bookingConfirmed)
     {
-        <div style="text-align: center; padding: 32px;"><MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" /></div>
-    }
-    else
-    {
-        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px;">
-            @foreach (var day in WeekDays)
-            {
-                var slots = _weekSlots.TryGetValue(day, out var s) ? s : new List<BooknovaApiClient.TimeSlotDto>();
-                var isPast = day < DateOnly.FromDateTime(DateTime.Today);
-                var isToday = day == DateOnly.FromDateTime(DateTime.Today);
-                <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 12px; background: @(isPast ? "#FAFAFA" : "#FFFFFF"); border: 1px solid #EEF0F3;">
-                    <div style="min-width: 48px;">
-                        <div style="font-size: 11px; font-weight: 700; color: @(isToday ? "#7C3AED" : "#9CA3AF"); text-transform: uppercase;">@day.ToString("ddd")</div>
-                        <div style="font-size: 18px; font-weight: 700; color: @(isPast ? "#9CA3AF" : "#111827");">@day.Day</div>
+        @if (_showDraftPrompt)
+        {
+            <div class="cb-draft-overlay">
+                <div class="cb-draft-sheet">
+                    <div class="cb-draft-handle"></div>
+                    <div class="cb-draft-title">Continue your previous booking?</div>
+                    <div class="cb-draft-sub">We found an incomplete booking draft. You can resume or start fresh.</div>
+                    <div class="cb-draft-actions">
+                        <button type="button" @onclick="IgnoreDraftAsync" class="cb-draft-btn ghost">
+                            Start new
+                        </button>
+                        <button type="button" @onclick="AcceptDraftAsync" class="cb-draft-btn primary">
+                            Resume
+                        </button>
                     </div>
-                    <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                        @if (isPast)
+                </div>
+            </div>
+        }
+
+        @* Salon strip *@
+        @if (SelectedSalon is not null)
+        {
+            <div class="cb-salon-strip">
+                <div class="cb-salon-avatar">
+                    @(SelectedSalon.Name.Length > 0 ? SelectedSalon.Name[0].ToString().ToUpper() : "?")
+                </div>
+                <div class="cb-salon-meta">
+                    <div class="cb-salon-name">@SelectedSalon.Name</div>
+                    <div class="cb-salon-city">@(SelectedSalon.Locations.FirstOrDefault()?.City ?? string.Empty)</div>
+                </div>
+                @if (!_preselectSalon && _salons.Count > 1)
+                {
+                    <button type="button" @onclick="() => _salonPickerActive = true" class="cb-salon-change">
+                        Change
+                    </button>
+                }
+            </div>
+        }
+
+        @* Sticky step header *@
+        <div class="cb-step-header">
+            <div class="cb-step-progress">
+                @for (int i = 1; i <= 3; i++)
+                {
+                    var sn = i;
+                    <div style="@StepDotStyle(sn)"></div>
+                    @if (sn < 3)
+                    {
+                        <div class="cb-step-progress-connector" style="background:@(_step > sn ? "#14201A" : "#E5DECC");"></div>
+                    }
+                }
+            </div>
+            <div class="cb-step-title-wrap">
+                <div class="cb-step-title">@StepTitle</div>
+                <div class="cb-step-subtitle">Step @_step of 3</div>
+            </div>
+        </div>
+
+        @* Content *@
+        <div class="cb-content">
+
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
+            }
+
+            @* ── Step 1: Specialist & Service ── *@
+            @if (_step == 1)
+            {
+                <div class="cb-section-title">
+                    Choose a specialist
+                </div>
+
+                <div class="cb-step1-employees-grid">
+                    @foreach (var emp in _employees.Where(e => e.IsActive))
+                    {
+                        var isSelected = _employeeId == emp.Id;
+                        var offersAll = EmployeeOffersAllSelectedServices(emp.Id);
+                        var e2 = emp;
+                        <button type="button" @onclick="() => SelectEmployee(e2.Id)"
+                                style="@EmpCardStyle(isSelected, offersAll)">
+                            <div style="@AvatarStyle(isSelected)">
+                                @GetInitials(emp.FullName)
+                            </div>
+                            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13px;font-weight:700;color:@(isSelected ? "#FFFFFF" : "#14201A");margin-top:8px;line-height:1.2;">
+                                @emp.FullName
+                            </div>
+                            <div style="margin-top:4px;display:inline-block;padding:2px 8px;border-radius:20px;font-family:Inter,system-ui,sans-serif;font-size:10px;font-weight:600;background:@(isSelected ? "rgba(255,255,255,0.22)" : "rgba(14,61,44,0.08)");color:@(isSelected ? "#FFFFFF" : "#0E3D2C");">
+                                @emp.Role
+                            </div>
+                            @if (!offersAll && _selectedServiceIds.Count > 0)
+                            {
+                                <div style="margin-top:4px;font-size:10px;color:@(isSelected ? "rgba(255,255,255,0.65)" : "#A09886");">
+                                    Doesn't offer this
+                                </div>
+                            }
+                        </button>
+                    }
+                </div>
+
+                <div class="cb-section-title">
+                    Choose service
+                </div>
+                <div class="cb-step1-services-list">
+                    @foreach (var svc in _services.Where(s => s.IsActive))
+                    {
+                        var isSel = _selectedServiceIds.Contains(svc.Id);
+                        var assignedEmpId = GetAssignedEmployeeId(svc.Id);
+                        var price = OfferPrice(svc.Id, assignedEmpId);
+                        var sv = svc;
+                        <button type="button" @onclick="() => SelectService(sv.Id)"
+                                style="@SvcPillStyle(isSel)">
+                            <div class="cb-service-head-row">
+                                <div class="cb-service-main">
+                                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:13px;font-weight:700;color:@(isSel ? "#FFFFFF" : "#14201A");">@svc.Name</div>
+                                    <div style="font-family:Inter,system-ui,sans-serif;font-size:11px;color:@(isSel ? "rgba(255,255,255,0.75)" : "#6B7567");margin-top:2px;">@svc.Category · @FormatDuration(svc.DurationMinutes)</div>
+                                </div>
+                                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:800;color:@(isSel ? "#FFFFFF" : "#0E3D2C");margin-left:12px;white-space:nowrap;">
+                                    €@price.ToString("0.##")
+                                </div>
+                            </div>
+                        </button>
+                        @if (isSel)
                         {
-                            <span style="font-size: 12px; color: #D1D5DB;">Past</span>
+                            var options = EmployeesForService(svc.Id);
+                            if (options.Count > 0)
+                            {
+                                <div class="cb-assigned-box">
+                                    <span class="cb-assigned-label">Assigned specialist</span>
+                                    <select value="@assignedEmpId" @onchange="e => { if (Guid.TryParse(e.Value?.ToString(), out var g)) AssignServiceToEmployee(svc.Id, g); }"
+                                            class="cb-assigned-select cb-assigned-select-style">
+                                        @foreach (var op in options)
+                                        {
+                                            <option value="@op.Id">@op.FullName</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
                         }
-                        else if (slots.Count == 0)
+                    }
+                </div>
+                @if (IsMultiSpecialist)
+                {
+                    <div class="cb-multi-specialist-note">
+                        Multi-specialist mode: selected time anchors the first service; next services are scheduled sequentially.
+                    </div>
+                }
+
+                @if (_selectedServiceIds.Count > 0)
+                {
+                    <div style="margin-top:16px; padding:12px 14px; border-radius:12px; border:1px solid rgba(14,61,44,0.15); background:rgba(14,61,44,0.04);">
+                        <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
+                            Selected
+                        </div>
+                        @foreach (var svc in SelectedServices)
                         {
-                            <span style="font-size: 12px; color: #9CA3AF;">No slots</span>
+                            var assignedEmpId = GetAssignedEmployeeId(svc.Id);
+                            var svcPrice = OfferPrice(svc.Id, assignedEmpId);
+                            <div style="display:flex; justify-content:space-between; font-family:Inter,system-ui,sans-serif; font-size:12px; color:#2F3D35; margin-bottom:4px; line-height:1.4;">
+                                <span>@svc.Name <span style="color:#A09886; font-size:11px;">@FormatDuration(svc.DurationMinutes)</span></span>
+                                <span style="font-weight:600;">€@svcPrice.ToString("0.##")</span>
+                            </div>
+                        }
+                        <div style="display:flex; justify-content:space-between; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:800; color:#0E3D2C; border-top:1px solid rgba(14,61,44,0.12); margin-top:6px; padding-top:6px;">
+                            <span>Total</span>
+                            <span>€@ServicesTotal.ToString("0.##")</span>
+                        </div>
+                    </div>
+                }
+
+                @if (_triedToAdvance && !CanAdvance)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3 mb-1">
+                        @if (_selectedServiceIds.Count == 0)
+                        {
+                            <span>Please select at least one service to continue.</span>
                         }
                         else
                         {
-                            @foreach (var slot in slots)
-                            {
-                                var isSel = _selectedSlotDay == day && _selectedSlot?.Start == slot.Start;
-                                <button type="button" @onclick="() => PickSlot(day, slot)"
-                                        style="padding: 6px 12px; border: @(isSel ? "0" : "1px solid rgba(124,58,237,0.2)"); border-radius: 8px; background: @(isSel ? "linear-gradient(135deg,#7C3AED,#1E1B4B)" : "#FAF7FF"); color: @(isSel ? "#fff" : "#7C3AED"); font-size: 12px; font-weight: 700; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">
-                                    @slot.Start.ToString("HH:mm")
-                                </button>
-                            }
+                            <span>Please assign a specialist to every selected service.</span>
                         }
-                    </div>
+                    </MudAlert>
+                }
+
+                <div class="cb-step1-actions">
+                    <button type="button" @onclick="GoNextAsync" disabled="@(!CanAdvance)"
+                            style="@ContinueBtnStandalone(!CanAdvance)">
+                        Continue →
+                    </button>
                 </div>
             }
+
+            @* ── Step 2: Date & Time ── *@
+            else if (_step == 2)
+            {
+                <div class="cb-step2-week-nav">
+                    <button type="button" @onclick="PrevWeekAsync"
+                            class="cb-step2-nav-btn">
+                        ← Prev
+                    </button>
+                    <div class="cb-step2-range">
+                        @WeekRangeLabel
+                    </div>
+                    <button type="button" @onclick="NextWeekAsync"
+                            class="cb-step2-nav-btn">
+                        Next →
+                    </button>
+                </div>
+
+                <button type="button" @onclick="FindNextAvailableDayAsync" disabled="@_findingNext"
+                        class="cb-step2-find-btn @(_findingNext ? "loading" : "ready")">
+                    @(_findingNext ? "Scanning for availability..." : "⚡ Find next available")
+                </button>
+
+                @if (_loadingSlots)
+                {
+                    <div class="cb-loading-slots">
+                        <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" />
+                        <div class="cb-loading-slots-text">Loading availability...</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="cb-days-list">
+                        @for (int d = 0; d < 6; d++)
+                        {
+                            var dayDate = _weekStart.AddDays(d);
+                            var dayLabel = dayDate.ToString("ddd d");
+                            var isPast = dayDate < DateOnly.FromDateTime(DateTime.Today);
+                            var hasSlots = _weekSlots.TryGetValue(dayDate, out var daySlots) && daySlots is { Count: > 0 };
+                            <div class="cb-day-row @(isPast ? "past" : "current")">
+                                <div class="cb-day-label">
+                                    @dayLabel
+                                </div>
+                                @if (hasSlots && !isPast)
+                                {
+                                    <div class="cb-day-slots">
+                                        @foreach (var sl in daySlots!)
+                                        {
+                                            var isSelected = _slot?.Start == sl.Start;
+                                            var s = sl;
+                                            <button type="button" @onclick="() => SelectSlot(s)"
+                                                    style="@SlotPillStyle(isSelected)">
+                                                @sl.Start.ToString("HH:mm")
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="cb-day-empty">—</div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    @if (_slot is not null)
+                    {
+                        <div class="cb-step2-selected-slot">
+                            @_slot.Start.ToString("dddd d MMMM") · @_slot.Start.ToString("HH:mm") – @_slot.End.ToString("HH:mm")
+                        </div>
+                    }
+                }
+
+                <div class="cb-waitlist">
+                    <div class="cb-waitlist-title">Waitlist</div>
+                    <div class="cb-waitlist-sub">
+                        Join for @(_weekStart.ToString("ddd d MMM")) and get notified if a cancellation opens.
+                    </div>
+                    @if (!_waitlistJoined)
+                    {
+                        <button type="button" @onclick="JoinWaitlistAsync"
+                                class="cb-waitlist-btn">
+                            Join waitlist
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="cb-waitlist-joined">You are on the waitlist.</div>
+                        @if (!_waitlistClaimReady && _waitlistClaimExpiresAtUtc.HasValue)
+                        {
+                            <div class="cb-waitlist-meta">
+                                Claim window: @Math.Max(0, (int)((_waitlistClaimExpiresAtUtc ?? DateTime.UtcNow) - DateTime.UtcNow).TotalSeconds)s
+                                · chance @_waitlistChancePercent%
+                            </div>
+                        }
+                        @if (_waitlistClaimReady)
+                        {
+                            <button type="button" @onclick="ClaimWaitlistSlotAsync"
+                                    class="cb-waitlist-claim-btn">
+                                Claim opened slot
+                            </button>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_waitlistMessage))
+                        {
+                            <div class="cb-waitlist-message">@_waitlistMessage</div>
+                        }
+                    }
+                </div>
+
+                @if (_triedToAdvance && !CanAdvance)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3 mb-1">
+                        Please select a time slot before continuing.
+                    </MudAlert>
+                }
+
+                <div class="cb-step2-actions">
+                    <button type="button" @onclick="GoBack"
+                            class="cb-step-back-btn ready">
+                        ← Back
+                    </button>
+                    <button class="cb-step2-continue" type="button" @onclick="GoNextAsync" disabled="@(!CanAdvance)"
+                            style="@ContinueBtnFlex(!CanAdvance)">
+                        Continue →
+                    </button>
+                </div>
+            }
+
+            @* ── Step 3: Review & Confirm ── *@
+            else if (_step == 3)
+            {
+                @* Summary card *@
+                <div class="cb-step3-summary">
+                    <div class="cb-step3-summary-row">
+                        <div>
+                            <div class="cb-step3-summary-name">@(_selectedEmployee?.FullName ?? "Any specialist")</div>
+                            <div class="cb-step3-summary-sub">@(string.Join(", ", SelectedServices.Select(s => s.Name)))</div>
+                            @if (_slot is not null)
+                            {
+                                <div class="cb-step3-summary-sub">@_slot.Start.ToString("dddd d MMMM yyyy") · @_slot.Start.ToString("HH:mm") – @_slot.End.ToString("HH:mm")</div>
+                            }
+                        </div>
+                        <div class="cb-step3-summary-price">
+                            €@ServicesTotal.ToString("0.##")
+                        </div>
+                    </div>
+                </div>
+
+                @* Pricing card *@
+                <div class="cb-step3-pricing">
+                    <div class="cb-section-title">Price breakdown</div>
+                    <div class="cb-price-row">
+                        <span>@(SelectedService?.Name ?? "Services")</span>
+                        <span><strong>€@ServicesTotal.ToString("0.##")</strong></span>
+                    </div>
+                    @if (_promoApplied && _promoDiscountPercent > 0)
+                    {
+                        <div class="cb-price-row cb-price-row-discount">
+                            <span>Promo (@_promoCode.ToUpper())</span>
+                            <span><strong>-€@PromoSavings.ToString("0.##")</strong></span>
+                        </div>
+                    }
+                    <div class="cb-price-total-row">
+                        <span>Total</span>
+                        <span class="cb-price-total-value">€@FinalTotal.ToString("0.##")</span>
+                    </div>
+                    <div class="cb-promo-row">
+                        <input type="text" placeholder="PROMO CODE" value="@_promoCode"
+                               @oninput="e => _promoCode = e.Value?.ToString() ?? string.Empty"
+                               disabled="@_promoApplied"
+                               class="cb-promo-input" />
+                        @if (_promoApplied)
+                        {
+                            <button type="button" @onclick="RemovePromo"
+                                    class="cb-promo-btn-remove">
+                                Remove
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" @onclick="ApplyPromoCode"
+                                    class="cb-promo-btn-apply">
+                                Apply
+                            </button>
+                        }
+                    </div>
+                    @if (_promoApplied)
+                    {
+                        <div class="cb-promo-chip">
+                            ✓ @_promoCode.ToUpper() applied · -@((int)(_promoDiscountPercent * 100))%
+                        </div>
+                    }
+                    @if (_promoError is not null)
+                    {
+                        <div class="cb-promo-error">@_promoError</div>
+                    }
+                </div>
+
+                @* Notes *@
+                <div class="cb-notes-block">
+                    <div class="cb-section-title-sm">
+                        Notes <span class="cb-notes-optional">(optional)</span>
+                    </div>
+                    <textarea rows="3" value="@_notes" @oninput="e => _notes = e.Value?.ToString() ?? string.Empty"
+                              placeholder="Any notes for your specialist..."
+                              class="cb-notes-input"></textarea>
+                </div>
+
+                @* Cancellation policy *@
+                <div class="cb-policy-box">
+                    <span class="cb-policy-icon">ℹ️</span>
+                    <span><strong>Free cancellation</strong> up to 24 hours before your appointment. Late cancellations may incur a fee.</span>
+                </div>
+
+                <div class="cb-step3-actions">
+                    <button type="button" @onclick="GoBack" disabled="@_isConfirming"
+                            class="cb-step-back-btn @(_isConfirming ? "loading" : "ready")">
+                        ← Back
+                    </button>
+                    <button class="cb-step3-confirm" type="button" @onclick="ConfirmAsync" disabled="@_isConfirming"
+                            style="@ConfirmBtnStyle(_isConfirming)">
+                        @(_isConfirming ? "Confirming..." : "Confirm Booking")
+                    </button>
+                </div>
+            }
+
         </div>
     }
 
-    @if (_selectedSlot is not null)
+    @* ── Success screen ── *@
+    else
     {
-        <div style="padding: 12px 16px; border-radius: 12px; background: linear-gradient(135deg,#FAF7FF,#FFF7F3); border: 1px solid rgba(124,58,237,0.14); font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 16px;">
-            &#10003; @_selectedSlotDay?.ToString("dddd, d MMMM") &middot; @_selectedSlot.Start.ToString("HH:mm") &ndash; @_selectedSlot.End.ToString("HH:mm")
+        <div class="cb-success">
+            <div class="cb-success-icon">
+                ✓
+            </div>
+            <div class="cb-success-title">
+                Booking Confirmed!
+            </div>
+            <div class="cb-success-sub">
+                Your appointment has been scheduled. You'll receive a confirmation shortly.
+            </div>
+
+            @if (_slot is not null && SelectedService is not null)
+            {
+                <div class="cb-success-card">
+                    <div class="cb-success-card-title">Booking details</div>
+                    <div class="cb-success-card-row"><strong>Service:</strong> @SelectedService.Name</div>
+                    <div class="cb-success-card-row"><strong>Specialist:</strong> @(_selectedEmployee?.FullName ?? "Any available")</div>
+                    <div class="cb-success-card-row"><strong>Date:</strong> @_slot.Start.ToString("dddd, d MMMM yyyy")</div>
+                    <div class="cb-success-card-row"><strong>Time:</strong> @_slot.Start.ToString("HH:mm") – @_slot.End.ToString("HH:mm")</div>
+                </div>
+            }
+
+            <div class="cb-success-actions">
+                <button type="button" @onclick="AddToCalendar"
+                        class="cb-success-btn">
+                    Add to Calendar
+                </button>
+                <button type="button" @onclick="OpenDirections"
+                        class="cb-success-btn">
+                    Get Directions
+                </button>
+                <button type="button" @onclick="JoinLoyalty"
+                        class="cb-success-btn soft">
+                    Join Loyalty Program
+                </button>
+                <button type="button" @onclick="ReferFriendAsync"
+                        class="cb-success-btn soft">
+                    Refer a Friend
+                </button>
+                <button type="button" @onclick="BookAgain"
+                        class="cb-success-btn primary">
+                    Book Again
+                </button>
+                <button type="button" @onclick="GoToDashboard"
+                        class="cb-success-btn">
+                    Go to Dashboard
+                </button>
+            </div>
         </div>
     }
 
-    <div style="display: flex; gap: 10px;">
-        <button @onclick="@(() => _step = 1)" style="flex: 1; padding: 13px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; color: #6B7280; font-size: 14px; font-weight: 600; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">&larr; Back</button>
-        <button @onclick="@(() => _step = 3)" disabled="@(_selectedSlot is null)"
-                style="flex: 2; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg,#1E1B4B,#7C3AED); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; opacity: @(_selectedSlot is null ? "0.5" : "1"); font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
-            Continue &rarr;
-        </button>
-    </div>
-}
-else
-{
-    <!-- Step 3: Confirm -->
-    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 24px; margin-bottom: 24px;">
-        <div style="font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 16px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">Booking summary</div>
-        @foreach (var (label, value) in SummaryRows)
-        {
-            <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F3F4F6; font-size: 14px;">
-                <span style="color: #6B7280;">@label</span>
-                <span style="font-weight: 600; color: #111827;">@value</span>
-            </div>
-        }
-        @if (AdvancePaymentRequired)
-        {
-            <div style="margin-top: 16px; padding: 13px 14px; border-radius: 13px; background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 13px; font-weight: 600;">
-                This appointment requires @AdvancePaymentAmount.ToString("C0") in advance. The salon will request this before confirming the appointment.
-            </div>
-        }
-    </div>
-
-    @if (_bookingError is not null)
-    {
-        <div style="padding: 12px 14px; border-radius: 10px; background: #FEF2F2; border: 1px solid #FECACA; color: #EF4444; font-size: 13px; margin-bottom: 16px;">@_bookingError</div>
-    }
-
-    <div style="display: flex; gap: 10px;">
-        <button @onclick="@(() => _step = 2)" disabled="@_isBooking" style="flex: 1; padding: 13px; border: 1px solid #E5E7EB; border-radius: 12px; background: #fff; color: #6B7280; font-size: 14px; font-weight: 600; cursor: pointer; font-family:'Inter',system-ui,sans-serif;">&larr; Back</button>
-        <button @onclick="ConfirmBookingAsync" disabled="@_isBooking"
-                style="flex: 2; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg,#1E1B4B,#7C3AED); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; font-family:'Plus Jakarta Sans',system-ui,sans-serif; opacity: @(_isBooking ? "0.7" : "1");">
-            @(_isBooking ? "Booking..." : "Confirm booking")
-        </button>
-    </div>
-}
+</div>
 
 @code {
-    private bool _isInitializing = true;
-    private bool _isLoadingWeek;
-    private bool _isFinding;
-    private bool _isBooking;
-    private int _step = 1;
-    private string? _bookingError;
+    [SupplyParameterFromQuery] public Guid? SalonId { get; set; }
+    [SupplyParameterFromQuery] public Guid? LocationId { get; set; }
+    [SupplyParameterFromQuery] public Guid? ServiceId { get; set; }
+    [SupplyParameterFromQuery] public Guid? EmployeeId { get; set; }
+    [SupplyParameterFromQuery] public Guid? OfferId { get; set; }
+    [SupplyParameterFromQuery(Name = "salon")] public string? Salon { get; set; }
+    [SupplyParameterFromQuery(Name = "serviceIds")] public string? ServiceIds { get; set; }
+    [SupplyParameterFromQuery(Name = "waitlist")] public int? Waitlist { get; set; }
+    [SupplyParameterFromQuery(Name = "date")]     public string? Date { get; set; }
+    [SupplyParameterFromQuery(Name = "time")]     public string? Time { get; set; }
 
+    // ── Loading / error ──────────────────────────────────────────
+    private bool _isLoading = true;
+    private bool _loadingSlots;
+    private string? _error;
+    private bool _findingNext;
+    private const string BookingDraftStorageKey = "bn_client_booking_draft_v1";
+
+    // ── Step ────────────────────────────────────────────────────
+    private int _step = 1;
+    private bool _salonPickerActive;
+
+    // ── Client ──────────────────────────────────────────────────
+    private Guid? _clientId;
+
+    // ── Salon / location ────────────────────────────────────────
+    private bool _preselectSalon;
+    private List<BooknovaApiClient.ClientDiscoverySalonDto> _salons = [];
+    private List<BooknovaApiClient.ClientDiscoveryLocationDto> _locations = [];
     private Guid? _salonId;
     private Guid? _locationId;
-    private Guid? _clientId;
-    private bool _salonRequiresAdvancePayment;
-    private decimal _salonAdvancePaymentAmount;
-    private List<BooknovaApiClient.EmployeeDto> _employees = [];
-    private List<BooknovaApiClient.ServiceDto> _services = [];
-    private BooknovaApiClient.EmployeeDto? _selectedEmployee;
-    private BooknovaApiClient.ServiceDto? _selectedService;
-    private BooknovaApiClient.TimeSlotDto? _selectedSlot;
-    private DateOnly? _selectedSlotDay;
-    private DateTime _weekStart;
-    private Dictionary<DateOnly, List<BooknovaApiClient.TimeSlotDto>> _weekSlots = [];
+    private string _search = string.Empty;
+    private string _category = string.Empty;
 
-    private string WeekLabel
+    // ── Employees ───────────────────────────────────────────────
+    private List<BooknovaApiClient.EmployeeDto> _employees = [];
+    private List<BooknovaApiClient.SalonOfferDto> _offers = [];
+    private Guid? _employeeId;
+    private BooknovaApiClient.EmployeeDto? _selectedEmployee;
+
+    // ── Services ────────────────────────────────────────────────
+    private List<BooknovaApiClient.ServiceDto> _services = [];
+    private readonly HashSet<Guid> _selectedServiceIds = [];
+    private Guid? _serviceId;
+
+    // ── Date & slots ────────────────────────────────────────────
+    private DateOnly _date = DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly _weekStart;
+    private Dictionary<DateOnly, List<BooknovaApiClient.TimeSlotDto>> _weekSlots = new();
+    private BooknovaApiClient.TimeSlotDto? _slot;
+    private DateTime? _slotSelectedAt;
+    private System.Threading.Timer? _holdTimer;
+    private System.Threading.Timer? _waitlistTimer;
+    private bool _waitlistJoined;
+    private bool _waitlistClaimReady;
+    private Guid? _waitlistEntryId;
+    private DateTime? _waitlistClaimExpiresAtUtc;
+    private string? _waitlistClaimToken;
+    private int _waitlistChancePercent = 70;
+    private string? _waitlistMessage;
+    private bool _showDraftPrompt;
+    private BookingDraftDto? _pendingDraft;
+
+    // ── Booking state ───────────────────────────────────────────
+    private bool _bookingConfirmed;
+    private Guid? _confirmedBookingId;
+    private bool _isConfirming;
+    private string _notes = "";
+
+    // ── Promo code ──────────────────────────────────────────────
+    private string _promoCode = "";
+    private bool _promoApplied;
+    private decimal _promoDiscountPercent;
+    private string? _promoError;
+    private static readonly Dictionary<string, decimal> _validPromoCodes =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["WELCOME10"] = 0.10m,
+            ["SAVE20"]    = 0.20m,
+            ["AURA"]  = 0.15m,
+        };
+
+    // ── Family member ────────────────────────────────────────────
+    private string _bookingFor = "myself";
+    private string _familyMemberName = "";
+    private string _familyRelation = "Family";
+    private Guid? _selectedFamilyMemberId;
+    private List<BooknovaApiClient.FamilyMemberDto> _familyMembers = [];
+    private readonly Dictionary<Guid, Guid> _serviceAssignments = new();
+
+    // ── Computed ─────────────────────────────────────────────────
+    private BooknovaApiClient.ClientDiscoverySalonDto? SelectedSalon =>
+        _salons.FirstOrDefault(s => s.Id == _salonId);
+
+    private List<BooknovaApiClient.ServiceDto> SelectedServices =>
+        _services.Where(s => _selectedServiceIds.Contains(s.Id)).ToList();
+
+    private BooknovaApiClient.ServiceDto? SelectedService =>
+        SelectedServices.FirstOrDefault();
+
+    private decimal OfferPrice(Guid serviceId, Guid? employeeIdOverride = null)
+    {
+        var targetEmployeeId = employeeIdOverride ?? _employeeId;
+        if (targetEmployeeId.HasValue)
+        {
+            var o = _offers.FirstOrDefault(x => x.EmployeeId == targetEmployeeId.Value && x.ServiceId == serviceId && x.Active);
+            if (o is not null) return o.EffectivePrice;
+        }
+        return _services.FirstOrDefault(s => s.Id == serviceId)?.Price ?? 0m;
+    }
+
+    private decimal ServicesTotal => _selectedServiceIds.Sum(id => OfferPrice(id, GetAssignedEmployeeId(id)));
+    private int ServicesDuration => SelectedServices.Sum(x => x.DurationMinutes);
+    private decimal PromoSavings => _promoApplied ? Math.Round(ServicesTotal * _promoDiscountPercent, 2) : 0m;
+    private decimal FinalTotal => Math.Max(0m, ServicesTotal - PromoSavings);
+
+    private List<BooknovaApiClient.ClientDiscoverySalonDto> FilteredSalons => _salons
+        .Where(s =>
+            string.IsNullOrWhiteSpace(_search)
+            || s.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || s.Locations.Any(l => (l.City ?? string.Empty).Contains(_search, StringComparison.OrdinalIgnoreCase)))
+        .ToList();
+
+    private List<BooknovaApiClient.ServiceDto> ServicesForSelectedEmployee
     {
         get
         {
-            var end = _weekStart.AddDays(4);
-            return $"{_weekStart:d MMM} – {end:d MMM yyyy}";
+            var baseSet = _services.Where(s => s.IsActive).ToList();
+            if (_offers.Count == 0) return baseSet;
+
+            if (_employeeId.HasValue)
+            {
+                var empOfferIds = _offers
+                    .Where(o => o.EmployeeId == _employeeId.Value && o.Active)
+                    .Select(o => o.ServiceId)
+                    .ToHashSet();
+                var scoped = baseSet.Where(s => empOfferIds.Contains(s.Id)).ToList();
+                return scoped.Count > 0 ? scoped : baseSet;
+            }
+
+            var allOfferedIds = _offers.Where(o => o.Active).Select(o => o.ServiceId).ToHashSet();
+            var offered = baseSet.Where(s => allOfferedIds.Contains(s.Id)).ToList();
+            return offered.Count > 0 ? offered : baseSet;
         }
     }
 
-    private IEnumerable<DateOnly> WeekDays =>
-        Enumerable.Range(0, 5).Select(i => DateOnly.FromDateTime(_weekStart.AddDays(i)));
+    private bool EmployeeOffersAllSelectedServices(Guid employeeId)
+    {
+        if (_selectedServiceIds.Count == 0 || _offers.Count == 0) return true;
+        var empServiceIds = _offers
+            .Where(o => o.EmployeeId == employeeId && o.Active)
+            .Select(o => o.ServiceId)
+            .ToHashSet();
+        return _selectedServiceIds.All(id => empServiceIds.Contains(id));
+    }
 
-    private bool AdvancePaymentRequired => AdvancePaymentAmount > 0;
-    private decimal AdvancePaymentAmount => ResolveAdvancePaymentAmount();
+    private Guid? GetAssignedEmployeeId(Guid serviceId)
+    {
+        if (_serviceAssignments.TryGetValue(serviceId, out var assigned) && _employees.Any(e => e.Id == assigned && e.IsActive))
+            return assigned;
+        return _employeeId;
+    }
+
+    private List<BooknovaApiClient.EmployeeDto> EmployeesForService(Guid serviceId)
+    {
+        var activeEmployees = _employees.Where(e => e.IsActive).ToList();
+        if (_offers.Count == 0) return activeEmployees;
+
+        var employeeIds = _offers
+            .Where(o => o.ServiceId == serviceId && o.Active)
+            .Select(o => o.EmployeeId)
+            .ToHashSet();
+
+        var scoped = activeEmployees.Where(e => employeeIds.Contains(e.Id)).ToList();
+        return scoped.Count > 0 ? scoped : activeEmployees;
+    }
+
+    private void AssignServiceToEmployee(Guid serviceId, Guid employeeId)
+    {
+        _serviceAssignments[serviceId] = employeeId;
+        _slot = null;
+        _error = null;
+        _ = PersistDraftAsync();
+    }
+
+    private void EnsureServiceAssignments()
+    {
+        foreach (var serviceId in _selectedServiceIds)
+        {
+            if (_serviceAssignments.ContainsKey(serviceId)) continue;
+            var options = EmployeesForService(serviceId);
+            var assigned = _employeeId.HasValue && options.Any(e => e.Id == _employeeId.Value)
+                ? _employeeId.Value
+                : options.FirstOrDefault()?.Id;
+            if (assigned.HasValue) _serviceAssignments[serviceId] = assigned.Value;
+        }
+    }
+
+    private Guid? PrimaryServiceId => _selectedServiceIds.Count > 0 ? _selectedServiceIds.First() : null;
+    private Guid? PrimaryEmployeeId => PrimaryServiceId.HasValue ? GetAssignedEmployeeId(PrimaryServiceId.Value) : _employeeId;
+    private bool IsMultiSpecialist => _selectedServiceIds
+        .Select(id => GetAssignedEmployeeId(id))
+        .Where(id => id.HasValue)
+        .Select(id => id!.Value)
+        .Distinct()
+        .Count() > 1;
+
+    private bool CanAdvance => _step switch
+    {
+        1 => _selectedServiceIds.Count > 0 && _selectedServiceIds.All(id => GetAssignedEmployeeId(id).HasValue),
+        2 => _slot is not null,
+        _ => false
+    };
+
+    private string StepTitle => _step switch
+    {
+        1 => "Specialist & Service",
+        2 => "Pick a Time",
+        3 => "Review & Confirm",
+        _ => string.Empty
+    };
+
+    private string WeekRangeLabel
+    {
+        get
+        {
+            var sat = _weekStart.AddDays(5);
+            return _weekStart.Month == sat.Month
+                ? $"{_weekStart:ddd d} – {sat:ddd d MMM yyyy}"
+                : $"{_weekStart:ddd d MMM} – {sat:ddd d MMM yyyy}";
+        }
+    }
+
+    private sealed record BookingDraftDto(
+        Guid? SalonId,
+        Guid? LocationId,
+        Guid? EmployeeId,
+        List<Guid> ServiceIds,
+        DateTime? SlotStart,
+        DateTime? SlotEnd,
+        int Step,
+        string Notes,
+        string PromoCode,
+        bool PromoApplied,
+        decimal PromoDiscountPercent,
+        DateTime UpdatedAtUtc);
+
+    private static IEnumerable<Guid> ParseServiceIdsValue(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            yield break;
+
+        foreach (var token in raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (Guid.TryParse(token, out var id))
+                yield return id;
+        }
+    }
+
+    private HashSet<Guid> CollectRequestedServiceIds()
+    {
+        var requested = new HashSet<Guid>();
+
+        if (ServiceId.HasValue)
+            requested.Add(ServiceId.Value);
+
+        foreach (var id in ParseServiceIdsValue(ServiceIds))
+            requested.Add(id);
+
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var rawQuery = uri.Query;
+        if (!string.IsNullOrWhiteSpace(rawQuery))
+        {
+            foreach (var segment in rawQuery.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var kv = segment.Split('=', 2);
+                if (kv.Length != 2 || !string.Equals(kv[0], "serviceIds", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var value = Uri.UnescapeDataString(kv[1].Replace('+', ' '));
+                foreach (var id in ParseServiceIdsValue(value))
+                    requested.Add(id);
+            }
+        }
+
+        return requested;
+    }
+
+    private Guid? ResolveSalonFromRequestedServices(IEnumerable<Guid> requestedServiceIds)
+    {
+        var serviceSet = requestedServiceIds.Where(id => id != Guid.Empty).ToHashSet();
+        if (serviceSet.Count == 0)
+            return null;
+
+        var exactMatch = _salons.FirstOrDefault(s => serviceSet.All(id => s.Services.Any(service => service.Id == id)));
+        if (exactMatch is not null)
+            return exactMatch.Id;
+
+        if (serviceSet.Count == 1)
+        {
+            var single = serviceSet.First();
+            var anyMatch = _salons.FirstOrDefault(s => s.Services.Any(service => service.Id == single));
+            if (anyMatch is not null)
+                return anyMatch.Id;
+        }
+
+        return null;
+    }
+
+    private static string Slugify(string name)
+    {
+        var slug = name.ToLowerInvariant();
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"[^a-z0-9\s-]", "");
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"\s+", "-");
+        return slug.Trim('-');
+    }
+
+    // ── Lifecycle ─────────────────────────────────────────────────
 
     protected override async Task OnInitializedAsync()
     {
         await AuthState.InitializeAsync();
         if (!AuthState.IsAuthenticated)
         {
-            Nav.NavigateTo("/client-portal/login", replace: true);
+            Nav.NavigateTo("/login", replace: true);
             return;
         }
 
-        _weekStart = StartOfWeek(DateTime.Today);
-        var salons = await Api.GetSalonsAsync();
-        var salon = salons?.FirstOrDefault();
-        if (salon is not null)
+        _weekStart = GetWeekStart(DateOnly.FromDateTime(DateTime.Today));
+        _date = DateOnly.FromDateTime(DateTime.Today);
+
+        var salonsTask  = Api.GetClientDiscoveryAsync();
+        var profileTask = Api.GetClientProfileAsync();
+        await Task.WhenAll(salonsTask, profileTask);
+        _salons   = [.. (salonsTask.Result ?? [])];
+        _clientId = profileTask.Result?.ClientId;
+        if (_clientId.HasValue)
+            _familyMembers = [.. (await Api.GetFamilyMembersAsync(_clientId.Value) ?? [])];
+
+        var requestedServiceIds = CollectRequestedServiceIds();
+        foreach (var sid in requestedServiceIds)
+            _selectedServiceIds.Add(sid);
+        if (_selectedServiceIds.Count == 0 && _serviceId.HasValue)
+            _selectedServiceIds.Add(_serviceId.Value);
+
+        _preselectSalon = SalonId.HasValue && _salons.Any(s => s.Id == SalonId.Value);
+        _salonId = SalonId;
+        _locationId = LocationId;
+        _serviceId = ServiceId;
+        if (EmployeeId.HasValue) _employeeId = EmployeeId;
+
+        if (!_salonId.HasValue && !string.IsNullOrWhiteSpace(Salon))
         {
-            _salonId = salon.Id;
-            _locationId = salon.MainLocationId;
-            var profileTask = Api.GetSalonProfileAsync(salon.Id);
-            var empTask = Api.GetEmployeesAsync(salon.Id);
-            var svcTask = Api.GetServicesAsync(salon.Id);
-            await Task.WhenAll(profileTask, empTask, svcTask);
-            var salonProfile = profileTask.Result;
-            _salonRequiresAdvancePayment = salonProfile?.RequiresAdvancePayment ?? false;
-            _salonAdvancePaymentAmount = salonProfile?.AdvancePaymentAmount ?? 0;
-            _employees = [.. (empTask.Result ?? [])];
-            _services = [.. (svcTask.Result ?? [])];
+            var fromSlug = _salons.FirstOrDefault(s => string.Equals(Slugify(s.Name), Salon, StringComparison.OrdinalIgnoreCase));
+            if (fromSlug is not null)
+                _salonId = fromSlug.Id;
         }
-        var profile = await Api.GetClientProfileAsync();
-        _clientId = profile?.ClientId;
-        _isInitializing = false;
-    }
 
-    private void SelectEmployee(BooknovaApiClient.EmployeeDto emp)
-    {
-        _selectedEmployee = emp;
-        _selectedService = null;
-        _selectedSlot = null;
-    }
+        EnsureServiceAssignments();
 
-    private void SelectService(BooknovaApiClient.ServiceDto svc)
-    {
-        _selectedService = svc;
-        _selectedSlot = null;
-    }
+        if (!_salonId.HasValue && _selectedServiceIds.Count > 0)
+            _salonId = ResolveSalonFromRequestedServices(_selectedServiceIds);
 
-    private void PickSlot(DateOnly day, BooknovaApiClient.TimeSlotDto slot)
-    {
-        _selectedSlotDay = day;
-        _selectedSlot = slot;
-    }
+        _salonPickerActive = !_salonId.HasValue && _salons.Count > 1;
 
-    private async Task GoStep2()
-    {
-        _step = 2;
-        await LoadWeekAsync();
-    }
+        if (!_salonPickerActive)
+            await EnsureSelectionsAndLoadAsync();
 
-    private async Task PrevWeek()
-    {
-        _weekStart = _weekStart.AddDays(-7);
-        await LoadWeekAsync();
-    }
+        if (!SalonId.HasValue && !LocationId.HasValue && !ServiceId.HasValue && !EmployeeId.HasValue)
+            await TryPrepareDraftPromptAsync();
 
-    private async Task NextWeek()
-    {
-        _weekStart = _weekStart.AddDays(7);
-        await LoadWeekAsync();
-    }
+        if (Waitlist == 1)
+            _waitlistMessage = "Waitlist mode enabled. Choose specialist/services, then join waitlist below.";
 
-    private async Task LoadWeekAsync()
-    {
-        if (_selectedEmployee is null || _selectedService is null) return;
-        _isLoadingWeek = true;
-        _weekSlots = [];
-        StateHasChanged();
-        var days = WeekDays.Where(d => d >= DateOnly.FromDateTime(DateTime.Today)).ToList();
-        var tasks = days.Select(async d =>
+        // Pre-select date+time coming from the salon detail sidebar
+        if (!string.IsNullOrWhiteSpace(Date) && !string.IsNullOrWhiteSpace(Time)
+            && DateOnly.TryParse(Date, out var preDate)
+            && TimeSpan.TryParse(Time, out var preTime)
+            && _selectedServiceIds.Count > 0 && PrimaryEmployeeId.HasValue)
         {
-            var slots = await Api.GetAvailableSlotsAsync(_selectedEmployee.Id, new List<Guid> { _selectedService.Id }, d);
-            return (d, slots: slots?.ToList() ?? new List<BooknovaApiClient.TimeSlotDto>());
-        }).ToList();
-        foreach (var (day, slots) in await Task.WhenAll(tasks))
-            _weekSlots[day] = slots;
-        _isLoadingWeek = false;
-    }
-
-    private async Task FindNextAsync()
-    {
-        if (_selectedEmployee is null || _selectedService is null) return;
-        _isFinding = true;
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        for (var i = 0; i < 30; i++)
-        {
-            var d = today.AddDays(i);
-            var slots = await Api.GetAvailableSlotsAsync(_selectedEmployee.Id, new List<Guid> { _selectedService.Id }, d);
-            if (slots?.Count > 0)
+            _weekStart = GetWeekStart(preDate);
+            _step = 2;
+            await LoadWeekSlotsAsync();
+            var preStart = preDate.ToDateTime(TimeOnly.FromTimeSpan(preTime));
+            var matching = _weekSlots.TryGetValue(preDate, out var daySlots)
+                ? daySlots.FirstOrDefault(s => s.Start == preStart)
+                : null;
+            if (matching is not null)
             {
-                _weekStart = StartOfWeek(d.ToDateTime(TimeOnly.MinValue));
-                await LoadWeekAsync();
-                break;
+                _slot = matching;
+                _slotSelectedAt = DateTime.Now;
             }
         }
-        _isFinding = false;
+
+        _isLoading = false;
     }
 
-    private async Task ConfirmBookingAsync()
+    // ── Data loading ──────────────────────────────────────────────
+
+    private async Task EnsureSelectionsAndLoadAsync()
     {
-        if (_salonId is null || _locationId is null || _selectedEmployee is null || _selectedService is null || _selectedSlot is null || _clientId is null)
+        var candidate = FilteredSalons.FirstOrDefault();
+        if (_salonId.HasValue) candidate = _salons.FirstOrDefault(s => s.Id == _salonId.Value) ?? candidate;
+
+        if (candidate is null)
         {
-            _bookingError = _clientId is null
-                ? "Your client account could not be found. Please contact the salon directly."
-                : "Please complete all required fields.";
+            _salonId = null;
+            _locations = [];
+            _employees = [];
+            _offers = [];
+            _services = [];
+            _slot = null;
             return;
         }
-        _isBooking = true;
-        _bookingError = null;
+
+        _salonId ??= candidate.Id;
+        if (!_salons.Any(x => x.Id == _salonId))
+            _salonId = candidate.Id;
+
+        var salon = _salons.First(x => x.Id == _salonId.Value);
+        _locations = [.. salon.Locations];
+        if (!_locationId.HasValue || !_locations.Any(x => x.Id == _locationId.Value))
+            _locationId = _locations.FirstOrDefault(x => x.IsMainLocation)?.Id ?? _locations.FirstOrDefault()?.Id;
+
+        var empTask    = Api.GetEmployeesAsync(_salonId.Value);
+        var svcTask    = Api.GetServicesAsync(_salonId.Value);
+        var offersTask = Api.GetSalonOffersAsync(_salonId.Value);
+        await Task.WhenAll(empTask, svcTask, offersTask);
+        _employees = [.. (empTask.Result    ?? [])];
+        _services  = [.. (svcTask.Result    ?? [])];
+        _offers    = [.. (offersTask.Result ?? [])];
+
+        if (!_employeeId.HasValue || !_employees.Any(x => x.IsActive && x.Id == _employeeId.Value))
+            _employeeId = null;
+
+        _selectedEmployee = _employeeId.HasValue ? _employees.FirstOrDefault(e => e.Id == _employeeId) : null;
+
+        _selectedServiceIds.RemoveWhere(id => !_services.Any(x => x.Id == id));
+        if (_selectedServiceIds.Count == 0 && _serviceId.HasValue)
+            _selectedServiceIds.Add(_serviceId.Value);
+
+        _slot = null;
+        EnsureServiceAssignments();
+    }
+
+    private async Task LoadWeekSlotsAsync()
+    {
+        var empId = PrimaryEmployeeId;
+        var serviceId = PrimaryServiceId;
+        if (empId is null || !serviceId.HasValue) return;
+
+        _loadingSlots = true;
+        _weekSlots = new();
+        StateHasChanged();
+
         try
         {
-            var response = await Api.CreateBookingAsync(new BooknovaApiClient.CreateBookingRequest(
-                _salonId.Value, _locationId.Value, _clientId.Value,
-                _selectedEmployee.Id, null, new List<Guid> { _selectedService.Id },
-                _selectedSlot.Start, null));
-            if (response is null)
+            var tasks = Enumerable.Range(0, 6).Select(async offset =>
             {
-                _bookingError = "Could not book. The slot may no longer be available.";
-                return;
-            }
-            Nav.NavigateTo("/client-portal/dashboard?booked=1");
+                var day = _weekStart.AddDays(offset);
+                var slots = await Api.GetAvailableSlotsAsync(empId.Value, serviceId.Value, day, _locationId);
+                return (day, slots: slots?.ToList() ?? new List<BooknovaApiClient.TimeSlotDto>());
+            });
+
+            var results = await Task.WhenAll(tasks);
+            _weekSlots = results.ToDictionary(r => r.day, r => r.slots);
         }
         finally
         {
-            _isBooking = false;
+            _loadingSlots = false;
         }
     }
 
-    private IEnumerable<(string Label, string Value)> SummaryRows =>
-    [
-        ("Staff",    _selectedEmployee?.FullName ?? ""),
-        ("Service",  $"{_selectedService?.Name} · {_selectedService?.Price.ToString("C0")}"),
-        ("Duration", FormatDuration(_selectedService?.DurationMinutes ?? 0)),
-        ("Date",     _selectedSlotDay?.ToString("dddd, d MMMM yyyy") ?? ""),
-        ("Time",     $"{_selectedSlot?.Start.ToString("HH:mm")} – {_selectedSlot?.End.ToString("HH:mm")}"),
-    ];
+    // ── Navigation ────────────────────────────────────────────────
 
-    private IEnumerable<BooknovaApiClient.ServiceDto> ServicesFor(BooknovaApiClient.EmployeeDto emp)
+    private bool _triedToAdvance;
+
+    private async Task GoNextAsync()
     {
-        var role = (emp.Role ?? "").ToLowerInvariant();
-        var cats = new List<string>();
-        if (role.Contains("hair"))   cats.Add("hair");
-        if (role.Contains("nail"))   cats.Add("nails");
-        if (role.Contains("beard"))  cats.Add("beard");
-        if (role.Contains("spa") || role.Contains("massage")) cats.Add("spa");
-        if (role.Contains("skin"))   cats.Add("skin");
-        return cats.Count == 0
-            ? _services.Where(s => s.IsActive)
-            : _services.Where(s => s.IsActive && cats.Contains(s.Category.ToLowerInvariant()));
+        _error = null;
+        if (!CanAdvance)
+        {
+            _triedToAdvance = true;
+            return;
+        }
+        _triedToAdvance = false;
+        if (_step == 1)
+        {
+            _step = 2;
+            await LoadWeekSlotsAsync();
+        }
+        else if (_step == 2)
+        {
+            _step = 3;
+        }
+        await PersistDraftAsync();
     }
 
-    private static DateTime StartOfWeek(DateTime d) =>
-        d.AddDays(-(((int)d.DayOfWeek + 6) % 7)).Date;
-
-    private static string GetInitials(string n)
+    private void GoBack()
     {
-        var p = n.Trim().Split(' ');
-        return p.Length > 1 ? $"{p[0][0]}{p[^1][0]}".ToUpper() : p[0][..1].ToUpper();
+        _error = null;
+        _triedToAdvance = false;
+        if (_step > 1)
+            _step--;
+        else if (!_preselectSalon && _salons.Count > 1)
+            _salonPickerActive = true;
+        _ = PersistDraftAsync();
     }
+
+    // ── Step 1 ────────────────────────────────────────────────────
+
+    private async Task SelectSalon(BooknovaApiClient.ClientDiscoverySalonDto salon)
+    {
+        _salonId = salon.Id;
+        _locationId = null;
+        _salonPickerActive = false;
+        _selectedServiceIds.Clear();
+        _serviceAssignments.Clear();
+        _employeeId = null;
+        _selectedEmployee = null;
+        _slot = null;
+        _step = 1;
+        await EnsureSelectionsAndLoadAsync();
+        await PersistDraftAsync();
+    }
+
+    private void SelectEmployee(Guid id)
+    {
+        _employeeId = id;
+        _selectedEmployee = _employees.FirstOrDefault(e => e.Id == id);
+        EnsureServiceAssignments();
+        _slot = null;
+        _error = null;
+        _ = PersistDraftAsync();
+    }
+
+    private void SelectService(Guid id)
+    {
+        if (!_selectedServiceIds.Add(id))
+        {
+            _selectedServiceIds.Remove(id);
+            _serviceAssignments.Remove(id);
+        }
+        else
+        {
+            var candidates = EmployeesForService(id);
+            var assigned = _employeeId.HasValue && candidates.Any(e => e.Id == _employeeId.Value)
+                ? _employeeId.Value
+                : candidates.FirstOrDefault()?.Id;
+            if (assigned.HasValue) _serviceAssignments[id] = assigned.Value;
+        }
+        _serviceId = _selectedServiceIds.FirstOrDefault();
+        _slot = null;
+        _ = PersistDraftAsync();
+    }
+
+    // ── Step 2 ────────────────────────────────────────────────────
+
+    private async Task PrevWeekAsync()
+    {
+        var prev = _weekStart.AddDays(-7);
+        var todayWeekStart = GetWeekStart(DateOnly.FromDateTime(DateTime.Today));
+        if (prev < todayWeekStart) return;
+        _weekStart = prev;
+        _slot = null;
+        await LoadWeekSlotsAsync();
+    }
+
+    private async Task NextWeekAsync()
+    {
+        _weekStart = _weekStart.AddDays(7);
+        _slot = null;
+        await LoadWeekSlotsAsync();
+    }
+
+    private void SelectSlot(BooknovaApiClient.TimeSlotDto sl)
+    {
+        if (_slot?.Start == sl.Start)
+            _slot = null;
+        else
+        {
+            _slot = sl;
+            _slotSelectedAt = DateTime.Now;
+        }
+        _ = PersistDraftAsync();
+    }
+
+    private async Task FindNextAvailableDayAsync()
+    {
+        var empId = PrimaryEmployeeId;
+        var serviceId = PrimaryServiceId;
+        if (empId is null || !serviceId.HasValue) return;
+
+        _findingNext = true;
+        _error = null;
+
+        var search = DateOnly.FromDateTime(DateTime.Today);
+        for (var i = 0; i < 28; i++, search = search.AddDays(1))
+        {
+            var found = await Api.GetAvailableSlotsAsync(empId.Value, serviceId.Value, search, _locationId);
+            if (found is { Count: > 0 })
+            {
+                _weekStart = GetWeekStart(search);
+                _slot = null;
+                _findingNext = false;
+                await LoadWeekSlotsAsync();
+                return;
+            }
+        }
+
+        _findingNext = false;
+        _error = "No available slots in the next 4 weeks.";
+    }
+
+    // ── Step 3: Promo ─────────────────────────────────────────────
+
+    private void ApplyPromoCode()
+    {
+        _promoError = null;
+        var code = (_promoCode ?? "").Trim();
+        if (_validPromoCodes.TryGetValue(code, out var pct))
+        {
+            _promoDiscountPercent = pct;
+            _promoApplied = true;
+        }
+        else
+        {
+            _promoError = "Invalid code. Try WELCOME10, SAVE20 or Aura.";
+            _promoDiscountPercent = 0;
+            _promoApplied = false;
+        }
+    }
+
+    private void RemovePromo()
+    {
+        _promoApplied = false;
+        _promoDiscountPercent = 0;
+        _promoCode = "";
+        _promoError = null;
+    }
+
+    // ── Confirm ───────────────────────────────────────────────────
+
+    private async Task ConfirmAsync()
+    {
+        _error = null;
+
+        if (_clientId is null)
+        {
+            _error = "Your client account is not linked yet.";
+            return;
+        }
+        if (_salonId is null || _locationId is null || _selectedServiceIds.Count == 0 || _slot is null)
+        {
+            _error = "Please complete service and time selection.";
+            return;
+        }
+
+        if (!PrimaryEmployeeId.HasValue)
+        {
+            _error = "No specialist available. Please try again.";
+            return;
+        }
+
+        _isConfirming = true;
+
+        var notes = _notes?.Trim();
+        if (_bookingFor == "other" && !string.IsNullOrWhiteSpace(_familyMemberName))
+        {
+            var tag = $"Booked for: {_familyMemberName.Trim()} ({_familyRelation.Trim()})";
+            notes = string.IsNullOrWhiteSpace(notes) ? tag : $"{tag}. {notes}";
+        }
+
+        Guid? createdBookingId = null;
+        if (IsMultiSpecialist)
+        {
+            var items = new List<BooknovaApiClient.GroupBookingItemRequest>();
+            var cursor = _slot.Start;
+
+            foreach (var svc in SelectedServices)
+            {
+                var empId = GetAssignedEmployeeId(svc.Id);
+                if (!empId.HasValue)
+                {
+                    _isConfirming = false;
+                    _error = "Every selected service must have a specialist assigned.";
+                    return;
+                }
+
+                var end = cursor.AddMinutes(svc.DurationMinutes);
+                items.Add(new BooknovaApiClient.GroupBookingItemRequest(
+                    empId.Value,
+                    _clientId.Value,
+                    cursor,
+                    end,
+                    OfferPrice(svc.Id, empId),
+                    "EUR"));
+                cursor = end;
+            }
+
+            var grouped = await Api.CreateGroupBookingAsync(new(
+                _salonId.Value,
+                _locationId.Value,
+                notes,
+                items));
+            createdBookingId = grouped?.GroupBookingId;
+        }
+        else
+        {
+            var created = await Api.CreateBookingAsync(new(
+                _salonId.Value,
+                _locationId.Value,
+                _clientId.Value,
+                PrimaryEmployeeId.Value,
+                null,
+                _selectedServiceIds.ToList(),
+                _slot.Start,
+                notes,
+                OfferId));
+            createdBookingId = created?.Id;
+        }
+
+        _isConfirming = false;
+
+        if (!createdBookingId.HasValue)
+        {
+            _error = Api.LastError ?? "Booking failed. The selected slot may already be taken. Please choose another time.";
+            return;
+        }
+
+        _confirmedBookingId = createdBookingId.Value;
+        _bookingConfirmed = true;
+        await ClearDraftAsync();
+    }
+
+    // ── Post-booking ──────────────────────────────────────────────
+
+    private void AddToCalendar()
+    {
+        if (_slot is null || SelectedService is null) return;
+        var start = _slot.Start.ToString("yyyyMMddTHHmmss");
+        var end   = _slot.End.ToString("yyyyMMddTHHmmss");
+        var title = Uri.EscapeDataString($"{SelectedService.Name} at {SelectedSalon?.Name}");
+        Nav.NavigateTo($"https://calendar.google.com/calendar/render?action=TEMPLATE&text={title}&dates={start}/{end}", forceLoad: true);
+    }
+
+    private void OpenDirections()
+    {
+        var loc = SelectedSalon?.Locations.FirstOrDefault(x => x.Id == _locationId) ?? SelectedSalon?.Locations.FirstOrDefault();
+        if (loc is null) return;
+        var query = $"{SelectedSalon?.Name} {loc.Name} {loc.City} {loc.Country}".Trim();
+        var url = $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(query)}";
+        Nav.NavigateTo(url, forceLoad: true);
+    }
+
+    private void JoinLoyalty() => Nav.NavigateTo("/client-portal/loyalty");
+
+    private async Task ReferFriendAsync()
+    {
+        var text = $"Join me on Booknova to book at {SelectedSalon?.Name ?? "great salons"}!";
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+        _waitlistMessage = "Referral message copied to clipboard.";
+    }
+
+    private void GoToDashboard() => Nav.NavigateTo("/client-portal/dashboard");
+
+    private void BookAgain()
+    {
+        _bookingConfirmed     = false;
+        _confirmedBookingId   = null;
+        _step                 = 1;
+        _slot                 = null;
+        _slotSelectedAt       = null;
+        _holdTimer?.Dispose();
+        _holdTimer            = null;
+        _notes                = "";
+        _promoCode            = "";
+        _promoApplied         = false;
+        _promoDiscountPercent = 0;
+        _promoError           = null;
+        _bookingFor           = "myself";
+        _familyMemberName     = "";
+        _error                = null;
+        _weekSlots            = new();
+        _waitlistJoined       = false;
+        _waitlistClaimReady   = false;
+        _waitlistEntryId      = null;
+        _waitlistClaimExpiresAtUtc = null;
+        _waitlistMessage      = null;
+        _serviceAssignments.Clear();
+        _ = ClearDraftAsync();
+    }
+
+    // ── Waitlist ──────────────────────────────────────────────────
+
+    private async Task JoinWaitlistAsync()
+    {
+        _error = null;
+        if (_clientId is null || _salonId is null)
+        {
+            _error = "Missing client or salon context.";
+            return;
+        }
+
+        var res = await Api.CreateWaitlistEntryAsync(new(
+            _salonId.Value,
+            _employeeId,
+            _serviceId,
+            _clientId.Value,
+            _weekStart));
+
+        if (res is null)
+            _error = Api.LastError ?? "Could not join waitlist for this day.";
+        else
+        {
+            _waitlistEntryId = res.Id;
+            _waitlistJoined = true;
+            var claim = await Api.CreateWaitlistClaimTokenAsync(res.Id);
+            if (claim is null)
+            {
+                _waitlistMessage = "Joined waitlist. Claim token not ready yet.";
+                return;
+            }
+            _waitlistClaimToken = claim.Token;
+            _waitlistClaimExpiresAtUtc = claim.ExpiresAtUtc;
+            _waitlistClaimReady = true;
+            _waitlistMessage = "Cancellation slot reserved window is open.";
+            _waitlistTimer?.Dispose();
+            _waitlistTimer = new System.Threading.Timer(_ =>
+            {
+                if (_waitlistClaimExpiresAtUtc.HasValue && DateTime.UtcNow >= _waitlistClaimExpiresAtUtc.Value)
+                {
+                    _waitlistClaimReady = false;
+                    _waitlistMessage = "Claim window expired. Request a new claim window.";
+                }
+                InvokeAsync(StateHasChanged);
+            }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+            await PersistDraftAsync();
+        }
+    }
+
+    private async Task ClaimWaitlistSlotAsync()
+    {
+        if (!_waitlistClaimReady || _waitlistEntryId is null || string.IsNullOrWhiteSpace(_waitlistClaimToken))
+            return;
+
+        var claim = await Api.ClaimWaitlistEntryAsync(_waitlistEntryId.Value, _waitlistClaimToken!);
+        if (claim is null || !claim.Accepted)
+        {
+            _waitlistMessage = Api.LastError ?? "Could not claim this slot. Token may have expired.";
+            _waitlistClaimReady = false;
+            return;
+        }
+
+        if (_slot is null)
+        {
+            var next = _weekSlots.Values.SelectMany(x => x).OrderBy(x => x.Start).FirstOrDefault();
+            if (next is not null)
+            {
+                _slot = next;
+                _step = 2;
+                _waitlistMessage = $"Claimed {_slot.Start:ddd d MMM HH:mm}. Continue to confirm.";
+            }
+            else
+            {
+                await LoadWeekSlotsAsync();
+                next = _weekSlots.Values.SelectMany(x => x).OrderBy(x => x.Start).FirstOrDefault();
+                if (next is not null)
+                {
+                    _slot = next;
+                    _waitlistMessage = $"Claimed {_slot.Start:ddd d MMM HH:mm}. Continue to confirm.";
+                }
+                else
+                {
+                    _waitlistMessage = "No open slot to claim right now. Keep waitlist active.";
+                }
+            }
+        }
+
+        _waitlistClaimReady = false;
+        _waitlistClaimToken = null;
+        _waitlistClaimExpiresAtUtc = null;
+        _waitlistTimer?.Dispose();
+        await PersistDraftAsync();
+    }
+
+    private async Task PersistDraftAsync()
+    {
+        if (_bookingConfirmed) return;
+
+        var draft = new BookingDraftDto(
+            _salonId,
+            _locationId,
+            _employeeId,
+            [.. _selectedServiceIds],
+            _slot?.Start,
+            _slot?.End,
+            _step,
+            _notes,
+            _promoCode,
+            _promoApplied,
+            _promoDiscountPercent,
+            DateTime.UtcNow);
+
+        var json = System.Text.Json.JsonSerializer.Serialize(draft);
+        await JS.InvokeVoidAsync("localStorage.setItem", BookingDraftStorageKey, json);
+    }
+
+    private async Task TryPrepareDraftPromptAsync()
+    {
+        var raw = await JS.InvokeAsync<string?>("localStorage.getItem", BookingDraftStorageKey);
+        if (string.IsNullOrWhiteSpace(raw)) return;
+        BookingDraftDto? draft = null;
+        try
+        {
+            draft = System.Text.Json.JsonSerializer.Deserialize<BookingDraftDto>(raw);
+        }
+        catch
+        {
+            return;
+        }
+        if (draft is null || draft.UpdatedAtUtc < DateTime.UtcNow.AddDays(-2)) return;
+        if (!draft.SalonId.HasValue || !_salons.Any(s => s.Id == draft.SalonId.Value)) return;
+        _pendingDraft = draft;
+        _showDraftPrompt = true;
+    }
+
+    private async Task AcceptDraftAsync()
+    {
+        if (_pendingDraft is null) { _showDraftPrompt = false; return; }
+        var draft = _pendingDraft;
+        _pendingDraft = null;
+        _showDraftPrompt = false;
+
+        _salonId = draft.SalonId;
+        _locationId = draft.LocationId;
+        _employeeId = draft.EmployeeId;
+        _selectedServiceIds.Clear();
+        foreach (var sid in draft.ServiceIds.Where(sid => sid != Guid.Empty))
+            _selectedServiceIds.Add(sid);
+        _step = Math.Clamp(draft.Step, 1, 3);
+        _notes = draft.Notes ?? string.Empty;
+        _promoCode = draft.PromoCode ?? string.Empty;
+        _promoApplied = draft.PromoApplied;
+        _promoDiscountPercent = draft.PromoDiscountPercent;
+        _salonPickerActive = false;
+        await EnsureSelectionsAndLoadAsync();
+        if (draft.SlotStart.HasValue && draft.SlotEnd.HasValue)
+            _slot = new BooknovaApiClient.TimeSlotDto(draft.SlotStart.Value, draft.SlotEnd.Value);
+    }
+
+    private async Task IgnoreDraftAsync()
+    {
+        _pendingDraft = null;
+        _showDraftPrompt = false;
+        await ClearDraftAsync();
+    }
+
+    private async Task ClearDraftAsync() =>
+        await JS.InvokeVoidAsync("localStorage.removeItem", BookingDraftStorageKey);
+
+    // ── Family member ─────────────────────────────────────────────
+
+    private async Task SaveFamilyMemberAsync()
+    {
+        _error = null;
+        if (_clientId is null) { _error = "Client profile is required."; return; }
+        var name = _familyMemberName.Trim();
+        var relation = string.IsNullOrWhiteSpace(_familyRelation) ? "Family" : _familyRelation.Trim();
+        if (string.IsNullOrWhiteSpace(name)) { _error = "Family member name is required."; return; }
+        if (_familyMembers.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))) return;
+
+        var created = await Api.CreateFamilyMemberAsync(new(_clientId.Value, name, relation));
+        if (created is null) { _error = Api.LastError ?? "Could not save family member."; return; }
+
+        _familyMembers = [.. (await Api.GetFamilyMembersAsync(_clientId.Value) ?? [])];
+        _selectedFamilyMemberId = _familyMembers.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))?.Id;
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────
 
     private static string FormatDuration(int m) =>
-        m >= 60 ? $"{m / 60}h{(m % 60 > 0 ? $" {m % 60}m" : "")}" : $"{m}m";
+        m >= 60 ? $"{m / 60}h {m % 60}min" : $"{m} min";
 
-    private decimal ResolveAdvancePaymentAmount()
+    private static string GetInitials(string name)
     {
-        if (_selectedEmployee is null || _selectedService is null)
-            return 0;
+        if (string.IsNullOrWhiteSpace(name)) return "?";
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2
+            ? $"{char.ToUpper(parts[0][0])}{char.ToUpper(parts[^1][0])}"
+            : char.ToUpper(parts[0][0]).ToString();
+    }
 
-        var required = _selectedEmployee.UsesSalonAdvancePaymentPolicy
-            ? _salonRequiresAdvancePayment
-            : _selectedEmployee.RequiresAdvancePayment;
+    private static DateOnly GetWeekStart(DateOnly date)
+    {
+        var dow = (int)date.DayOfWeek;
+        var offset = dow == 0 ? -6 : 1 - dow;
+        return date.AddDays(offset);
+    }
 
-        if (!required)
-            return 0;
+    // ── Style helpers ─────────────────────────────────────────────
 
-        var configuredAmount = _selectedEmployee.UsesSalonAdvancePaymentPolicy
-            ? _salonAdvancePaymentAmount
-            : _selectedEmployee.AdvancePaymentAmount;
+    private string StepDotStyle(int step)
+    {
+        var filled = _step >= step;
+        const string size = "width:10px;height:10px;border-radius:50%;flex-shrink:0;";
+        return filled ? $"{size}background:#14201A;" : $"{size}background:#E5DECC;border:1px solid #D1D5DB;";
+    }
 
-        return Math.Min(configuredAmount, _selectedService.Price);
+    private string EmpCardStyle(bool selected, bool offersAll) =>
+        selected
+            ? "display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px;border-radius:14px;border:1px solid #0E3D2C;cursor:pointer;background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);box-shadow:0 8px 18px rgba(14,61,44,0.3);"
+            : offersAll || _selectedServiceIds.Count == 0
+                ? "display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px;border-radius:14px;border:1px solid #E5DECC;cursor:pointer;background:#FFFFFF;"
+                : "display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px;border-radius:14px;border:1px solid #E5DECC;cursor:pointer;background:#FAFAFA;opacity:0.6;";
+
+    private static string AvatarStyle(bool selected) =>
+        selected
+            ? "width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:16px;font-weight:800;color:#FFFFFF;flex-shrink:0;"
+            : "width:48px;height:48px;border-radius:50%;background:#2F3D35;display:flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:16px;font-weight:800;color:#FFFFFF;flex-shrink:0;";
+
+    private static string SvcPillStyle(bool selected) =>
+        selected
+            ? "display:flex;align-items:center;padding:12px 16px;border-radius:12px;border:1px solid #0E3D2C;cursor:pointer;background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);box-shadow:0 4px 12px rgba(14,61,44,0.25);width:100%;text-align:left;"
+            : "display:flex;align-items:center;padding:12px 16px;border-radius:12px;border:1px solid rgba(14,61,44,0.15);cursor:pointer;background:#F5F8F6;width:100%;text-align:left;";
+
+    private static string SlotPillStyle(bool selected) =>
+        selected
+            ? "padding:4px 12px;border-radius:20px;border:0;font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:700;color:#FFFFFF;background:#0E3D2C;cursor:pointer;box-shadow:0 2px 8px rgba(14,61,44,0.3);"
+            : "padding:4px 12px;border-radius:20px;border:1px solid rgba(14,61,44,0.18);font-family:Inter,system-ui,sans-serif;font-size:12px;font-weight:600;color:#0E3D2C;background:#E8F0EB;cursor:pointer;";
+
+    private static string ContinueBtnStandalone(bool disabled) =>
+        disabled
+            ? "width:100%;height:44px;border:0;border-radius:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:700;color:#FFFFFF;background:#D1D5DB;cursor:default;opacity:0.7;"
+            : "width:100%;height:44px;border:0;border-radius:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:700;color:#FFFFFF;background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);cursor:pointer;box-shadow:0 6px 16px rgba(14,61,44,0.3);";
+
+    private static string ContinueBtnFlex(bool disabled) =>
+        disabled
+            ? "flex:2;height:44px;border:0;border-radius:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:700;color:#FFFFFF;background:#D1D5DB;cursor:default;opacity:0.7;"
+            : "flex:2;height:44px;border:0;border-radius:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:700;color:#FFFFFF;background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);cursor:pointer;box-shadow:0 6px 16px rgba(14,61,44,0.3);";
+
+    private static string ConfirmBtnStyle(bool disabled) =>
+        disabled
+            ? "flex:2;height:44px;border:0;border-radius:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:700;color:#FFFFFF;background:#D1D5DB;cursor:default;opacity:0.7;"
+            : "flex:2;height:44px;border:0;border-radius:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:700;color:#FFFFFF;background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);cursor:pointer;box-shadow:0 6px 16px rgba(14,61,44,0.3);";
+
+    // ── Dispose ───────────────────────────────────────────────────
+
+    public ValueTask DisposeAsync()
+    {
+        _holdTimer?.Dispose();
+        _waitlistTimer?.Dispose();
+        return ValueTask.CompletedTask;
     }
 }

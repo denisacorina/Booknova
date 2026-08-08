@@ -9,6 +9,8 @@ public class SalonLocation : TenantEntity
     public string Name { get; private set; } = string.Empty;
     public Address Address { get; private set; } = null!;
     public bool IsMainLocation { get; private set; }
+    public decimal? Latitude { get; private set; }
+    public decimal? Longitude { get; private set; }
 
     private readonly List<WorkingHours> _workingHours = [];
     public IReadOnlyList<WorkingHours> WorkingHours => _workingHours.AsReadOnly();
@@ -24,6 +26,18 @@ public class SalonLocation : TenantEntity
     }
 
     public void MarkAsMain() => IsMainLocation = true;
+
+    public void SetCoordinates(decimal? latitude, decimal? longitude)
+    {
+        if (latitude is < -90 or > 90)
+            throw new ArgumentOutOfRangeException(nameof(latitude), "Latitude must be between -90 and 90.");
+        if (longitude is < -180 or > 180)
+            throw new ArgumentOutOfRangeException(nameof(longitude), "Longitude must be between -180 and 180.");
+
+        Latitude = latitude;
+        Longitude = longitude;
+        SetUpdatedAt();
+    }
 
     public void SetWorkingHours(DayOfWeek day, TimeOnly opens, TimeOnly closes)
     {

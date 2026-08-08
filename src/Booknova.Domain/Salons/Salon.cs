@@ -16,6 +16,7 @@ public class Salon : TenantAggregateRoot
     public bool IsActive { get; private set; } = true;
     public bool RequiresAdvancePayment { get; private set; }
     public decimal AdvancePaymentAmount { get; private set; }
+    public string TimeZoneId { get; private set; } = "UTC";
 
     private readonly List<SalonLocation> _locations = [];
     public IReadOnlyList<SalonLocation> Locations => _locations.AsReadOnly();
@@ -42,6 +43,13 @@ public class Salon : TenantAggregateRoot
         Phone = phone;
         ContactEmail = email;
         LogoUrl = logoUrl;
+        SetUpdatedAt();
+    }
+
+    public void SetTimeZone(string ianaTimeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(ianaTimeZoneId)) throw new ArgumentException("TimeZone ID cannot be empty.", nameof(ianaTimeZoneId));
+        TimeZoneId = ianaTimeZoneId;
         SetUpdatedAt();
     }
 

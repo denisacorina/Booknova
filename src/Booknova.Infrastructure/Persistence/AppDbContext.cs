@@ -1,9 +1,21 @@
 using Booknova.Application.Common.Interfaces;
+using Booknova.Domain.AuditLogs;
 using Booknova.Domain.Bookings;
 using Booknova.Domain.Calendar;
 using Booknova.Domain.Clients;
 using Booknova.Domain.Employees;
+using Booknova.Domain.Loyalty;
+using Booknova.Domain.Marketplace;
+using Booknova.Domain.Reviews;
+using Booknova.Domain.WhiteLabel;
+using Booknova.Domain.AdvancedBooking;
+using Booknova.Domain.Admin;
 using Booknova.Domain.Identity;
+using Booknova.Domain.Import;
+using Booknova.Domain.Notifications;
+using Booknova.Domain.Packages;
+using Booknova.Domain.Academy;
+using Booknova.Domain.Marketing;
 using Booknova.Domain.Salons;
 using Booknova.Domain.Tenants;
 using Booknova.SharedKernel;
@@ -40,6 +52,29 @@ public class AppDbContext(
     public DbSet<ClientNote> ClientNotes => Set<ClientNote>();
     public DbSet<ClientPreference> ClientPreferences => Set<ClientPreference>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<MarketplacePromotion> MarketplacePromotions => Set<MarketplacePromotion>();
+    public DbSet<EmployeeServicePromotion> EmployeeServicePromotions => Set<EmployeeServicePromotion>();
+    public DbSet<Booknova.Domain.Services.EmployeeServiceOffer> EmployeeServiceOffers => Set<Booknova.Domain.Services.EmployeeServiceOffer>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<WhiteLabelSetting> WhiteLabelSettings => Set<WhiteLabelSetting>();
+    public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
+    public DbSet<QueueEntry> QueueEntries => Set<QueueEntry>();
+    public DbSet<FamilyMember> FamilyMembers => Set<FamilyMember>();
+    public DbSet<RecurringBookingTemplate> RecurringBookingTemplates => Set<RecurringBookingTemplate>();
+    public DbSet<LoyaltyWallet> LoyaltyWallets => Set<LoyaltyWallet>();
+    public DbSet<ReferralRecord> ReferralRecords => Set<ReferralRecord>();
+    public DbSet<TenantModeration> TenantModerations => Set<TenantModeration>();
+    public DbSet<CountryTaxSetting> CountryTaxSettings => Set<CountryTaxSetting>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<ImportSession> ImportSessions => Set<ImportSession>();
+    public DbSet<ClientPackage> ClientPackages => Set<ClientPackage>();
+    public DbSet<PackageReservation> PackageReservations => Set<PackageReservation>();
+    public DbSet<PackageFreezePeriod> PackageFreezePeriods => Set<PackageFreezePeriod>();
+    public DbSet<Course> Courses => Set<Course>();
+    public DbSet<CourseEnrollment> CourseEnrollments => Set<CourseEnrollment>();
+    public DbSet<CourseEnrollmentDocument> CourseEnrollmentDocuments => Set<CourseEnrollmentDocument>();
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -85,5 +120,25 @@ public class AppDbContext(
         builder.Entity<Client>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
         builder.Entity<ClientNote>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
         builder.Entity<ClientPreference>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<MarketplacePromotion>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<EmployeeServicePromotion>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<Review>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<WhiteLabelSetting>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<WaitlistEntry>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<QueueEntry>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<FamilyMember>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<RecurringBookingTemplate>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<LoyaltyWallet>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<ReferralRecord>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<Booknova.Domain.Services.EmployeeServiceOffer>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<Notification>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<ImportSession>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<ClientPackage>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<PackageReservation>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<PackageFreezePeriod>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<Course>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<CourseEnrollment>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<CourseEnrollmentDocument>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
+        builder.Entity<Campaign>().HasQueryFilter(e => e.TenantId == currentTenant.TenantId);
     }
 }

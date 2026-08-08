@@ -8,6 +8,10 @@ public sealed record CreateEmployeeCommand(
     string FirstName,
     string LastName,
     string? Phone,
-    string? Specialty) : IRequest<Result<EmployeeDto>>;
+    string? Specialty,
+    string EmployeeType,
+    bool CreateDefaultSchedule,
+    bool SendInviteEmail,
+    string? InviteEmail) : IRequest<Result<EmployeeDto>>;
 
 public sealed record EmployeeDto(Guid Id, string FullName, string Role, string? Phone, bool IsActive);

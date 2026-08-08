@@ -1,0 +1,17 @@
+using Booknova.Domain.Marketplace;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Booknova.Infrastructure.Persistence.Configurations.Marketplace;
+
+public class MarketplacePromotionConfiguration : IEntityTypeConfiguration<MarketplacePromotion>
+{
+    public void Configure(EntityTypeBuilder<MarketplacePromotion> builder)
+    {
+        builder.ToTable("MarketplacePromotions");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Title).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.DiscountPercent).HasPrecision(5, 2);
+        builder.HasIndex(x => new { x.TenantId, x.SalonId, x.StartsAt, x.EndsAt });
+    }
+}

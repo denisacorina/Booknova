@@ -8,13 +8,16 @@ namespace Booknova.Application.Clients.Commands.UpdateClient;
 
 public sealed class UpdateClientCommandHandler(
     IClientRepository clientRepository,
+    ICurrentTenantService tenantService,
     IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateClientCommand, Result<ClientListDto>>
 {
     public async Task<Result<ClientListDto>> Handle(UpdateClientCommand request, CancellationToken ct)
     {
+        var tenantId = tenantService.GetTenantIdOrThrow();
         var client = await clientRepository.GetByIdAsync(request.ClientId, ct);
-        if (client is null) return Result.NotFound("Client not found");
+        if (client is null || client.TenantId != tenantId)
+            return Result.NotFound("Client not found");
 
         if (request.VipLevel is not null)
         {

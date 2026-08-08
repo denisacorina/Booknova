@@ -10,6 +10,7 @@ public class Tenant : AggregateRoot
     public string Slug { get; private set; } = string.Empty;
     public bool IsActive { get; private set; } = true;
     public DateTime? SuspendedAt { get; private set; }
+    public string? StripeCustomerId { get; private set; }
 
     private readonly List<TenantSubscription> _subscriptions = [];
     public IReadOnlyList<TenantSubscription> Subscriptions => _subscriptions.AsReadOnly();
@@ -25,6 +26,12 @@ public class Tenant : AggregateRoot
         Name = name;
         Slug = slug.ToLowerInvariant().Trim();
         AddDomainEvent(new TenantCreated(Id, name, Slug));
+    }
+
+    public void SetStripeCustomer(string stripeCustomerId)
+    {
+        StripeCustomerId = stripeCustomerId;
+        SetUpdatedAt();
     }
 
     public void Suspend(string reason)
@@ -45,6 +52,19 @@ public class Tenant : AggregateRoot
     public TenantSubscription Subscribe(SubscriptionPlan plan, DateTime expiresAt)
     {
         var subscription = new TenantSubscription(Id, plan, expiresAt);
+        _subscriptions.Add(subscription);
+        SetUpdatedAt();
+        return subscription;
+    }
+
+    public TenantSubscription SubscribeStripe(
+        SubscriptionPlan plan,
+        DateTime currentPeriodEnd,
+        string stripeSubscriptionId,
+        string stripePriceId,
+        string stripeStatus)
+    {
+        var subscription = new TenantSubscription(Id, plan, currentPeriodEnd, stripeSubscriptionId, stripePriceId, stripeStatus);
         _subscriptions.Add(subscription);
         SetUpdatedAt();
         return subscription;

@@ -1,5 +1,17 @@
-﻿@page "/not-found"
-@layout MainLayout
+@page "/not-found"
+@layout Booknova.SharedUI.Layout.ClientLayout
+@inject NavigationManager Nav
 
-<h3>Not Found</h3>
-<p>Sorry, the content you are looking for does not exist.</p>
+<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;padding:32px 24px;text-align:center;">
+    <svg width="64" height="64" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-bottom:16px;">
+        <rect x="6" y="10" width="36" height="32" rx="4" stroke="#E5DECC" stroke-width="2"/>
+        <path d="M16 6v8M32 6v8M6 22h36" stroke="#E5DECC" stroke-width="2" stroke-linecap="round"/>
+        <path d="M19 30l5-5 5 5M24 25v8" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:22px;font-weight:800;color:#14201A;margin-bottom:8px;">Page not found</div>
+    <div style="font-family:'Inter',system-ui,sans-serif;font-size:14px;color:#6B7567;margin-bottom:24px;line-height:1.6;">The page you're looking for doesn't exist or has moved.</div>
+    <button @onclick='() => Nav.NavigateTo("/")'
+            style="padding:12px 28px;border-radius:12px;background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);color:#E8D6AC;font-size:14px;font-weight:700;font-family:'Plus Jakarta Sans',system-ui,sans-serif;border:none;cursor:pointer;">
+        Go Home
+    </button>
+</div>

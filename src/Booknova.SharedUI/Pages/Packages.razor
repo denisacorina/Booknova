@@ -1,0 +1,470 @@
+﻿@page "/packages"
+@page "/manager/packages"
+@page "/owner/packages"
+@page "/superadmin/packages"
+@page "/manager/{SalonSlug}/packages"
+@page "/owner/{SalonSlug}/packages"
+@page "/superadmin/{SalonSlug}/packages"
+@layout AppLayout
+@attribute [Authorize(Roles = "SalonManager,TenantAdmin,SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<PageTitle>Packages - Aura</PageTitle>
+
+
+<style>
+    @@media (max-width: 900px) {
+        .pkg-hero { padding: 18px 14px !important; margin-bottom: 16px !important; }
+        .pkg-two-col { grid-template-columns: 1fr !important; }
+    }
+</style>
+
+<!-- Hero -->
+<div class="pkg-hero" style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%);border-radius:20px;padding:28px 32px;margin-bottom:24px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(184,153,104,0.08);pointer-events:none;"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;position:relative;">
+        <div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B89968;margin-bottom:6px;">Retention</div>
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:26px;font-weight:800;color:#E8D6AC;line-height:1.2;">Packages</div>
+            <div style="font-size:13px;color:rgba(232,214,172,0.65);margin-top:6px;">Manage client service packages and subscriptions</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;"></div>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <MudSkeleton Height="120px" Style="border-radius:14px;" />
+}
+else
+{
+    <!-- Create + Freeze row -->
+    <div class="pkg-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+        <!-- Create package card -->
+        <div style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;overflow:hidden;">
+            <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;display:flex;align-items:center;gap:10px;">
+                <div style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#072418,#0E3D2C);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E8D6AC" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </div>
+                <div>
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:800;color:#14201A;">Create package</div>
+                    <div style="font-size:12px;color:#A09886;margin-top:3px;">Assign a session bundle to a client</div>
+                </div>
+            </div>
+            <div style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:12px;">
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Search client</div>
+                    <MudTextField T="string" Value="_clientSearch" ValueChanged="OnClientSearchChanged" Placeholder="Type a nameâ€¦" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                </div>
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Client</div>
+                    <MudSelect T="Guid" Value="_selectedClientId" ValueChanged="OnClientChanged" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true">
+                        @foreach (var c in PagedFilteredClients)
+                        {
+                            <MudSelectItem Value="@c.Id">@c.FullName</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                        <div style="font-size:11px;color:#A09886;">Showing @ClientRangeLabel of @FilteredClientCount</div>
+                        <div style="display:flex;gap:4px;">
+                            <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@(_clientPage <= 1)" OnClick="PreviousClientPage" Style="text-transform:none;font-size:11px;color:#B89968;">Prev</MudButton>
+                            <MudButton Variant="Variant.Text" Size="Size.Small" Disabled="@(_clientPage >= TotalClientPages)" OnClick="NextClientPage" Style="text-transform:none;font-size:11px;color:#B89968;">Next</MudButton>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gold divider -->
+                <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+                    <div style="flex:1;height:1px;background:#F0EADB;"></div>
+                    <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#B89968;">Service & details</span>
+                    <div style="flex:1;height:1px;background:#F0EADB;"></div>
+                </div>
+
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Service</div>
+                    <MudSelect T="Guid" @bind-Value="_selectedServiceId" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true">
+                        @foreach (var s in _services)
+                        {
+                            <MudSelectItem Value="@s.Id">@s.Name (@s.DurationMinutes min)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Package title</div>
+                    <MudTextField @bind-Value="_title" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div>
+                        <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Sessions</div>
+                        <MudNumericField T="int" @bind-Value="_sessions" Min="1" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                    </div>
+                    <div>
+                        <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Validity (days)</div>
+                        <MudNumericField T="int" @bind-Value="_validityDays" Min="1" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                    </div>
+                </div>
+                <MudButton Variant="Variant.Filled" OnClick="CreatePackageAsync"
+                           Disabled="@(_selectedClientId == Guid.Empty || _selectedServiceId == Guid.Empty || string.IsNullOrWhiteSpace(_title))"
+                           Style="background:linear-gradient(135deg,#072418,#0E3D2C);color:#E8D6AC;border-radius:10px;text-transform:none;font-weight:700;margin-top:4px;">
+                    Create package
+                </MudButton>
+            </div>
+        </div>
+
+        <!-- Freeze package card -->
+        <div style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;overflow:hidden;">
+            <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;display:flex;align-items:center;gap:10px;">
+                <div style="width:32px;height:32px;border-radius:10px;background:#FAF3E0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></svg>
+                </div>
+                <div>
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:800;color:#14201A;">Freeze package</div>
+                    <div style="font-size:12px;color:#A09886;margin-top:3px;">Pause a package during unavailability</div>
+                </div>
+            </div>
+            <div style="padding:20px 24px 24px;display:flex;flex-direction:column;gap:12px;">
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Package</div>
+                    <MudSelect T="Guid" @bind-Value="_freezePackageId" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true">
+                        @foreach (var p in _packages)
+                        {
+                            <MudSelectItem Value="@p.Id">@p.Title - @p.RemainingSessions/@p.TotalSessions</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+
+                <!-- Gold divider -->
+                <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+                    <div style="flex:1;height:1px;background:#F0EADB;"></div>
+                    <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#B89968;">Freeze period</span>
+                    <div style="flex:1;height:1px;background:#F0EADB;"></div>
+                </div>
+
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Freeze from</div>
+                    <MudDatePicker Date="_freezeFrom" DateChanged="d => _freezeFrom = d" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:100%;" />
+                </div>
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Freeze to</div>
+                    <MudDatePicker Date="_freezeTo" DateChanged="d => _freezeTo = d" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:100%;" />
+                </div>
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Reason</div>
+                    <MudTextField @bind-Value="_freezeReason" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                </div>
+                <MudButton Variant="Variant.Outlined" OnClick="FreezePackageAsync"
+                           Disabled="@(_freezePackageId == Guid.Empty || !_freezeFrom.HasValue || !_freezeTo.HasValue)"
+                           Style="border:1.5px solid #B89968;color:#B89968;border-radius:10px;text-transform:none;font-weight:700;margin-top:4px;">
+                    Apply freeze
+                </MudButton>
+            </div>
+        </div>
+    </div>
+
+    <!-- Packages list card -->
+    <div style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;overflow:hidden;">
+        <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;">
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:800;color:#14201A;">Packages for selected client</div>
+            <div style="font-size:12px;color:#A09886;margin-top:3px;">Active and past session bundles</div>
+        </div>
+        <div style="padding:20px 24px 24px;">
+            @if (_packages.Count == 0)
+            {
+                <div style="text-align:center;padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+                    <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#072418,#0E3D2C);display:flex;align-items:center;justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E8D6AC" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a4 4 0 0 0-8 0v2"/></svg>
+                    </div>
+                    <div style="font-size:15px;font-weight:700;color:#14201A;">No packages found</div>
+                    <div style="font-size:13px;color:#A09886;">Select a client and create their first package.</div>
+                </div>
+            }
+            else
+            {
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    @foreach (var p in _packages)
+                    {
+                        var usedPct = p.TotalSessions > 0 ? (double)(p.TotalSessions - p.RemainingSessions) / p.TotalSessions * 100 : 0;
+                        <div style="border:1px solid #EDE8DC;border-radius:14px;overflow:hidden;">
+                            <div style="padding:14px 16px;background:#FAFAFB;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                                <div style="flex:1;min-width:0;">
+                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                        <div style="font-size:14px;font-weight:700;color:#14201A;">@p.Title</div>
+                                        <span style="padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:@(p.IsActive ? "#ECFDF5" : "#F3F4F6");color:@(p.IsActive ? "#059669" : "#6B7567");">
+                                            @(p.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </div>
+                                    <div style="font-size:11px;color:#6B7567;margin-top:4px;">
+                                        @p.RemainingSessions of @p.TotalSessions sessions remaining &bull; valid until @p.EffectiveValidUntil.ToString("dd MMM yyyy")
+                                    </div>
+                                </div>
+                                <div style="text-align:right;flex-shrink:0;">
+                                    <div style="font-size:20px;font-weight:800;color:#0E3D2C;">@p.RemainingSessions</div>
+                                    <div style="font-size:10px;color:#A09886;text-transform:uppercase;letter-spacing:0.06em;">sessions left</div>
+                                </div>
+                            </div>
+                            <!-- Progress bar -->
+                            <div style="height:4px;background:#F0EADB;">
+                                <div style="height:4px;background:linear-gradient(90deg,#0E3D2C,#14573F);width:@(usedPct.ToString("F0"))%;transition:width 0.4s;"></div>
+                            </div>
+
+                            @if (p.FreezePeriods?.Count > 0)
+                            {
+                                <!-- Freeze banner -->
+                                <div style="padding:10px 16px;background:#FFF8ED;border-bottom:1px solid #F0EADB;">
+                                    <div style="font-size:11px;font-weight:700;color:#B89968;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Freeze periods</div>
+                                    <div style="display:flex;flex-direction:column;gap:6px;">
+                                        @foreach (var f in p.FreezePeriods.OrderBy(x => x.StartsOn))
+                                        {
+                                            var isEditing = _editingPackageId == p.Id && _editingFreezeId == f.Id;
+                                            <div style="background:#fff;border:1px solid #F0EADB;border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                                                @if (!isEditing)
+                                                {
+                                                    <div style="font-size:11px;color:#6B7567;">
+                                                        @f.StartsOn.ToString("dd MMM yyyy") â€” @f.EndsOn.ToString("dd MMM yyyy")
+                                                        @if (!string.IsNullOrWhiteSpace(f.Reason))
+                                                        {
+                                                            <span style="color:#B89968;"> &bull; @f.Reason</span>
+                                                        }
+                                                    </div>
+                                                    <div style="display:flex;gap:4px;">
+                                                        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="@(() => StartEditFreeze(p.Id, f))" Style="text-transform:none;font-size:11px;color:#B89968;">Edit</MudButton>
+                                                        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" OnClick="@(() => CancelFreezeAsync(p.Id, f.Id))" Style="text-transform:none;font-size:11px;">Cancel</MudButton>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;width:100%;align-items:center;">
+                                                        <MudDatePicker Date="_editFreezeFrom" DateChanged="d => _editFreezeFrom = d" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:100%;" />
+                                                        <MudDatePicker Date="_editFreezeTo" DateChanged="d => _editFreezeTo = d" Margin="Margin.Dense" Variant="Variant.Outlined" Style="width:100%;" />
+                                                        <MudTextField @bind-Value="_editFreezeReason" Margin="Margin.Dense" Variant="Variant.Outlined" Placeholder="Reason" />
+                                                        <div style="display:flex;gap:6px;">
+                                                            <MudButton Variant="Variant.Filled" Size="Size.Small" OnClick="SaveFreezeEditAsync" Style="background:linear-gradient(135deg,#072418,#0E3D2C);color:#E8D6AC;border-radius:8px;text-transform:none;">Save</MudButton>
+                                                            <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="ClearFreezeEdit" Style="text-transform:none;">Close</MudButton>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private bool _loading = true;
+    private Guid? _salonId;
+    private List<BooknovaApiClient.ClientListDto> _clients = [];
+    private List<BooknovaApiClient.ServiceDto> _services = [];
+    private List<BooknovaApiClient.ClientPackageDto> _packages = [];
+
+    private Guid _selectedClientId;
+    private string _clientSearch = "";
+    private int _clientPage = 1;
+    private const int ClientPageSize = 50;
+    private Guid _selectedServiceId;
+    private string _title = "4-session package";
+    private int _sessions = 4;
+    private int _validityDays = 30;
+
+    private Guid _freezePackageId;
+    private DateTime? _freezeFrom = DateTime.Today;
+    private DateTime? _freezeTo = DateTime.Today.AddDays(7);
+    private string? _freezeReason;
+    private Guid? _editingPackageId;
+    private Guid? _editingFreezeId;
+    private DateTime? _editFreezeFrom;
+    private DateTime? _editFreezeTo;
+    private string? _editFreezeReason;
+
+    private IEnumerable<BooknovaApiClient.ClientListDto> FilteredClients =>
+        string.IsNullOrWhiteSpace(_clientSearch)
+            ? _clients
+            : _clients.Where(c => c.FullName.Contains(_clientSearch, StringComparison.OrdinalIgnoreCase));
+    private int FilteredClientCount => FilteredClients.Count();
+    private int TotalClientPages => Math.Max(1, (int)Math.Ceiling((double)FilteredClientCount / ClientPageSize));
+    private int NormalizedClientPage => Math.Min(_clientPage, TotalClientPages);
+    private IEnumerable<BooknovaApiClient.ClientListDto> PagedFilteredClients =>
+        FilteredClients.Skip((NormalizedClientPage - 1) * ClientPageSize).Take(ClientPageSize);
+    private string ClientRangeLabel
+    {
+        get
+        {
+            if (FilteredClientCount == 0) return "0-0";
+            var start = ((NormalizedClientPage - 1) * ClientPageSize) + 1;
+            var end = Math.Min(NormalizedClientPage * ClientPageSize, FilteredClientCount);
+            return $"{start}-{end}";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var salons = await Api.GetSalonsAsync();
+        _salonId = salons?.FirstOrDefault()?.Id;
+        _clients = [.. (await Api.GetClientsAsync() ?? [])];
+        if (_salonId.HasValue)
+            _services = [.. (await Api.GetServicesAsync(_salonId.Value) ?? []).Where(s => s.IsActive)];
+        _selectedClientId = _clients.FirstOrDefault()?.Id ?? Guid.Empty;
+        _selectedServiceId = _services.FirstOrDefault()?.Id ?? Guid.Empty;
+        await LoadPackagesAsync();
+        _loading = false;
+    }
+
+    private async Task LoadPackagesAsync()
+    {
+        if (_selectedClientId == Guid.Empty) { _packages = []; return; }
+        _packages = [.. (await Api.GetClientPackagesAsync(_selectedClientId) ?? [])];
+    }
+
+    private async Task OnClientChanged(Guid clientId)
+    {
+        _selectedClientId = clientId;
+        await LoadPackagesAsync();
+    }
+
+    private void PreviousClientPage()
+    {
+        if (NormalizedClientPage > 1) _clientPage = NormalizedClientPage - 1;
+    }
+
+    private void NextClientPage()
+    {
+        if (NormalizedClientPage < TotalClientPages) _clientPage = NormalizedClientPage + 1;
+    }
+
+    private Task OnClientSearchChanged(string text)
+    {
+        _clientSearch = text;
+        _clientPage = 1;
+        return Task.CompletedTask;
+    }
+
+    private async Task CreatePackageAsync()
+    {
+        if (_salonId is null)
+        {
+            Snackbar.Add("No salon selected. Please refresh and try again.", Severity.Warning);
+            return;
+        }
+        var created = await Api.CreateClientPackageAsync(new BooknovaApiClient.CreateClientPackageRequest(
+            _selectedClientId,
+            _salonId.Value,
+            _selectedServiceId,
+            _title.Trim(),
+            _sessions,
+            _validityDays));
+        if (created is null)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to create the package.", Severity.Error);
+            return;
+        }
+        Snackbar.Add("Package created successfully.", Severity.Success);
+        await LoadPackagesAsync();
+    }
+
+    private async Task FreezePackageAsync()
+    {
+        if (_freezePackageId == Guid.Empty || !_freezeFrom.HasValue || !_freezeTo.HasValue)
+        {
+            Snackbar.Add("Choose a package and valid freeze dates first.", Severity.Warning);
+            return;
+        }
+        var ok = await Api.FreezeClientPackageAsync(_freezePackageId, new BooknovaApiClient.FreezeClientPackageRequest(
+            DateOnly.FromDateTime(_freezeFrom.Value.Date),
+            DateOnly.FromDateTime(_freezeTo.Value.Date),
+            _freezeReason));
+        if (!ok)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to freeze the package.", Severity.Error);
+            return;
+        }
+        Snackbar.Add("Package frozen successfully.", Severity.Success);
+        await LoadPackagesAsync();
+    }
+
+    private void StartEditFreeze(Guid packageId, BooknovaApiClient.PackageFreezePeriodDto freeze)
+    {
+        _editingPackageId = packageId;
+        _editingFreezeId = freeze.Id;
+        _editFreezeFrom = freeze.StartsOn.ToDateTime(TimeOnly.MinValue);
+        _editFreezeTo = freeze.EndsOn.ToDateTime(TimeOnly.MinValue);
+        _editFreezeReason = freeze.Reason;
+    }
+
+    private void ClearFreezeEdit()
+    {
+        _editingPackageId = null;
+        _editingFreezeId = null;
+        _editFreezeFrom = null;
+        _editFreezeTo = null;
+        _editFreezeReason = null;
+    }
+
+    private async Task SaveFreezeEditAsync()
+    {
+        if (!_editingPackageId.HasValue || !_editingFreezeId.HasValue || !_editFreezeFrom.HasValue || !_editFreezeTo.HasValue)
+        {
+            Snackbar.Add("Freeze edit is incomplete. Please review dates and try again.", Severity.Warning);
+            return;
+        }
+        var confirm = await DialogService.ShowAsync<ConfirmDialog>(
+            "Confirm freeze update",
+            new DialogParameters<ConfirmDialog>
+            {
+                { x => x.Message, "Apply changes to this freeze period?" },
+                { x => x.ConfirmText, "Save changes" },
+                { x => x.ConfirmColor, Color.Primary }
+            });
+        var confirmResult = await confirm.Result;
+        if (confirmResult?.Canceled == true) return;
+
+        var ok = await Api.UpdateClientPackageFreezeAsync(_editingPackageId.Value, _editingFreezeId.Value,
+            new BooknovaApiClient.FreezeClientPackageRequest(
+                DateOnly.FromDateTime(_editFreezeFrom.Value.Date),
+                DateOnly.FromDateTime(_editFreezeTo.Value.Date),
+                _editFreezeReason));
+        if (!ok)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to update the freeze period.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("Freeze period updated successfully.", Severity.Success);
+        ClearFreezeEdit();
+        await LoadPackagesAsync();
+    }
+
+    private async Task CancelFreezeAsync(Guid packageId, Guid freezeId)
+    {
+        var confirm = await DialogService.ShowAsync<ConfirmDialog>(
+            "Cancel freeze period",
+            new DialogParameters<ConfirmDialog>
+            {
+                { x => x.Message, "Do you want to remove this freeze period?" },
+                { x => x.ConfirmText, "Remove freeze" },
+                { x => x.ConfirmColor, Color.Error }
+            });
+        var confirmResult = await confirm.Result;
+        if (confirmResult?.Canceled == true) return;
+
+        var ok = await Api.CancelClientPackageFreezeAsync(packageId, freezeId);
+        if (!ok)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to cancel the freeze period.", Severity.Error);
+            return;
+        }
+        Snackbar.Add("Freeze period cancelled successfully.", Severity.Success);
+        await LoadPackagesAsync();
+    }
+}
+

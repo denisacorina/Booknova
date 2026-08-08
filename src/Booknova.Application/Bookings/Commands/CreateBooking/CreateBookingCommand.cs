@@ -6,9 +6,12 @@ namespace Booknova.Application.Bookings.Commands.CreateBooking;
 public sealed record CreateBookingCommand(
     Guid SalonId,
     Guid LocationId,
-    Guid EmployeeId,
+    Guid? EmployeeId,
     Guid ClientId,
     Guid? ServiceId,
     IList<Guid>? ServiceIds,
     DateTime StartsAt,
-    string? Notes) : IRequest<Result<Guid>>;
+    string? Notes,
+    Guid? OfferId = null,
+    Guid? ClientPackageId = null,
+    string? Source = null) : IRequest<Result<Guid>>;

@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using Booknova.Application.Common.Interfaces;
+using Booknova.Domain.Employees.Enums;
 using Booknova.Domain.Services;
 using Booknova.Domain.Services.ValueObjects;
 using Booknova.Domain.Shared.ValueObjects;
@@ -11,12 +12,28 @@ public sealed class CreateServiceCommandHandler(
     IServiceRepository serviceRepository,
     IServiceCategoryRepository categoryRepository,
     ISalonRepository salonRepository,
+    IEmployeeRepository employeeRepository,
+    ICurrentUserService currentUser,
     ICurrentTenantService currentTenant,
     IUnitOfWork unitOfWork)
     : IRequestHandler<CreateServiceCommand, Result<ServiceDto>>
 {
     public async Task<Result<ServiceDto>> Handle(CreateServiceCommand request, CancellationToken ct)
     {
+        if (currentUser.Roles.Contains("Employee"))
+        {
+            if (!currentUser.UserId.HasValue)
+                return Result.Unauthorized();
+
+            var employee = await employeeRepository.GetByUserIdAsync(currentUser.UserId.Value, ct);
+            if (employee is null)
+                return Result.Forbidden("Employee account is not linked.");
+            if (employee.EmployeeType != EmployeeType.RoomRenter)
+                return Result.Forbidden("Only room-renter employees can manage service catalog.");
+            if (employee.SalonId != request.SalonId)
+                return Result.Forbidden("Employee can only manage services for their own salon.");
+        }
+
         var tenantId = currentTenant.GetTenantIdOrThrow();
         var salon = await salonRepository.GetByIdAsync(request.SalonId, ct);
         if (salon is null)

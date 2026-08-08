@@ -444,7 +444,7 @@ Application/
     RegisterUserCommand           ← accepts optional BusinessName
     RegisterUserCommandHandler    ← creates Tenant + default Salon + main Location
 
-  Identity/Login/
+  Identity/login/
     LoginCommandHandler           ← self-heals legacy users without TenantId by creating a workspace
 
   Identity/DTOs/

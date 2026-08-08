@@ -1,0 +1,462 @@
+@page "/import-migration"
+@page "/owner/import-migration"
+@page "/superadmin/import-migration"
+@page "/owner/{SalonSlug}/import-migration"
+@page "/superadmin/{SalonSlug}/import-migration"
+@layout AppLayout
+@attribute [Authorize(Roles = "TenantAdmin,SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+@using Microsoft.AspNetCore.Components.Forms
+
+<PageTitle>Import & Migration — Aura</PageTitle>
+
+<style>
+    .im-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    @@media (max-width: 860px) { .im-grid { grid-template-columns: 1fr; } }
+    .im-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: 0 4px 16px rgba(14,61,44,0.05);
+    }
+    .im-card-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        margin-bottom: 16px;
+    }
+    .im-step-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #0E3D2C;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        margin-right: 8px;
+        flex-shrink: 0;
+    }
+    .im-step-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        display: flex;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+    .im-field-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #2F3D35;
+        margin-bottom: 6px;
+    }
+    .im-input {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 13px;
+        color: #14201A;
+        background: #fff;
+        font-family: 'Inter', monospace;
+        box-sizing: border-box;
+        outline: none;
+        transition: border-color 0.15s;
+    }
+    .im-input:focus { border-color: #B89968; }
+    .im-textarea {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 12px;
+        color: #14201A;
+        background: #FAFAFB;
+        font-family: 'Inter', monospace;
+        box-sizing: border-box;
+        outline: none;
+        resize: vertical;
+        min-height: 160px;
+        transition: border-color 0.15s;
+    }
+    .im-textarea:focus { border-color: #B89968; background: #fff; }
+    .im-btn {
+        padding: 9px 18px;
+        border-radius: 10px;
+        border: none;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        transition: opacity 0.15s;
+    }
+    .im-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .im-btn-primary { background: #0E3D2C; color: #fff; }
+    .im-btn-primary:hover:not(:disabled) { background: #14573F; }
+    .im-btn-outline { background: #fff; color: #0E3D2C; border: 1px solid #0E3D2C; }
+    .im-btn-outline:hover:not(:disabled) { background: #F0FDF4; }
+    .im-btn-success { background: #059669; color: #fff; }
+    .im-btn-success:hover:not(:disabled) { background: #047857; }
+    .im-btn-danger { background: #DC2626; color: #fff; }
+    .im-btn-danger:hover:not(:disabled) { background: #B91C1C; }
+    .im-stat-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .im-stat {
+        background: #FAFAFB;
+        border: 1px solid #F0EADB;
+        border-radius: 12px;
+        padding: 10px 14px;
+        text-align: center;
+    }
+    .im-stat-value {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+        color: #0E3D2C;
+    }
+    .im-stat-label { font-size: 11px; color: #6B7567; font-weight: 600; margin-top: 2px; }
+    .im-alert {
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 12px;
+        line-height: 1.6;
+        margin-bottom: 10px;
+    }
+    .im-alert-error   { background: rgba(220,38,38,0.06); border: 1px solid rgba(220,38,38,0.2); color: #B91C1C; }
+    .im-alert-warning { background: rgba(217,119,6,0.07); border: 1px solid rgba(217,119,6,0.2); color: #92400E; }
+    .im-alert-success { background: rgba(5,150,105,0.07); border: 1px solid rgba(5,150,105,0.2); color: #065F46; }
+    .im-status-pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    .im-status-pending   { background: rgba(217,119,6,0.1); color: #D97706; }
+    .im-status-validated { background: rgba(5,150,105,0.1); color: #059669; }
+    .im-status-imported  { background: rgba(14,61,44,0.1); color: #0E3D2C; }
+    .im-status-rolledback{ background: #F3F4F6; color: #6B7567; }
+    .im-upload-zone {
+        border: 2px dashed #E5DECC;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+        background: #FAFAFB;
+        margin-bottom: 14px;
+        position: relative;
+    }
+    .im-upload-zone:hover { border-color: #B89968; background: #FAF3E0; }
+    .im-upload-zone input[type=file] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+    }
+    .im-sample-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid #F0EADB;
+        background: #FAFAFB;
+        margin-bottom: 6px;
+        cursor: pointer;
+        transition: background 0.1s;
+    }
+    .im-sample-row:hover { background: #F0FDF4; border-color: rgba(14,61,44,0.2); }
+    .im-divider { border: none; border-top: 1px solid #F0EADB; margin: 16px 0; }
+</style>
+
+<!-- Aura gradient hero banner -->
+<div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); border-radius:20px; padding:32px 36px; margin-bottom:28px; position:relative; overflow:hidden;">
+    <div style="position:absolute; top:-60px; right:-60px; width:220px; height:220px; border-radius:50%; background:rgba(184,153,104,0.07); pointer-events:none;"></div>
+    <div style="position:absolute; bottom:-40px; left:60px; width:160px; height:160px; border-radius:50%; background:rgba(232,214,172,0.05); pointer-events:none;"></div>
+    <div style="position:relative; z-index:1; display:flex; align-items:center; gap:20px;">
+        <div style="width:48px; height:48px; border-radius:14px; background:rgba(232,214,172,0.12); border:1px solid rgba(232,214,172,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8D6AC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+            </svg>
+        </div>
+        <div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:rgba(232,214,172,0.6); margin-bottom:6px;">Data</div>
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:28px; font-weight:800; color:#fff; letter-spacing:-0.5px; margin-bottom:4px;">Import &amp; Migration</div>
+            <div style="font-size:14px; color:rgba(184,153,104,0.85);">Upload CSV or JSON data, validate rows, confirm import, and roll back if needed.</div>
+        </div>
+    </div>
+</div>
+
+<div class="im-grid">
+
+    <!-- Left: upload + validate -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <div class="im-card">
+            <div class="im-step-title"><span class="im-step-badge">1</span>Upload or paste data</div>
+
+            <div class="im-upload-zone">
+                <InputFile OnChange="OnFileSelectedAsync" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;" />
+                @if (_selectedFileName is not null)
+                {
+                    <div style="font-size:13px;font-weight:700;color:#0E3D2C;">@_selectedFileName</div>
+                    <div style="font-size:11px;color:#6B7567;margin-top:4px;">@(_selectedFileBytes?.Length / 1024 ?? 0) KB · Click to replace</div>
+                }
+                else
+                {
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:8px;"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+                    <div style="font-size:13px;font-weight:700;color:#14201A;">Drop a file or click to browse</div>
+                    <div style="font-size:11px;color:#A09886;margin-top:4px;">CSV or JSON · max 5 MB</div>
+                }
+            </div>
+
+            <div class="im-field-label">File name</div>
+            <input class="im-input" style="margin-bottom:12px;" @bind="_fileName" />
+
+            <div class="im-field-label">Content (CSV or JSON)</div>
+            <textarea class="im-textarea" @bind="_csvContent"></textarea>
+
+            <hr class="im-divider" />
+
+            <div style="font-size:12px;font-weight:600;color:#6B7567;margin-bottom:8px;">Sample templates</div>
+            @foreach (var (label, sample) in _samples)
+            {
+                var l = label; var s = sample;
+                <div class="im-sample-row" @onclick="() => ApplySample(s, l)">
+                    <span style="font-size:12px;font-weight:600;color:#14201A;">@l</span>
+                    <span style="font-size:11px;color:#B89968;">Use →</span>
+                </div>
+            }
+
+            <div style="display:flex;gap:8px;margin-top:14px;">
+                <button class="im-btn im-btn-primary" @onclick="ValidateFromTextAsync" disabled="@_busy">
+                    @if (_busy) { <span>Validating…</span> } else { <span>Validate content</span> }
+                </button>
+                <button class="im-btn im-btn-outline" @onclick="ValidateFromFileAsync" disabled="@(_busy || _selectedFileBytes is null)">
+                    Validate file
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: results + actions -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+        @if (_session is null && _confirmResult is null)
+        {
+            <div class="im-card" style="text-align:center;padding:48px 24px;">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#E5DECC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:12px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                <div style="font-size:14px;font-weight:700;color:#2F3D35;margin-bottom:6px;">No session yet</div>
+                <div style="font-size:12px;color:#A09886;">Upload a file or paste data on the left, then validate to see results here.</div>
+            </div>
+        }
+
+        @if (_session is not null)
+        {
+            <div class="im-card">
+                <div class="im-step-title"><span class="im-step-badge">2</span>Validation result</div>
+
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+                    <span class="im-status-pill @StatusPillClass(_session.Status)">@_session.Status</span>
+                    <span style="font-size:11px;color:#6B7567;">Validation session active</span>
+                </div>
+
+                <div class="im-stat-row">
+                    <div class="im-stat">
+                        <div class="im-stat-value">@_session.TotalRows</div>
+                        <div class="im-stat-label">Total rows</div>
+                    </div>
+                    <div class="im-stat" style="@(_session.InvalidRows > 0 ? "border-color:rgba(220,38,38,0.3);" : "")">
+                        <div class="im-stat-value" style="@(_session.InvalidRows > 0 ? "color:#DC2626;" : "")">@_session.InvalidRows</div>
+                        <div class="im-stat-label">Invalid</div>
+                    </div>
+                    <div class="im-stat" style="@(_session.WarningCount > 0 ? "border-color:rgba(217,119,6,0.3);" : "")">
+                        <div class="im-stat-value" style="@(_session.WarningCount > 0 ? "color:#D97706;" : "")">@_session.WarningCount</div>
+                        <div class="im-stat-label">Warnings</div>
+                    </div>
+                </div>
+
+                @if (_session.Errors.Count > 0)
+                {
+                    <div class="im-alert im-alert-error">
+                        <strong>Errors (@_session.Errors.Count)</strong>
+                        @foreach (var e in _session.Errors.Take(6))
+                        {
+                            <div style="margin-top:4px;">• @e</div>
+                        }
+                        @if (_session.Errors.Count > 6)
+                        {
+                            <div style="margin-top:4px;opacity:0.7;">…and @(_session.Errors.Count - 6) more</div>
+                        }
+                    </div>
+                }
+
+                @if (_session.Warnings.Count > 0)
+                {
+                    <div class="im-alert im-alert-warning">
+                        <strong>Warnings (@_session.Warnings.Count)</strong>
+                        @foreach (var w in _session.Warnings.Take(4))
+                        {
+                            <div style="margin-top:4px;">• @w</div>
+                        }
+                        @if (_session.Warnings.Count > 4)
+                        {
+                            <div style="margin-top:4px;opacity:0.7;">…and @(_session.Warnings.Count - 4) more</div>
+                        }
+                    </div>
+                }
+
+                @if (_session.InvalidRows == 0 && _session.Status != "Imported")
+                {
+                    <div class="im-alert im-alert-success">All rows are valid. You can confirm the import.</div>
+                }
+
+                <hr class="im-divider" />
+
+                <div class="im-step-title" style="margin-bottom:10px;"><span class="im-step-badge">3</span>Confirm or roll back</div>
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="im-btn im-btn-success"
+                            @onclick="ConfirmImportAsync"
+                            disabled="@(_busy || _session.InvalidRows > 0 || _session.Status == "Imported")">
+                        @if (_busy) { <span>Importing…</span> } else { <span>Confirm import</span> }
+                    </button>
+                    <button class="im-btn im-btn-danger"
+                            @onclick="RollbackAsync"
+                            disabled="@(_busy || _session.Status != "Imported")">
+                        Roll back
+                    </button>
+                </div>
+            </div>
+        }
+
+        @if (_confirmResult is not null)
+        {
+            <div class="im-card">
+                <div class="im-step-title" style="margin-bottom:12px;">Import complete</div>
+                <div class="im-alert im-alert-success" style="margin-bottom:0;">
+                    <strong>@_confirmResult.ImportedRows rows imported</strong> · @_confirmResult.SkippedRows skipped
+                </div>
+            </div>
+        }
+
+        <!-- Format guide -->
+        <div class="im-card">
+            <div class="im-card-title">Format guide</div>
+            <div style="font-size:12px;color:#6B7567;line-height:1.7;">
+                <div style="margin-bottom:8px;"><strong style="color:#14201A;">Clients CSV</strong> — required columns: <code>ClientName</code>, <code>Email</code></div>
+                <div style="margin-bottom:8px;"><strong style="color:#14201A;">Bookings CSV</strong> — required: <code>ClientEmail</code>, <code>ServiceName</code>, <code>Date</code> (YYYY-MM-DD), <code>Time</code> (HH:mm)</div>
+                <div><strong style="color:#14201A;">JSON</strong> — array of objects matching the same field names. Optional fields are silently skipped.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private string _fileName = "clients.csv";
+    private string _csvContent = "ClientName,Email,Phone,ServiceName,Date,Notes\nJane Doe,jane@example.com,+37360000000,Haircut,2026-05-20,Returning client";
+    private string? _selectedFileName;
+    private byte[]? _selectedFileBytes;
+    private string _selectedFileContentType = "text/csv";
+    private bool _busy;
+    private BooknovaApiClient.ImportSessionDto? _session;
+    private BooknovaApiClient.ImportConfirmResultDto? _confirmResult;
+
+    private static readonly (string Label, string Sample)[] _samples =
+    [
+        ("Clients", "ClientName,Email,Phone\nJane Doe,jane@example.com,+37360000000\nJohn Smith,john@example.com,+37360000001"),
+        ("Bookings", "ClientEmail,ServiceName,Date,Time,Notes\njane@example.com,Haircut,2026-06-01,10:00,First visit\njohn@example.com,Manicure,2026-06-02,14:30,"),
+        ("Services", "ServiceName,Category,DurationMinutes,Price\nHaircut,Hair,45,25\nManicure,Nails,60,30"),
+    ];
+
+    private void ApplySample(string content, string label)
+    {
+        _csvContent = content;
+        _fileName = label + ".csv";
+    }
+
+    private async Task ValidateFromTextAsync()
+    {
+        _busy = true;
+        _confirmResult = null;
+        _session = await Api.CreateImportSessionAsync(new(_fileName, _csvContent));
+        _busy = false;
+        if (_session is null) Snackbar.Add(Api.LastError ?? "Unable to validate the import input.", Severity.Error);
+    }
+
+    private async Task ValidateFromFileAsync()
+    {
+        if (_selectedFileBytes is null || string.IsNullOrWhiteSpace(_selectedFileName)) return;
+        _busy = true;
+        _confirmResult = null;
+        _session = await Api.UploadImportSessionFileAsync(_selectedFileName, _selectedFileBytes, _selectedFileContentType);
+        _busy = false;
+        if (_session is null) Snackbar.Add(Api.LastError ?? "Unable to validate the file. Check the file format.", Severity.Error);
+    }
+
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file is null) return;
+        _selectedFileName = file.Name;
+        _selectedFileContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
+        _fileName = file.Name;
+        await using var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        _selectedFileBytes = ms.ToArray();
+    }
+
+    private async Task ConfirmImportAsync()
+    {
+        if (_session is null) return;
+        _busy = true;
+        _confirmResult = await Api.ConfirmImportSessionAsync(_session.Id);
+        _session = await Api.GetImportSessionAsync(_session.Id);
+        _busy = false;
+        if (_confirmResult is not null)
+            Snackbar.Add($"Imported {_confirmResult.ImportedRows} rows successfully.", Severity.Success);
+        else
+            Snackbar.Add(Api.LastError ?? "Unable to complete the import. Try again or roll back.", Severity.Error);
+    }
+
+    private async Task RollbackAsync()
+    {
+        if (_session is null) return;
+        _busy = true;
+        await Api.RollbackImportSessionAsync(_session.Id);
+        _session = await Api.GetImportSessionAsync(_session.Id);
+        _busy = false;
+        Snackbar.Add("Import rolled back.", Severity.Info);
+    }
+
+    private static string StatusPillClass(string status) => status switch
+    {
+        "Validated" => "im-status-validated",
+        "Imported"  => "im-status-imported",
+        "RolledBack"=> "im-status-rolledback",
+        _           => "im-status-pending",
+    };
+}

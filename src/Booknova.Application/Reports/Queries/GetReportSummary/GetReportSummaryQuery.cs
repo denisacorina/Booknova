@@ -17,7 +17,9 @@ public sealed record ReportSummaryDto(
     decimal PreviousPeriodRevenue,
     decimal? GrowthPercent,
     IList<DailyRevenueDto> DailyRevenue,
-    IList<TopServiceDto> TopServices);
+    IList<TopServiceDto> TopServices,
+    IList<EmployeePerformanceDto> EmployeePerformance);
 
 public sealed record DailyRevenueDto(DateOnly Date, decimal Revenue, int BookingCount);
 public sealed record TopServiceDto(string ServiceName, int Count, decimal Revenue);
+public sealed record EmployeePerformanceDto(string EmployeeName, int Bookings, int Completed, int NoShows, decimal Revenue);

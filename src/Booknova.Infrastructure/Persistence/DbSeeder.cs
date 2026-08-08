@@ -11,6 +11,13 @@ using Booknova.Domain.Services;
 using Booknova.Domain.Services.ValueObjects;
 using Booknova.Domain.Shared.ValueObjects;
 using Booknova.Domain.Tenants;
+using Booknova.Domain.AdvancedBooking;
+using Booknova.Domain.Calendar;
+using Booknova.Domain.Loyalty;
+using Booknova.Domain.Marketplace;
+using Booknova.Domain.WhiteLabel;
+using Booknova.Domain.Admin;
+using Booknova.Domain.Reviews;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +37,18 @@ public static class DbSeeder
         try
         {
             var db = sp.GetRequiredService<AppDbContext>();
-            await db.Database.MigrateAsync();
+            try
+            {
+                await db.Database.MigrateAsync();
+            }
+            catch (InvalidOperationException ex) when (ex.Message?.Contains("PendingModelChangesWarning") == true)
+            {
+                // Development convenience: allow startup even if migrations are pending.
+                // This avoids crashing the app during iterative model changes. Consider
+                // running `dotnet ef migrations add` and `dotnet ef database update`
+                // to permanently persist the schema changes.
+                logger.LogWarning(ex, "Pending model changes detected; skipping automatic migration.");
+            }
 
             await SeedRolesAsync(sp, logger);
             await SeedDevelopmentUsersAsync(sp, logger);
@@ -108,6 +126,7 @@ public static class DbSeeder
         {
             salon = await db.Salons
                 .IgnoreQueryFilters()
+                .Include(s => s.Locations)
                 .FirstOrDefaultAsync(s => s.TenantId == tenant.Id);
         }
 
@@ -132,10 +151,21 @@ public static class DbSeeder
         await EnsureUserAsync(userManager, tenant.Id,
             "Demo", "Client", "client@booknova.dev", "Booknova123!", AppRole.Names.Client, logger);
 
+        await EnsureUserAsync(userManager, tenant.Id,
+            "Mia", "Client", "client2@booknova.dev", "Booknova123!", AppRole.Names.Client, logger);
+        await EnsureUserAsync(userManager, tenant.Id,
+            "Noah", "Frontdesk", "reception2@booknova.dev", "Booknova123!", AppRole.Names.Receptionist, logger);
+        await EnsureUserAsync(userManager, tenant.Id,
+            "Luca", "Stylist", "employee2@booknova.dev", "Booknova123!", AppRole.Names.Employee, logger);
+        await EnsureUserAsync(userManager, tenant.Id,
+            "Eva", "Manager", "manager2@booknova.dev", "Booknova123!", AppRole.Names.SalonManager, logger);
+        await EnsureAdditionalDiscoverySalonsAsync(db, tenant.Id, logger);
         await SeedDemoDataAsync(db, tenant.Id, salon, logger);
         await EnsureDemoClientProfileAsync(db, tenant.Id, logger);
+        await EnsureEmployeeUserLinksAsync(db, userManager, tenant.Id, salon.Id, logger);
+        await SeedFeatureDataAsync(db, tenant.Id, salon, logger);
 
-        logger.LogInformation("Demo credentials — owner: owner@booknova.dev | manager: manager@booknova.dev | employee: employee@booknova.dev | receptionist: receptionist@booknova.dev | client: client@booknova.dev | password: Booknova123!");
+        logger.LogInformation("Demo credentials - owner: owner@booknova.dev | manager: manager@booknova.dev / manager2@booknova.dev | employee: employee@booknova.dev / employee2@booknova.dev | receptionist: receptionist@booknova.dev / reception2@booknova.dev | client: client@booknova.dev / client2@booknova.dev | password: Booknova123!");
     }
 
     private static async Task EnsureUserAsync(
@@ -191,6 +221,201 @@ public static class DbSeeder
         logger.LogInformation("Created demo client profile: client@booknova.dev");
     }
 
+    private static async Task EnsureEmployeeUserLinksAsync(
+        AppDbContext db,
+        UserManager<AppUser> userManager,
+        Guid tenantId,
+        Guid salonId,
+        ILogger logger)
+    {
+        var primaryUser = await userManager.FindByEmailAsync("employee@booknova.dev");
+        var secondaryUser = await userManager.FindByEmailAsync("employee2@booknova.dev");
+        if (primaryUser is null && secondaryUser is null)
+            return;
+
+        var employees = await db.Set<Employee>()
+            .IgnoreQueryFilters()
+            .Where(e => e.TenantId == tenantId && e.SalonId == salonId)
+            .ToListAsync();
+
+        if (employees.Count == 0)
+            return;
+
+        var changed = false;
+
+        if (primaryUser is not null)
+        {
+            var primaryEmployee = employees.FirstOrDefault(e =>
+                string.Equals(e.FirstName, "Marco", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(e.LastName, "Russo", StringComparison.OrdinalIgnoreCase))
+                ?? employees.FirstOrDefault(e => e.UserId == null)
+                ?? employees.First();
+
+            if (primaryEmployee.UserId != primaryUser.Id)
+            {
+                primaryEmployee.LinkUser(primaryUser.Id);
+                changed = true;
+                logger.LogInformation("Linked {Email} to employee {Employee}",
+                    "employee@booknova.dev", primaryEmployee.FullName);
+            }
+        }
+
+        if (secondaryUser is not null)
+        {
+            var secondaryEmployee = employees.FirstOrDefault(e =>
+                string.Equals(e.FirstName, "Astrid", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(e.LastName, "Lindqvist", StringComparison.OrdinalIgnoreCase))
+                ?? employees.FirstOrDefault(e => e.UserId == null)
+                ?? employees.FirstOrDefault(e => e.UserId != secondaryUser.Id);
+
+            if (secondaryEmployee is not null && secondaryEmployee.UserId != secondaryUser.Id)
+            {
+                secondaryEmployee.LinkUser(secondaryUser.Id);
+                changed = true;
+                logger.LogInformation("Linked {Email} to employee {Employee}",
+                    "employee2@booknova.dev", secondaryEmployee.FullName);
+            }
+        }
+
+        if (changed)
+            await db.SaveChangesAsync();
+    }
+
+    private static async Task EnsureAdditionalDiscoverySalonsAsync(AppDbContext db, Guid tenantId, ILogger logger)
+    {
+        var existing = await db.Set<Salon>()
+            .IgnoreQueryFilters()
+            .Where(s => s.TenantId == tenantId)
+            .ToListAsync();
+
+        if (existing.Count >= 4)
+            return;
+
+        var clients = await db.Set<Client>().IgnoreQueryFilters().Where(c => c.TenantId == tenantId).Take(6).ToListAsync();
+
+        var templates = new[]
+        {
+            new
+            {
+                Name = "North Glow Studio",
+                City = "Chisinau",
+                Country = "Moldova",
+                Logo = "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?auto=format&fit=crop&w=1200&q=80",
+                Services = new (string Category, string Name, decimal Price, int Duration)[]
+                {
+                    ("Hair", "Precision Haircut", 60m, 50),
+                    ("Hair", "Color Refresh", 95m, 80),
+                    ("Skin", "Hydrating Facial", 70m, 60),
+                }
+            },
+            new
+            {
+                Name = "Riverfront Beauty Loft",
+                City = "Balti",
+                Country = "Moldova",
+                Logo = "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80",
+                Services = new (string Category, string Name, decimal Price, int Duration)[]
+                {
+                    ("Nails", "Gel Manicure", 42m, 55),
+                    ("Nails", "Spa Pedicure", 48m, 65),
+                    ("Hair", "Blowout", 45m, 40),
+                }
+            },
+            new
+            {
+                Name = "Old Town Barber Atelier",
+                City = "Chisinau",
+                Country = "Moldova",
+                Logo = "https://images.unsplash.com/photo-1622287162716-f311baa1a2b8?auto=format&fit=crop&w=1200&q=80",
+                Services = new (string Category, string Name, decimal Price, int Duration)[]
+                {
+                    ("Beard", "Beard Sculpt", 30m, 40),
+                    ("Beard", "Classic Shave", 28m, 35),
+                    ("Hair", "Men's Cut", 38m, 45),
+                }
+            }
+        };
+
+        foreach (var t in templates)
+        {
+            if (existing.Any(s => s.Name == t.Name))
+                continue;
+
+            var salon = new Salon(tenantId, t.Name);
+            salon.AddLocation("Main location", new Address("1 Central Street", t.City, t.Country));
+            salon.SetContact(null, null, t.Logo);
+            await db.Set<Salon>().AddAsync(salon);
+            await db.SaveChangesAsync();
+
+            var categories = new Dictionary<string, ServiceCategory>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in t.Services)
+            {
+                if (!categories.TryGetValue(item.Category, out var cat))
+                {
+                    cat = new ServiceCategory(tenantId, salon.Id, item.Category, "#374151");
+                    categories[item.Category] = cat;
+                    await db.Set<ServiceCategory>().AddAsync(cat);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            Employee? employee = null;
+            var salonServices = new List<Service>();
+            foreach (var item in t.Services)
+            {
+                if (employee is null)
+                {
+                    employee = new Employee(tenantId, salon.Id, "Demo", "Specialist");
+                    employee.SetCommission(new Commission(0));
+                    // Add Mon-Sat 09:00-19:00 schedule
+                    var wDays = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                                        DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday };
+                    var locId = salon.Locations.Count > 0 ? salon.Locations[0].Id : Guid.Empty;
+                    foreach (var wd in wDays)
+                        employee.SetSchedule(locId, wd, new TimeOnly(9, 0), new TimeOnly(19, 0));
+                }
+                var service = new Service(tenantId, salon.Id, categories[item.Category].Id, item.Name, new Money(item.Price, "EUR"), new Duration(item.Duration));
+                service.Update(item.Name, null, new Duration(item.Duration), new Duration(0));
+                salonServices.Add(service);
+                await db.Set<Service>().AddAsync(service);
+            }
+            if (employee is not null)
+                await db.Set<Employee>().AddAsync(employee);
+
+            await db.SaveChangesAsync();
+
+            // Link employee to all salon services via EmployeeServiceOffer
+            if (employee is not null)
+            {
+                foreach (var svc in salonServices)
+                    await db.Set<EmployeeServiceOffer>().AddAsync(
+                        new EmployeeServiceOffer(tenantId, salon.Id, employee.Id, svc.Id, svc.Price.Amount, svc.Duration.Minutes));
+                await db.SaveChangesAsync();
+            }
+
+            if (employee is not null && clients.Count > 0)
+            {
+                var firstService = await db.Set<Service>().IgnoreQueryFilters().Where(x => x.SalonId == salon.Id).FirstAsync();
+                for (var i = 0; i < Math.Min(3, clients.Count); i++)
+                {
+                    var review = new Domain.Reviews.Review(
+                        tenantId,
+                        Guid.NewGuid(),
+                        salon.Id,
+                        employee.Id,
+                        clients[i].Id,
+                        4 + (i % 2),
+                        i % 2 == 0 ? "Great service and clean place." : "Friendly team and good results.",
+                        true);
+                    await db.Set<Domain.Reviews.Review>().AddAsync(review);
+                }
+            }
+
+            await db.SaveChangesAsync();
+            logger.LogInformation("Seeded additional discovery salon {Salon}", t.Name);
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────
     // Demo data: employees, categories, services, clients, bookings
     // ─────────────────────────────────────────────────────────────
@@ -210,7 +435,78 @@ public static class DbSeeder
             .AnyAsync(b => b.TenantId == tenantId);
 
         if (hasEmployees && hasClients && hasServices && hasBookings)
+        {
+            // Patch: add schedules to existing employees if none exist
+            var hasSchedules = await db.Set<EmployeeSchedule>()
+                .IgnoreQueryFilters()
+                .AnyAsync(s => s.TenantId == tenantId);
+
+            if (!hasSchedules)
+            {
+                var existingEmployees = await db.Set<Employee>()
+                    .IgnoreQueryFilters()
+                    .Where(e => e.TenantId == tenantId)
+                    .ToListAsync();
+
+                var existingLocationId = salon.Locations.Count > 0 ? salon.Locations[0].Id : Guid.Empty;
+                var patchStart = new TimeOnly(9, 0);
+                var patchEnd   = new TimeOnly(19, 0);
+                var patchDays  = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                                         DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday };
+                foreach (var emp in existingEmployees)
+                    foreach (var day in patchDays)
+                        emp.SetSchedule(existingLocationId, day, patchStart, patchEnd);
+
+                await db.SaveChangesAsync();
+                logger.LogInformation("Patched schedules for {Count} existing employees", existingEmployees.Count);
+            }
+
+            // Patch: add schedules to discovery salon employees that have none
+            var discoverySalons = await db.Set<Salon>()
+                .IgnoreQueryFilters()
+                .Include(s => s.Locations)
+                .Where(s => s.TenantId == tenantId && s.Id != salon.Id)
+                .ToListAsync();
+            foreach (var ds in discoverySalons)
+            {
+                var dsEmployees = await db.Set<Employee>()
+                    .IgnoreQueryFilters()
+                    .Where(e => e.TenantId == tenantId && e.SalonId == ds.Id)
+                    .ToListAsync();
+                var dsLocId = ds.Locations.Count > 0 ? ds.Locations[0].Id : Guid.Empty;
+                var patchDays2 = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                                         DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday };
+                foreach (var dse in dsEmployees)
+                {
+                    // Remove any bad schedules with Guid.Empty locationId then re-patch
+                    if (!dse.Schedules.Any() || dse.Schedules.Any(s => s.LocationId == Guid.Empty))
+                    {
+                        await db.Set<EmployeeSchedule>()
+                            .IgnoreQueryFilters()
+                            .Where(s => s.EmployeeId == dse.Id)
+                            .ExecuteDeleteAsync();
+                        foreach (var wd in patchDays2)
+                            dse.SetSchedule(dsLocId, wd, new TimeOnly(9, 0), new TimeOnly(19, 0));
+                    }
+
+                    // Patch: add missing offers for this employee's salon services
+                    var hasOffers = await db.Set<EmployeeServiceOffer>()
+                        .IgnoreQueryFilters()
+                        .AnyAsync(o => o.TenantId == tenantId && o.SalonId == ds.Id && o.EmployeeId == dse.Id);
+                    if (!hasOffers)
+                    {
+                        var dsSvcs = await db.Set<Service>().IgnoreQueryFilters()
+                            .Where(s => s.TenantId == tenantId && s.SalonId == ds.Id && s.IsActive)
+                            .ToListAsync();
+                        foreach (var dsSvc in dsSvcs)
+                            await db.Set<EmployeeServiceOffer>().AddAsync(
+                                new EmployeeServiceOffer(tenantId, ds.Id, dse.Id, dsSvc.Id, dsSvc.Price.Amount, dsSvc.Duration.Minutes));
+                    }
+                }
+            }
+            await db.SaveChangesAsync();
             return;
+        }
 
         if (hasEmployees || hasClients || hasServices || hasBookings)
         {
@@ -242,6 +538,15 @@ public static class DbSeeder
         yusuf.SetCommission(new Commission(10));
         astrid.SetCommission(new Commission(20));
         marco.SetCommission(new Commission(12));
+
+        // ── Employee schedules (Mon–Sat 09:00–19:00) ────────────
+        var workStart = new TimeOnly(9, 0);
+        var workEnd   = new TimeOnly(19, 0);
+        var workDays  = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                                DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday };
+        foreach (var emp in new[] { lea, yusuf, astrid, marco })
+            foreach (var day in workDays)
+                emp.SetSchedule(locationId, day, workStart, workEnd);
 
         var employees = new[] { lea, yusuf, astrid, marco };
         await db.Set<Employee>().AddRangeAsync(employees);
@@ -456,5 +761,158 @@ public static class DbSeeder
         }
 
         return booking;
+    }
+
+    private static async Task SeedFeatureDataAsync(AppDbContext db, Guid tenantId, Salon salon, ILogger logger)
+    {
+        var clients = await db.Set<Client>().IgnoreQueryFilters().Where(c => c.TenantId == tenantId).OrderBy(c => c.CreatedAt).Take(12).ToListAsync();
+        var employees = await db.Set<Employee>().IgnoreQueryFilters().Where(e => e.TenantId == tenantId && e.SalonId == salon.Id).Take(4).ToListAsync();
+        var services = await db.Set<Service>().IgnoreQueryFilters().Where(s => s.TenantId == tenantId && s.IsActive).Take(8).ToListAsync();
+        var bookings = await db.Set<Booking>().IgnoreQueryFilters().Where(b => b.TenantId == tenantId).OrderByDescending(b => b.CreatedAt).Take(40).ToListAsync();
+        var locationId = salon.Locations.FirstOrDefault()?.Id;
+
+        if (clients.Count == 0 || employees.Count == 0 || services.Count == 0 || locationId is null)
+            return;
+
+        if (!await db.Set<FamilyMember>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            await db.Set<FamilyMember>().AddRangeAsync(
+                new FamilyMember(tenantId, clients[0].Id, "Emma", "Daughter"),
+                new FamilyMember(tenantId, clients[0].Id, "Mihai", "Spouse"),
+                new FamilyMember(tenantId, clients[1].Id, "Ana", "Mother"));
+        }
+
+        if (!await db.Set<WaitlistEntry>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            var d1 = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1));
+            var d2 = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2));
+            await db.Set<WaitlistEntry>().AddRangeAsync(
+                new WaitlistEntry(tenantId, salon.Id, employees[0].Id, services[0].Id, clients[2].Id, d1),
+                new WaitlistEntry(tenantId, salon.Id, employees[1].Id, services[1].Id, clients[3].Id, d1),
+                new WaitlistEntry(tenantId, salon.Id, null, services[2].Id, clients[4].Id, d2));
+        }
+
+        if (!await db.Set<QueueEntry>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            await db.Set<QueueEntry>().AddRangeAsync(
+                new QueueEntry(tenantId, salon.Id, clients[5].Id, services[0].Id, 1),
+                new QueueEntry(tenantId, salon.Id, clients[6].Id, services[1].Id, 2),
+                new QueueEntry(tenantId, salon.Id, clients[7].Id, null, 3));
+        }
+
+        if (!await db.Set<RecurringBookingTemplate>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            await db.Set<RecurringBookingTemplate>().AddRangeAsync(
+                new RecurringBookingTemplate(tenantId, salon.Id, employees[0].Id, clients[0].Id, services[0].Id, DayOfWeek.Monday, new TimeOnly(10, 0), 45, 8),
+                new RecurringBookingTemplate(tenantId, salon.Id, employees[1].Id, clients[1].Id, services[1].Id, DayOfWeek.Thursday, new TimeOnly(15, 0), 60, 6));
+        }
+
+        if (!await db.Set<BlockedSlot>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            var tomorrow = DateTime.UtcNow.Date.AddDays(1);
+            await db.Set<BlockedSlot>().AddRangeAsync(
+                new BlockedSlot(tenantId, salon.Id, employees[0].Id, new TimeSlot(tomorrow.AddHours(12), tomorrow.AddHours(13)), "Lunch break"),
+                new BlockedSlot(tenantId, salon.Id, null, new TimeSlot(tomorrow.AddHours(18), tomorrow.AddHours(19)), "Deep cleaning"));
+        }
+
+        if (!await db.Set<LoyaltyWallet>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            var w1 = new LoyaltyWallet(tenantId, clients[0].Id, "MARTA100");
+            var w2 = new LoyaltyWallet(tenantId, clients[1].Id, "SOFIA200");
+            var w3 = new LoyaltyWallet(tenantId, clients[2].Id, "YUSUF300");
+            w1.AddPoints(480);
+            w2.AddPoints(220);
+            w3.AddPoints(120);
+            await db.Set<LoyaltyWallet>().AddRangeAsync(w1, w2, w3);
+        }
+
+        if (!await db.Set<ReferralRecord>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            await db.Set<ReferralRecord>().AddRangeAsync(
+                new ReferralRecord(tenantId, clients[0].Id, clients[3].Id, 50),
+                new ReferralRecord(tenantId, clients[1].Id, clients[4].Id, 30));
+        }
+
+        if (!await db.Set<WhiteLabelSetting>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            var wl = new WhiteLabelSetting(tenantId);
+            wl.Update(
+                "https://picsum.photos/seed/booknova-white/200/120",
+                "#1E1B4B",
+                "#F59E8B",
+                "demo.booknova.local",
+                false,
+                true,
+                "US",
+                "USD",
+                "en");
+            await db.Set<WhiteLabelSetting>().AddAsync(wl);
+        }
+
+        if (!await db.Set<EmployeeServiceOffer>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId && x.SalonId == salon.Id))
+        {
+            var allSvc = await db.Set<Service>().IgnoreQueryFilters()
+                .Where(s => s.TenantId == tenantId && s.IsActive && s.SalonId == salon.Id)
+                .ToListAsync();
+            var byName = allSvc.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
+
+            var leaServices   = new[] { "Cut & blow dry", "Balayage + gloss", "Color correction", "Highlights", "Wedding hair" };
+            var yusufServices = new[] { "Beard trim & shave", "Hot towel shave", "Cut & blow dry" };
+            var astridServices = new[] { "Manicure", "Pedicure", "Classic facial", "Cut & blow dry" };
+            var marcoServices  = new[] { "Relaxing massage", "Classic facial" };
+
+            var empOfferMap = new[] { (employees[0], leaServices), (employees[1], yusufServices),
+                                       (employees[2], astridServices), (employees[3], marcoServices) };
+
+            var offerEntities = new List<EmployeeServiceOffer>();
+            foreach (var (emp, svcNames) in empOfferMap)
+                foreach (var name in svcNames)
+                    if (byName.TryGetValue(name, out var svc))
+                        offerEntities.Add(new EmployeeServiceOffer(tenantId, salon.Id, emp.Id, svc.Id, svc.Price.Amount, svc.Duration.Minutes));
+
+            await db.Set<EmployeeServiceOffer>().AddRangeAsync(offerEntities);
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.Set<MarketplacePromotion>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            var now = DateTime.UtcNow;
+            await db.Set<MarketplacePromotion>().AddRangeAsync(
+                new MarketplacePromotion(tenantId, salon.Id, services[0].Id, "Morning glow -20%", 20, now.AddDays(-2), now.AddDays(10)),
+                new MarketplacePromotion(tenantId, salon.Id, services[1].Id, "Weekend refresh -15%", 15, now.AddDays(-1), now.AddDays(14)));
+        }
+
+        if (!await db.Set<EmployeeServicePromotion>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            var now = DateTime.UtcNow;
+            await db.Set<EmployeeServicePromotion>().AddRangeAsync(
+                new EmployeeServicePromotion(tenantId, employees[0].Id, services[0].Id, "Lea haircut happy hour -25%", 25, now.AddDays(-1), now.AddDays(10)),
+                new EmployeeServicePromotion(tenantId, employees[1].Id, services[1].Id, "Yusuf beard week -15%", 15, now.AddDays(-2), now.AddDays(7)),
+                new EmployeeServicePromotion(tenantId, employees[2].Id, services[2].Id, "Astrid skin boost -20%", 20, now.AddDays(-3), now.AddDays(12)));
+        }
+
+        if (!await db.Set<Review>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+        {
+            var doneBookings = bookings.Where(b => b.Status == Booknova.Domain.Bookings.Enums.BookingStatus.Completed).Take(8).ToList();
+            foreach (var b in doneBookings)
+            {
+                var rev = new Review(tenantId, b.Id, b.SalonId, b.EmployeeId, b.ClientId, 4 + (doneBookings.IndexOf(b) % 2), "Great experience, punctual and friendly staff.", true);
+                await db.Set<Review>().AddAsync(rev);
+            }
+        }
+
+        if (!await db.Set<TenantModeration>().IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenantId))
+            await db.Set<TenantModeration>().AddAsync(new TenantModeration(tenantId, false, null));
+
+        if (!await db.Set<CountryTaxSetting>().IgnoreQueryFilters().AnyAsync())
+        {
+            await db.Set<CountryTaxSetting>().AddRangeAsync(
+                new CountryTaxSetting("MD", "Moldova", "EUR", 20m, true),
+                new CountryTaxSetting("RO", "Romania", "RON", 19m, true),
+                new CountryTaxSetting("US", "United States", "USD", 8.5m, true));
+        }
+
+        await db.SaveChangesAsync();
+        logger.LogInformation("Seeded advanced feature data for tenant {TenantId}", tenantId);
     }
 }

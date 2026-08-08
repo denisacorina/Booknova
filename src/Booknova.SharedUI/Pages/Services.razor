@@ -1,22 +1,42 @@
-@page "/services"
+﻿@page "/services"
+@page "/salon/services"
+@page "/employee/services"
+@page "/manager/services"
+@page "/owner/services"
+@page "/superadmin/services"
+@page "/manager/{SalonSlug}/services"
+@page "/owner/{SalonSlug}/services"
+@page "/superadmin/{SalonSlug}/services"
 @layout AppLayout
 @inject BooknovaApiClient Api
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
-<PageTitle>Services — Booknova</PageTitle>
+<PageTitle>Services â€” Aura</PageTitle>
 
-<div class="d-flex justify-space-between align-center mb-5">
+
+<style>
+    @@media (max-width: 900px) {
+        .svc-hero { padding: 18px 14px !important; margin-bottom: 16px !important; }
+        .svc-filter { padding: 12px !important; }
+        .svc-empty { padding: 28px 16px !important; }
+    }
+</style>
+
+<!-- Hero banner -->
+<div class="svc-hero" style="background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%); border-radius: 18px; padding: 32px 36px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; overflow: hidden; position: relative;">
+    <div style="position: absolute; top: -40px; right: -40px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,0.04); pointer-events: none;"></div>
+    <div style="position: absolute; bottom: -60px; right: 120px; width: 160px; height: 160px; border-radius: 50%; background: rgba(184,153,104,0.07); pointer-events: none;"></div>
     <div>
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Services</div>
-        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">@_services.Count service@(_services.Count == 1 ? "" : "s") across @_grouped.Count categor@(_grouped.Count == 1 ? "y" : "ies")</div>
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #B89968; margin-bottom: 6px; font-family: 'Inter', system-ui, sans-serif;">Menu</div>
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.8px; color: #FFFFFF; line-height: 1.15;">Services</div>
+        <div style="font-size: 14px; color: rgba(255,255,255,0.6); margin-top: 6px; font-family: 'Inter', system-ui, sans-serif;">@_services.Count service@(_services.Count == 1 ? "" : "s") across @_grouped.Count categor@(_grouped.Count == 1 ? "y" : "ies")</div>
     </div>
     <MudButton Variant="Variant.Filled"
-               Color="Color.Primary"
                StartIcon="@Icons.Material.Filled.Add"
                Disabled="@(_selectedSalonId is null || _isLoading)"
                OnClick="OpenNewServiceDialogAsync"
-               Style="border-radius: 10px; text-transform: none; font-weight: 600;">
+               Style="border-radius: 10px; text-transform: none; font-weight: 700; height: 42px; background: #B89968; color: #072418; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; box-shadow: 0 2px 12px rgba(184,153,104,0.35);">
         Add Service
     </MudButton>
 </div>
@@ -27,35 +47,37 @@
 }
 
 <!-- Search + filter bar -->
-<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 14px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+<div class="svc-filter" style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; padding: 14px 20px; margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; overflow: hidden;">
     <div style="flex: 1; min-width: 180px; max-width: 320px; position: relative;">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
              style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;">
             <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
         </svg>
         <input value="@_search" @oninput="OnSearchInput"
-               placeholder="Search by name…"
-               style="width: 100%; padding: 8px 12px 8px 34px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 13px; color: #111827; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
+               placeholder="Search by nameâ€¦"
+               style="width: 100%; padding: 8px 12px 8px 34px; border: 1px solid #E5DECC; border-radius: 10px; font-size: 13px; color: #14201A; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
     </div>
+    <!-- Status filters -->
     <div style="display: flex; gap: 4px; flex-wrap: wrap;">
         @foreach (var f in new[] { "All", "Active", "Inactive" })
         {
             var isActive = _statusFilter == f;
             <button @onclick="() => SetStatusFilter(f)"
-                    style="padding: 7px 14px; border-radius: 8px; border: 1px solid @(isActive ? "rgba(124,58,237,0.3)" : "#E5E7EB"); background: @(isActive ? "#F5F3FF" : "#FFFFFF"); color: @(isActive ? "#7C3AED" : "#6B7280"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
+                    style="padding: 7px 14px; border-radius: 999px; border: 1px solid @(isActive ? "rgba(184,153,104,0.5)" : "#E5DECC"); background: @(isActive ? "rgba(14,61,44,0.07)" : "#FFFFFF"); color: @(isActive ? "#0E3D2C" : "#6B7567"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
                 @f
             </button>
         }
+        <!-- Category filters -->
         @foreach (var cat in _allCategories)
         {
-            var isActive = _categoryFilter == cat;
+            var isCatActive = _categoryFilter == cat;
             <button @onclick="() => SetCategoryFilter(cat)"
-                    style="padding: 7px 14px; border-radius: 8px; border: 1px solid @(isActive ? $"{CategoryColor(cat)}66" : "#E5E7EB"); background: @(isActive ? $"{CategoryColor(cat)}18" : "#FFFFFF"); color: @(isActive ? CategoryColor(cat) : "#6B7280"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
+                    style="padding: 7px 14px; border-radius: 999px; border: 1px solid @(isCatActive ? $"{CategoryColor(cat)}66" : "#E5DECC"); background: @(isCatActive ? $"{CategoryColor(cat)}18" : "#FFFFFF"); color: @(isCatActive ? CategoryColor(cat) : "#6B7567"); font-size: 12px; font-weight: @(isCatActive ? "700" : "500"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
                 @cat
             </button>
         }
     </div>
-    <span style="font-size: 12px; color: #9CA3AF; margin-left: auto;">@_filtered.Sum(g => g.Value.Count) service@(_filtered.Sum(g => g.Value.Count) == 1 ? "" : "s")</span>
+    <span style="font-size: 12px; color: #A09886; margin-left: auto; font-family: 'Inter', system-ui, sans-serif;">@_filtered.Sum(g => g.Value.Count) service@(_filtered.Sum(g => g.Value.Count) == 1 ? "" : "s")</span>
 </div>
 
 @if (_isLoading)
@@ -64,10 +86,10 @@
         @for (var i = 0; i < 6; i++)
         {
             <MudItem xs="12" sm="6" md="4">
-                <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px;">
-                    <MudSkeleton Width="60%" Class="mb-2" />
-                    <MudSkeleton Width="40%" Class="mb-4" />
-                    <MudSkeleton Width="80%" />
+                <div style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; padding: 20px; overflow: hidden;">
+                    <MudSkeleton Width="60%" Class="mb-2" Style="border-radius:14px;" />
+                    <MudSkeleton Width="40%" Class="mb-4" Style="border-radius:14px;" />
+                    <MudSkeleton Width="80%" Style="border-radius:14px;" />
                 </div>
             </MudItem>
         }
@@ -75,42 +97,68 @@
 }
 else if (_services.Count == 0)
 {
-    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 48px; text-align: center;">
-        <MudIcon Icon="@Icons.Material.Outlined.ContentCut" Size="Size.Large" Style="color: #D1D5DB; margin-bottom: 12px;" />
-        <div style="font-size: 15px; font-weight: 600; color: #374151; margin-bottom: 4px;">No services yet</div>
-        <div style="font-size: 13px; color: #9CA3AF;">Add services before creating bookings.</div>
+    <div class="svc-empty" style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; padding: 56px 48px; text-align: center; overflow: hidden;">
+        <div style="width: 44px; height: 44px; border-radius: 14px; background: rgba(14,61,44,0.07); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;">
+            <MudIcon Icon="@Icons.Material.Outlined.ContentCut" Style="color: #0E3D2C; font-size: 22px;" />
+        </div>
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #14201A; margin-bottom: 6px;">No services yet</div>
+        <div style="font-size: 13px; color: #6B7567; margin-bottom: 20px; font-family: 'Inter', system-ui, sans-serif;">Add services before creating bookings.</div>
+        <MudButton Variant="Variant.Filled"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   Disabled="@(_selectedSalonId is null)"
+                   OnClick="OpenNewServiceDialogAsync"
+                   Style="border-radius: 10px; text-transform: none; font-weight: 700; background: #0E3D2C; color: #FFFFFF;">
+            Add your first service
+        </MudButton>
     </div>
 }
 else
 {
     @foreach (var group in _filtered)
     {
-        <div class="d-flex align-center gap-3 mb-3 mt-5">
-            <div style="width: 10px; height: 10px; border-radius: 50%; background: @CategoryColor(group.Key); flex-shrink: 0;"></div>
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; font-weight: 600; color: #111827;">@group.Key</div>
-            <div style="font-size: 12px; color: #9CA3AF; font-weight: 500;">@group.Value.Count service@(group.Value.Count == 1 ? "" : "s")</div>
-            <div style="flex: 1; height: 1px; background: #EEF0F3;"></div>
+        <!-- Category section header -->
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px; margin-top: 28px;">
+            <div style="width: 8px; height: 8px; border-radius: 50%; background: @CategoryColor(group.Key); flex-shrink: 0;"></div>
+            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; font-weight: 800; color: #14201A;">@group.Key</div>
+            <div style="font-size: 12px; color: #A09886; font-weight: 500; font-family: 'Inter', system-ui, sans-serif;">@group.Value.Count service@(group.Value.Count == 1 ? "" : "s")</div>
+            <div style="flex: 1; height: 1px; background: #F0EADB;"></div>
         </div>
 
         <MudGrid Spacing="3">
             @foreach (var svc in group.Value)
             {
+                var isSelected = _detailService?.Id == svc.Id;
                 <MudItem xs="12" sm="6" md="4">
-                    <div style="background: linear-gradient(145deg, #FFFFFF 0%, #FAF7FF 52%, #FFF7F3 100%); border: 1px solid rgba(124,58,237,0.12); border-radius: 18px; padding: 20px; position: relative; box-shadow: 0 14px 36px rgba(30,27,75,0.06);">
+                    <div style="background: #FFFFFF; border: 1px solid @(isSelected ? "rgba(184,153,104,0.55)" : "#EDE8DC"); border-radius: 18px; padding: 20px; position: relative; overflow: hidden; box-shadow: @(isSelected ? "0 0 0 2px rgba(184,153,104,0.3), 0 14px 36px rgba(14,61,44,0.10)" : "none"); transition: box-shadow 0.15s, border-color 0.15s;">
+                        <!-- Left accent bar -->
                         <div style="position: absolute; left: 0; top: 16px; bottom: 16px; width: 4px; border-radius: 0 4px 4px 0; background: @CategoryGradient(group.Key);"></div>
 
-                        <div class="d-flex justify-space-between align-start mb-2">
-                            <div>
-                                <div style="font-size: 14px; font-weight: 600; color: #111827;">@svc.Name</div>
-                                <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">@FormatDuration(svc.DurationMin)</div>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                            <div style="min-width: 0; flex: 1;">
+                                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 700; color: #14201A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px;">@svc.Name</div>
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <!-- Category chip -->
+                                    <span style="padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.3px; background: @(CategoryColor(group.Key) + "1A"); color: @CategoryColor(group.Key); border: 1px solid @(CategoryColor(group.Key) + "33"); font-family: 'Inter', system-ui, sans-serif;">
+                                        @group.Key
+                                    </span>
+                                    <!-- Duration badge -->
+                                    <span style="display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; background: rgba(14,61,44,0.06); color: #0E3D2C; font-family: 'Inter', system-ui, sans-serif;">
+                                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                                        </svg>
+                                        @FormatDuration(svc.DurationMin)
+                                    </span>
+                                </div>
                             </div>
-                            <span style="@(svc.IsActive ? "padding: 3px 8px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669; font-size: 11px; font-weight: 600;" : "padding: 3px 8px; border-radius: 999px; background: #F3F4F6; color: #6B7280; font-size: 11px; font-weight: 600;")">
+                            <!-- Active/Inactive badge -->
+                            <span style="flex-shrink: 0; margin-left: 10px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; @(svc.IsActive ? "background: rgba(14,61,44,0.09); color: #0E3D2C;" : "background: #F3F4F6; color: #6B7567;") font-family: 'Inter', system-ui, sans-serif;">
                                 @(svc.IsActive ? "Active" : "Inactive")
                             </span>
                         </div>
 
-                        <div class="d-flex justify-space-between align-center mt-3">
-                            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 20px; font-weight: 700; color: #111827;">
+                        <!-- Price + actions -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px;">
+                            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 22px; font-weight: 800; color: #B89968; letter-spacing: -0.3px;">
                                 @svc.Price.ToString("C0")
                             </div>
                             <MudMenu Icon="@Icons.Material.Filled.MoreVert"
@@ -118,8 +166,10 @@ else
                                      Dense="true"
                                      AnchorOrigin="Origin.BottomRight"
                                      TransformOrigin="Origin.TopRight"
-                                     Style="color: #6B7280;">
-                                <MudMenuItem Icon="@Icons.Material.Filled.Visibility" OnClick="@(() => ShowServiceDetails(svc))">View details</MudMenuItem>
+                                     Style="color: #6B7567;">
+                                <MudMenuItem Icon="@Icons.Material.Filled.Visibility" OnClick="@(() => ShowServiceDetailsAsync(svc))">
+                                    @(isSelected ? "Hide details" : "View details")
+                                </MudMenuItem>
                                 <MudMenuItem Icon="@Icons.Material.Filled.Edit" OnClick="@(() => OpenEditServiceDialogAsync(svc))">Edit service</MudMenuItem>
                                 <MudMenuItem Icon="@Icons.Material.Filled.PowerSettingsNew" OnClick="@(() => ToggleServiceStatusAsync(svc))">
                                     @(svc.IsActive ? "Deactivate" : "Activate")
@@ -130,10 +180,94 @@ else
                 </MudItem>
             }
         </MudGrid>
+
+        @if (_detailService is not null && group.Value.Any(s => s.Id == _detailService.Id))
+        {
+            <div style="margin-top: 16px; background: #FFFFFF; border: 1px solid rgba(184,153,104,0.3); border-radius: 18px; padding: 24px; overflow: hidden;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <div>
+                        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; font-weight: 800; color: #14201A;">Employee assignments â€” @_detailService.Name</div>
+                        <div style="font-size: 12px; color: #A09886; margin-top: 2px; font-family: 'Inter', system-ui, sans-serif;">Manage which employees perform this service and their prices</div>
+                    </div>
+                    <button @onclick="CloseDetailPanel"
+                            style="width: 28px; height: 28px; border-radius: 8px; border: 1px solid #E5DECC; background: #FAFAFB; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #6B7567; font-size: 16px; line-height: 1;">Ã—</button>
+                </div>
+
+                @if (_detailLoading)
+                {
+                    <div class="d-flex gap-3" style="flex-wrap: wrap;">
+                        @for (var i = 0; i < 3; i++) { <MudSkeleton Width="200px" Height="52px" Style="border-radius:14px;" /> }
+                    </div>
+                }
+                else if (_detailOffers.Count == 0)
+                {
+                    <div style="text-align: center; padding: 24px 0; color: #A09886; font-size: 13px; font-family: 'Inter', system-ui, sans-serif;">
+                        No employees assigned yet. Add one below.
+                    </div>
+                }
+                else
+                {
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+                        @foreach (var offer in _detailOffers)
+                        {
+                            <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #EDE8DC; border-radius: 14px; background: #FAFAFB; min-width: 220px;">
+                                <div style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #0E3D2C, #B89968); display: flex; align-items: center; justify-content: center; color: #FFF; font-size: 12px; font-weight: 700; flex-shrink: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
+                                    @(offer.EmployeeName.Length > 0 ? offer.EmployeeName[0].ToString().ToUpper() : "?")
+                                </div>
+                                <div style="flex: 1; min-width: 0;">
+                                    <div style="font-size: 13px; font-weight: 600; color: #14201A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">@offer.EmployeeName</div>
+                                    <div style="font-size: 11px; color: #B89968; font-weight: 700; font-family: 'Inter', system-ui, sans-serif;">@offer.EffectivePrice.ToString("C0") Â· @FormatDuration(offer.DurationMinutes)</div>
+                                </div>
+                                <button @onclick="@(() => RemoveOfferAsync(offer))"
+                                        title="Remove assignment"
+                                        style="width: 26px; height: 26px; border-radius: 6px; border: 1px solid #FECACA; background: #FEF2F2; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #EF4444; font-size: 14px; line-height: 1; flex-shrink: 0;">Ã—</button>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- Add offer form -->
+                <div style="border-top: 1px solid #F0EADB; padding-top: 16px; margin-top: @(_detailOffers.Count > 0 ? "0" : "8px");">
+                    <div style="font-size: 11px; font-weight: 700; color: #6B7567; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; font-family: 'Inter', system-ui, sans-serif;">Assign employee</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
+                        <div style="flex: 1; min-width: 160px;">
+                            <label style="font-size: 11px; color: #A09886; display: block; margin-bottom: 4px; font-family: 'Inter', system-ui, sans-serif;">Employee</label>
+                            <select @onchange="OnNewOfferEmployeeChanged"
+                                    style="width: 100%; padding: 9px 12px; border: 1px solid #E5DECC; border-radius: 10px; font-size: 13px; color: #14201A; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;">
+                                <option value="">Select employeeâ€¦</option>
+                                @foreach (var emp in _employees.Where(e => e.IsActive && _detailOffers.All(o => o.EmployeeId != e.Id)))
+                                {
+                                    <option value="@emp.Id">@emp.FullName</option>
+                                }
+                            </select>
+                        </div>
+                        <div style="width: 100px;">
+                            <label style="font-size: 11px; color: #A09886; display: block; margin-bottom: 4px; font-family: 'Inter', system-ui, sans-serif;">Price</label>
+                            <input type="number" min="0" step="0.01"
+                                   @bind="_newOfferPrice"
+                                   style="width: 100%; padding: 9px 10px; border: 1px solid #E5DECC; border-radius: 10px; font-size: 13px; color: #14201A; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
+                        </div>
+                        <div style="width: 90px;">
+                            <label style="font-size: 11px; color: #A09886; display: block; margin-bottom: 4px; font-family: 'Inter', system-ui, sans-serif;">Duration (min)</label>
+                            <input type="number" min="5" step="5"
+                                   @bind="_newOfferDuration"
+                                   style="width: 100%; padding: 9px 10px; border: 1px solid #E5DECC; border-radius: 10px; font-size: 13px; color: #14201A; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
+                        </div>
+                        <button @onclick="AddOfferAsync"
+                                disabled="@(_addingOffer || _newOfferEmployeeId == Guid.Empty)"
+                                style="padding: 9px 18px; border-radius: 10px; border: none; background: @(_addingOffer || _newOfferEmployeeId == Guid.Empty ? "#E5DECC" : "#0E3D2C"); color: @(_addingOffer || _newOfferEmployeeId == Guid.Empty ? "#A09886" : "#FFFFFF"); font-size: 13px; font-weight: 700; cursor: @(_addingOffer || _newOfferEmployeeId == Guid.Empty ? "default" : "pointer"); font-family: 'Inter', system-ui, sans-serif; height: 38px;">
+                            @(_addingOffer ? "Addingâ€¦" : "Add")
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
     }
 }
 
 @code {
+    [Parameter] public string? SalonSlug { get; set; }
+
     private bool _isLoading = true;
     private Guid? _selectedSalonId;
     private List<ServiceItem> _services = [];
@@ -144,6 +278,16 @@ else
     private string _statusFilter = "All";
     private string _categoryFilter = "";
     private string? _errorMessage;
+
+    // Service detail / offer panel
+    private ServiceItem? _detailService;
+    private List<BooknovaApiClient.SalonOfferDto> _detailOffers = [];
+    private List<BooknovaApiClient.EmployeeDto> _employees = [];
+    private bool _detailLoading;
+    private Guid _newOfferEmployeeId = Guid.Empty;
+    private decimal _newOfferPrice;
+    private int _newOfferDuration;
+    private bool _addingOffer;
 
     private void OnSearchInput(ChangeEventArgs e) { _search = e.Value?.ToString() ?? ""; ApplyFilter(); }
     private void SetStatusFilter(string f) { _statusFilter = f; ApplyFilter(); }
@@ -184,7 +328,7 @@ else
             var services = await Api.GetServicesAsync(salon.Id);
             if (services is null)
             {
-                _errorMessage = "Could not load services.";
+                _errorMessage = Api.LastError ?? "Unable to load services.";
                 return;
             }
 
@@ -196,6 +340,10 @@ else
             _allCategories = [.. _grouped.Keys];
             ApplyFilter();
         }
+        catch
+        {
+            _errorMessage = Api.LastError ?? "Unable to load services.";
+        }
         finally
         {
             _isLoading = false;
@@ -204,7 +352,11 @@ else
 
     private async Task OpenNewServiceDialogAsync()
     {
-        if (_selectedSalonId is null) return;
+        if (_selectedSalonId is null)
+        {
+            Snackbar.Add("Please select a salon first.", Severity.Warning);
+            return;
+        }
 
         var parameters = new DialogParameters<NewServiceDialog>
         {
@@ -238,7 +390,11 @@ else
 
     private async Task OpenEditServiceDialogAsync(ServiceItem item)
     {
-        if (_selectedSalonId is null) return;
+        if (_selectedSalonId is null)
+        {
+            Snackbar.Add("Please select a salon first.", Severity.Warning);
+            return;
+        }
 
         var parameters = new DialogParameters<NewServiceDialog>
         {
@@ -259,7 +415,7 @@ else
             return;
 
         ReplaceService(service);
-        Snackbar.Add("Service saved.", Severity.Success);
+        Snackbar.Add("Service saved successfully.", Severity.Success);
     }
 
     private async Task ToggleServiceStatusAsync(ServiceItem item)
@@ -267,7 +423,7 @@ else
         var nextStatus = !item.IsActive;
         if (!await Api.SetServiceStatusAsync(item.Id, nextStatus))
         {
-            Snackbar.Add("Could not update service status.", Severity.Error);
+            Snackbar.Add(Api.LastError ?? "Unable to update the service status.", Severity.Error);
             return;
         }
 
@@ -289,26 +445,112 @@ else
 
     private static string CategoryColor(string category) => category.ToLowerInvariant() switch
     {
-        "hair"  => "#1E1B4B",
-        "nails" => "#F59E8B",
-        "beard" => "#7C3AED",
+        "hair"  => "#0E3D2C",
+        "nails" => "#B89968",
+        "beard" => "#B89968",
         "skin"  => "#10B981",
-        "spa"   => "#3B82F6",
-        _       => "#9CA3AF"
+        "spa"   => "#B89968",
+        _       => "#A09886"
     };
 
     private static string CategoryGradient(string category) => category.ToLowerInvariant() switch
     {
-        "hair"  => "linear-gradient(180deg, #1E1B4B 0%, #7C3AED 100%)",
-        "nails" => "linear-gradient(180deg, #F59E8B 0%, #EC4899 100%)",
-        "beard" => "linear-gradient(180deg, #7C3AED 0%, #2563EB 100%)",
+        "hair"  => "linear-gradient(180deg, #072418 0%, #0E3D2C 60%, #14573F 100%)",
+        "nails" => "linear-gradient(180deg, #B89968 0%, #EC4899 100%)",
+        "beard" => "linear-gradient(180deg, #B89968 0%, #2563EB 100%)",
         "skin"  => "linear-gradient(180deg, #10B981 0%, #06B6D4 100%)",
-        "spa"   => "linear-gradient(180deg, #3B82F6 0%, #A855F7 100%)",
-        _       => "linear-gradient(180deg, #9CA3AF 0%, #6B7280 100%)"
+        "spa"   => "linear-gradient(180deg, #B89968 0%, #0E3D2C 100%)",
+        _       => "linear-gradient(180deg, #A09886 0%, #6B7567 100%)"
     };
 
-    private void ShowServiceDetails(ServiceItem service) =>
-        Snackbar.Add($"{service.Name}: {FormatDuration(service.DurationMin)} · {service.Price:C0} · {service.Category}", Severity.Info);
+    private async Task ShowServiceDetailsAsync(ServiceItem service)
+    {
+        if (_selectedSalonId is null)
+        {
+            Snackbar.Add("Please select a salon first.", Severity.Warning);
+            return;
+        }
+
+        if (_detailService?.Id == service.Id)
+        {
+            CloseDetailPanel();
+            return;
+        }
+
+        _detailService = service;
+        _detailLoading = true;
+        _newOfferEmployeeId = Guid.Empty;
+        _newOfferPrice = service.Price;
+        _newOfferDuration = service.DurationMin;
+        StateHasChanged();
+
+        var offersTask = Api.GetSalonOffersAsync(_selectedSalonId.Value, service.Id);
+        var empsTask = _employees.Count == 0
+            ? Api.GetEmployeesAsync(_selectedSalonId.Value)
+            : Task.FromResult<IList<BooknovaApiClient.EmployeeDto>?>(null);
+
+        await Task.WhenAll(offersTask, empsTask);
+
+        _detailOffers = [.. (offersTask.Result ?? [])];
+        if (empsTask.Result is { } freshEmps) _employees = [.. freshEmps];
+        _detailLoading = false;
+    }
+
+    private void CloseDetailPanel()
+    {
+        _detailService = null;
+        _detailOffers = [];
+    }
+
+    private void OnNewOfferEmployeeChanged(ChangeEventArgs e) =>
+        Guid.TryParse(e.Value?.ToString(), out _newOfferEmployeeId);
+
+    private async Task AddOfferAsync()
+    {
+        if (_selectedSalonId is null || _detailService is null)
+        {
+            Snackbar.Add("Service details are not loaded. Please reopen the service panel.", Severity.Warning);
+            return;
+        }
+        if (_newOfferEmployeeId == Guid.Empty)
+        {
+            Snackbar.Add("Please choose an employee to assign.", Severity.Warning);
+            return;
+        }
+
+        _addingOffer = true;
+        var result = await Api.CreateSalonOfferAsync(
+            _selectedSalonId.Value,
+            new BooknovaApiClient.CreateOfferRequest(_newOfferEmployeeId, _detailService.Id, _newOfferPrice, _newOfferDuration));
+        _addingOffer = false;
+
+        if (result is null)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to add the assignment.", Severity.Error);
+            return;
+        }
+
+        _detailOffers = [.. _detailOffers, result];
+        _newOfferEmployeeId = Guid.Empty;
+    }
+
+    private async Task RemoveOfferAsync(BooknovaApiClient.SalonOfferDto offer)
+    {
+        if (_selectedSalonId is null)
+        {
+            Snackbar.Add("Please select a salon first.", Severity.Warning);
+            return;
+        }
+
+        var ok = await Api.DeleteSalonOfferAsync(_selectedSalonId.Value, offer.Id);
+        if (!ok)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to remove the assignment.", Severity.Error);
+            return;
+        }
+
+        _detailOffers = _detailOffers.Where(o => o.Id != offer.Id).ToList();
+    }
 
     private static string FormatDuration(int minutes) =>
         minutes >= 60
@@ -317,3 +559,4 @@ else
 
     private sealed record ServiceItem(Guid Id, string Name, string Category, int DurationMin, decimal Price, bool IsActive);
 }
+

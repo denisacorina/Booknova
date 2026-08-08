@@ -17,8 +17,14 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
         builder.Property(c => c.BlacklistReason).HasMaxLength(500);
         builder.Property(c => c.VipLevel).HasConversion<string>().HasMaxLength(20);
 
-        builder.OwnsOne(c => c.Email, e => e.Property(x => x.Value).HasColumnName("Email").HasMaxLength(256));
+        builder.OwnsOne(c => c.Email, e =>
+        {
+            e.Property(x => x.Value).HasColumnName("Email").HasMaxLength(256);
+            e.HasIndex(x => x.Value);
+        });
         builder.OwnsOne(c => c.Phone, p => p.Property(x => x.Value).HasColumnName("Phone").HasMaxLength(20));
+
+        builder.HasIndex(c => c.TenantId);
 
         builder.HasMany(c => c.Notes)
             .WithOne()

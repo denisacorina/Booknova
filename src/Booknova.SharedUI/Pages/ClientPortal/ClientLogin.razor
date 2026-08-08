@@ -1,43 +1,181 @@
-@page "/client-portal/login"
+﻿@* Client login is not a separate route to avoid duplicate /login endpoints. *@
 @layout EmptyLayout
 @inject IAuthStateService AuthState
 @inject NavigationManager Nav
 
-<PageTitle>Client Login — Booknova</PageTitle>
+<PageTitle>Client Login — Aura</PageTitle>
 
-<div style="min-height: 100dvh; background: linear-gradient(135deg, #1E1B4B 0%, #6D28D9 60%, #F59E8B 140%); display: flex; align-items: center; justify-content: center; padding: 20px;">
-    <div style="width: 100%; max-width: 400px; background: #FFFFFF; border-radius: 24px; padding: 40px 32px; box-shadow: 0 32px 64px rgba(30,27,75,0.22);">
+<style>
+    .cp-login-root {
+        min-height: 100dvh;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .cp-login-card {
+        width: 100%;
+        max-width: 400px;
+        background: #FFFFFF;
+        border-radius: 24px;
+        padding: 40px 32px;
+        box-shadow: 0 32px 64px rgba(14,61,44,0.18);
+    }
+    .cp-login-head {
+        text-align: center;
+        margin-bottom: 32px;
+    }
+    .cp-login-logo {
+        height: 70px;
+        width: auto;
+        margin-bottom: 10px;
+    }
+    .cp-login-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cp-login-sub {
+        font-size: 14px;
+        color: #6B7567;
+        margin-top: 4px;
+    }
+    .cp-login-error {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        color: #EF4444;
+        font-size: 13px;
+        margin-bottom: 16px;
+    }
+    .cp-login-field {
+        margin-bottom: 16px;
+    }
+    .cp-login-field.last {
+        margin-bottom: 24px;
+    }
+    .cp-login-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #2F3D35;
+        display: block;
+        margin-bottom: 6px;
+    }
+    .cp-login-input {
+        width: 100%;
+        padding: 11px 14px;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 14px;
+        color: #14201A;
+        outline: none;
+        font-family: 'Inter', system-ui, sans-serif;
+        box-sizing: border-box;
+    }
+    .cp-login-submit {
+        width: 100%;
+        padding: 13px;
+        border: 1px solid rgba(232,214,172,0.28);
+        border-radius: 12px;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .cp-login-submit.loading {
+        opacity: 0.7;
+    }
+    .cp-login-links {
+        text-align: center;
+        margin-top: 20px;
+        font-size: 13px;
+        color: #6B7567;
+    }
+    .cp-login-staff-link {
+        color: #B89968;
+        text-decoration: none;
+    }
+    .cp-login-logout-wrap {
+        text-align: center;
+        margin-top: 10px;
+        font-size: 13px;
+        color: #6B7567;
+    }
+    .cp-login-logout-btn {
+        background: transparent;
+        border: none;
+        color: #EF4444;
+        cursor: pointer;
+        text-decoration: underline;
+        font-size: 13px;
+        font-family: 'Inter', system-ui, sans-serif;
+        padding: 0;
+    }
+    .cp-login-logout-btn.loading {
+        opacity: 0.7;
+    }
+    @@media (max-width: 520px) {
+        .cp-login-root {
+            padding: 12px;
+        }
+        .cp-login-card {
+            border-radius: 16px;
+            padding: 24px 18px;
+        }
+        .cp-login-logo {
+            height: 56px;
+        }
+    }
+</style>
 
-        <div style="text-align: center; margin-bottom: 32px;">
-            <img src="_content/Booknova.SharedUI/booknova_logo.png" alt="Booknova" style="height: 40px; margin-bottom: 16px;" />
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 22px; font-weight: 700; color: #111827;">Client portal</div>
-            <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">Sign in to manage your appointments</div>
+<div class="cp-login-root">
+    <div class="cp-login-card">
+
+        <div class="cp-login-head">
+            <img src="/_content/Booknova.SharedUI/logo_aura_side2.png" alt="Aura" class="cp-login-logo" />
+            <div class="cp-login-title">Client portal</div>
+            <div class="cp-login-sub">Sign in to manage your appointments</div>
         </div>
 
         @if (_error is not null)
         {
-            <div style="padding: 12px 14px; border-radius: 10px; background: #FEF2F2; border: 1px solid #FECACA; color: #EF4444; font-size: 13px; margin-bottom: 16px;">@_error</div>
+            <div class="cp-login-error">@_error</div>
         }
 
-        <div style="margin-bottom: 16px;">
-            <label style="font-size: 13px; font-weight: 600; color: #374151; display: block; margin-bottom: 6px;">Email</label>
+        <div class="cp-login-field">
+            <label class="cp-login-label">Email</label>
             <input @bind="_email" type="email" placeholder="your@email.com"
-                   style="width: 100%; padding: 11px 14px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 14px; color: #111827; outline: none; font-family: 'Inter', system-ui, sans-serif; box-sizing: border-box;" />
+                   class="cp-login-input" />
         </div>
-        <div style="margin-bottom: 24px;">
-            <label style="font-size: 13px; font-weight: 600; color: #374151; display: block; margin-bottom: 6px;">Password</label>
+        <div class="cp-login-field last">
+            <label class="cp-login-label">Password</label>
             <input @bind="_password" type="password" placeholder="••••••••"
-                   style="width: 100%; padding: 11px 14px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 14px; color: #111827; outline: none; font-family: 'Inter', system-ui, sans-serif; box-sizing: border-box;" />
+                   class="cp-login-input" />
         </div>
 
         <button @onclick="LoginAsync" disabled="@_isLoading"
-                style="width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #1E1B4B 0%, #6D28D9 70%, #F59E8B 140%); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; opacity: @(_isLoading ? "0.7" : "1");">
+                class="cp-login-submit @(_isLoading ? "loading" : "")">
             @(_isLoading ? "Signing in..." : "Sign in")
         </button>
 
-        <div style="text-align: center; margin-top: 20px; font-size: 13px; color: #6B7280;">
-            <a href="/login" style="color: #7C3AED; text-decoration: none;">Staff login</a>
+        <div class="cp-login-links">
+            <a href="/login" class="cp-login-staff-link">Staff login</a>
         </div>
+
+        @if (AuthState.IsAuthenticated)
+        {
+            <div class="cp-login-logout-wrap">
+                <button @onclick="LogoutAsync" disabled="@_isLoading"
+                        class="cp-login-logout-btn @(_isLoading ? "loading" : "")">
+                    Log out current account
+                </button>
+            </div>
+        }
     </div>
 </div>
 
@@ -49,6 +187,18 @@
 
     private async Task LoginAsync()
     {
+        _email = _email.Trim();
+        if (string.IsNullOrWhiteSpace(_email) || !_email.Contains('@'))
+        {
+            _error = "Enter a valid email address.";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_password) || _password.Length < 6)
+        {
+            _error = "Password is required.";
+            return;
+        }
+
         _isLoading = true;
         _error = null;
         try
@@ -58,6 +208,21 @@
                 Nav.NavigateTo("/client-portal/dashboard", forceLoad: true);
             else
                 _error = result.Error ?? "Invalid email or password.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task LogoutAsync()
+    {
+        _isLoading = true;
+        _error = null;
+        try
+        {
+            await AuthState.LogoutAsync();
+            Nav.NavigateTo("/login", forceLoad: true);
         }
         finally
         {

@@ -1,0 +1,286 @@
+﻿@page "/marketplace"
+@page "/manager/marketplace"
+@page "/owner/marketplace"
+@page "/superadmin/marketplace"
+@page "/manager/{SalonSlug}/marketplace"
+@page "/owner/{SalonSlug}/marketplace"
+@page "/superadmin/{SalonSlug}/marketplace"
+@layout AppLayout
+@attribute [Authorize(Roles = "SalonManager,TenantAdmin,SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Marketplace â€” Aura</PageTitle>
+
+
+<style>
+    @@media (max-width: 900px) {
+        .mp-tab-shell {
+            display: flex !important;
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            white-space: nowrap;
+        }
+        .mp-tab-shell .mp-tab-btn {
+            flex: 1 0 auto;
+        }
+    }
+</style>
+
+<!-- Hero -->
+<div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%);border-radius:20px;padding:28px 32px;margin-bottom:24px;position:relative;overflow:hidden;">
+    <div style="position:absolute;top:-50px;right:-50px;width:200px;height:200px;border-radius:50%;background:rgba(184,153,104,0.07);pointer-events:none;"></div>
+    <div style="position:relative;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B89968;margin-bottom:6px;">Discovery</div>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:26px;font-weight:800;color:#E8D6AC;line-height:1.2;">Marketplace</div>
+        <div style="font-size:13px;color:rgba(232,214,172,0.65);margin-top:6px;">Manage last-minute deals, promotions, and salon discovery</div>
+    </div>
+</div>
+
+<!-- Tab bar -->
+<div class="mp-tab-shell" style="display:inline-flex;background:linear-gradient(135deg,#F5F0E8,#EDE8DC);border-radius:12px;padding:4px;margin-bottom:20px;gap:2px;">
+    <button id="tab-promotions" onclick="document.querySelectorAll('.mp-tab-panel').forEach(p=>p.style.display='none');document.getElementById('panel-promotions').style.display='block';document.querySelectorAll('.mp-tab-btn').forEach(b=>{b.style.background='none';b.style.color='#6B7567';b.style.boxShadow='none';});this.style.background='#fff';this.style.color='#0E3D2C';this.style.boxShadow='0 1px 4px rgba(14,61,44,0.10)';"
+            style="background:#fff;color:#0E3D2C;border:none;border-radius:9px;padding:7px 18px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(14,61,44,0.10);transition:all 0.15s;" class="mp-tab-btn">
+        Promotions
+    </button>
+    <button id="tab-lastminute" onclick="document.querySelectorAll('.mp-tab-panel').forEach(p=>p.style.display='none');document.getElementById('panel-lastminute').style.display='block';document.querySelectorAll('.mp-tab-btn').forEach(b=>{b.style.background='none';b.style.color='#6B7567';b.style.boxShadow='none';});this.style.background='#fff';this.style.color='#0E3D2C';this.style.boxShadow='0 1px 4px rgba(14,61,44,0.10)';"
+            style="background:none;color:#6B7567;border:none;border-radius:9px;padding:7px 18px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s;" class="mp-tab-btn">
+        Last-minute slots
+    </button>
+    <button id="tab-discovery" onclick="document.querySelectorAll('.mp-tab-panel').forEach(p=>p.style.display='none');document.getElementById('panel-discovery').style.display='block';document.querySelectorAll('.mp-tab-btn').forEach(b=>{b.style.background='none';b.style.color='#6B7567';b.style.boxShadow='none';});this.style.background='#fff';this.style.color='#0E3D2C';this.style.boxShadow='0 1px 4px rgba(14,61,44,0.10)';"
+            style="background:none;color:#6B7567;border:none;border-radius:9px;padding:7px 18px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s;" class="mp-tab-btn">
+        Discovery
+    </button>
+</div>
+
+<!-- Promotions panel -->
+<div id="panel-promotions" class="mp-tab-panel" style="display:block;">
+
+    <!-- Create promotion card -->
+    <div style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;overflow:hidden;margin-bottom:16px;">
+        <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;display:flex;align-items:center;gap:10px;">
+            <div style="width:32px;height:32px;border-radius:10px;background:#FAF3E0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            </div>
+            <div>
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:800;color:#14201A;">Create promotion</div>
+                <div style="font-size:12px;color:#A09886;margin-top:3px;">Offer discounts to boost bookings during slow periods</div>
+            </div>
+        </div>
+        <div style="padding:20px 24px 24px;">
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;">
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Promotion title</div>
+                    <MudTextField @bind-Value="_promoTitle" Placeholder="e.g. Weekend Flash Sale" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                </div>
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Discount</div>
+                    <MudNumericField T="decimal" @bind-Value="_promoDiscount" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" Min="1" Max="100" Adornment="Adornment.End" AdornmentText="%" />
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px;">
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Salon</div>
+                    <MudSelect T="Guid" @bind-Value="_promoSalonId" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true">
+                        @foreach (var s in _salons)
+                        {
+                            <MudSelectItem Value="@s.Id">@s.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">Start date</div>
+                    <MudDatePicker Date="_promoStart" DateChanged="@(d => _promoStart = d)" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                </div>
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#2F3D35;margin-bottom:6px;">End date</div>
+                    <MudDatePicker Date="_promoEnd" DateChanged="@(d => _promoEnd = d)" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+                <MudButton Variant="Variant.Filled" OnClick="CreatePromotionAsync"
+                           Disabled="@(string.IsNullOrWhiteSpace(_promoTitle) || _promoSalonId == Guid.Empty)"
+                           Style="background:linear-gradient(135deg,#072418,#0E3D2C);color:#E8D6AC;border-radius:10px;text-transform:none;font-weight:700;padding:10px 22px;">
+                    Create promotion
+                </MudButton>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active promotions card -->
+    <div style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;overflow:hidden;">
+        <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;">
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:800;color:#14201A;">Active promotions</div>
+            <div style="font-size:12px;color:#A09886;margin-top:3px;">@_promotions.Count promotion@(_promotions.Count == 1 ? "" : "s") running</div>
+        </div>
+        <div style="padding:20px 24px 24px;">
+            @if (_promotions.Count == 0)
+            {
+                <div style="text-align:center;padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+                    <div style="width:44px;height:44px;border-radius:12px;background:#FAF3E0;display:flex;align-items:center;justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                    </div>
+                    <div style="font-size:15px;font-weight:700;color:#14201A;">No promotions yet</div>
+                    <div style="font-size:13px;color:#A09886;">Create one above to attract new clients.</div>
+                </div>
+            }
+            else
+            {
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    @foreach (var p in _promotions)
+                    {
+                        var now = DateTime.UtcNow;
+                        var isActive = p.StartsAt <= now && p.EndsAt >= now;
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #F0EADB;border-radius:12px;background:#FAFAFB;">
+                            <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
+                                <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#072418,#0E3D2C);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px;font-weight:800;color:#E8D6AC;">@((int)p.DiscountPercent)%</div>
+                                <div style="min-width:0;">
+                                    <div style="font-size:13px;font-weight:700;color:#14201A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@p.Title</div>
+                                    <div style="font-size:11px;color:#6B7567;margin-top:2px;">@p.StartsAt.ToString("d MMM") â€” @p.EndsAt.ToString("d MMM yyyy")</div>
+                                </div>
+                            </div>
+                            <span style="padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:@(isActive ? "#ECFDF5" : "#F3F4F6");color:@(isActive ? "#059669" : "#6B7567");">
+                                @(isActive ? "Live" : "Scheduled")
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Last-minute slots panel -->
+<div id="panel-lastminute" class="mp-tab-panel" style="display:none;">
+    <div style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;overflow:hidden;">
+        <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:800;color:#14201A;">Last-minute slots</div>
+                <div style="font-size:12px;color:#A09886;margin-top:3px;">Open slots in the next 6 hours</div>
+            </div>
+            <MudButton Variant="Variant.Text" OnClick="LoadLastMinuteAsync" Style="text-transform:none;font-size:12px;color:#B89968;font-weight:700;">
+                Refresh
+            </MudButton>
+        </div>
+        <div style="padding:20px 24px 24px;">
+            @if (_lastMinute.Count == 0)
+            {
+                <div style="text-align:center;padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+                    <div style="width:44px;height:44px;border-radius:12px;background:#FAF3E0;display:flex;align-items:center;justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </div>
+                    <div style="font-size:15px;font-weight:700;color:#14201A;">No last-minute slots</div>
+                    <div style="font-size:13px;color:#A09886;">No open slots available in the next 6 hours.</div>
+                </div>
+            }
+            else
+            {
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    @foreach (var slot in _lastMinute.Take(8))
+                    {
+                        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #F0EADB;border-radius:12px;background:#FAFAFB;">
+                            <div style="width:36px;height:36px;border-radius:10px;background:#FAF3E0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-size:13px;font-weight:700;color:#14201A;">@slot.FirstName @slot.LastName</div>
+                            </div>
+                            <span style="padding:3px 10px;border-radius:999px;background:#FAF3E0;color:#B89968;font-size:11px;font-weight:700;">Available</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Discovery panel -->
+<div id="panel-discovery" class="mp-tab-panel" style="display:none;">
+    <div style="background:#fff;border:1px solid #EDE8DC;border-radius:18px;overflow:hidden;">
+        <div style="padding:20px 24px;border-bottom:1px solid #F0EADB;">
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;font-weight:800;color:#14201A;">Salon discovery</div>
+            <div style="font-size:12px;color:#A09886;margin-top:3px;">Ranked by marketplace score</div>
+        </div>
+        <div style="padding:20px 24px 24px;">
+            <div style="display:flex;gap:8px;margin-bottom:14px;">
+                <MudTextField @bind-Value="_q" Placeholder="Search salonsâ€¦" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+                <MudButton Variant="Variant.Outlined" OnClick="LoadAsync"
+                           Style="border:1.5px solid #B89968;color:#B89968;border-radius:10px;text-transform:none;font-weight:700;white-space:nowrap;height:40px;align-self:center;">
+                    Search
+                </MudButton>
+            </div>
+            @if (_discovery.Count == 0)
+            {
+                <div style="text-align:center;padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+                    <div style="width:44px;height:44px;border-radius:12px;background:#E8F0EB;display:flex;align-items:center;justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                    </div>
+                    <div style="font-size:15px;font-weight:700;color:#14201A;">No salons found</div>
+                    <div style="font-size:13px;color:#A09886;">Try a different search term.</div>
+                </div>
+            }
+            else
+            {
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    @foreach (var (salon, i) in _discovery.Take(8).Select((s, i) => (s, i)))
+                    {
+                        <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #F0EADB;border-radius:12px;background:#FAFAFB;">
+                            <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#072418,#0E3D2C);font-size:12px;font-weight:800;color:#E8D6AC;display:flex;align-items:center;justify-content:center;flex-shrink:0;">@(i+1)</div>
+                            <div style="flex:1;min-width:0;font-size:13px;font-weight:600;color:#14201A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@salon.Name</div>
+                            <div style="font-size:13px;font-weight:800;color:#B89968;flex-shrink:0;">@salon.Score.ToString("F1")</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private string _q = string.Empty;
+    private List<BooknovaApiClient.SalonDto> _salons = [];
+    private List<BooknovaApiClient.MarketplaceDiscoveryDto> _discovery = [];
+    private List<BooknovaApiClient.MarketplacePromotionDto> _promotions = [];
+    private List<BooknovaApiClient.LastMinuteSlotDto> _lastMinute = [];
+    private Guid _promoSalonId;
+    private string _promoTitle = string.Empty;
+    private decimal _promoDiscount = 10;
+    private DateTime? _promoStart = DateTime.Today;
+    private DateTime? _promoEnd = DateTime.Today.AddDays(7);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _salons = [.. (await Api.GetSalonsAsync() ?? [])];
+        if (_salons.Count > 0) _promoSalonId = _salons[0].Id;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _discovery = [.. (await Api.GetMarketplaceDiscoveryAsync(_q) ?? [])];
+        _promotions = [.. (await Api.GetMarketplacePromotionsAsync() ?? [])];
+        await LoadLastMinuteAsync();
+    }
+
+    private async Task CreatePromotionAsync()
+    {
+        if (_promoSalonId == Guid.Empty || string.IsNullOrWhiteSpace(_promoTitle) || !_promoStart.HasValue || !_promoEnd.HasValue) return;
+        await Api.CreateMarketplacePromotionAsync(new(_promoSalonId, null, _promoTitle, _promoDiscount, _promoStart.Value, _promoEnd.Value));
+        Snackbar.Add("Promotion created.", Severity.Success);
+        _promoTitle = string.Empty;
+        _promoDiscount = 10;
+        await LoadAsync();
+    }
+
+    private async Task LoadLastMinuteAsync()
+    {
+        if (_promoSalonId == Guid.Empty) return;
+        var from = DateTime.UtcNow;
+        _lastMinute = [.. (await Api.GetLastMinuteSlotsAsync(_promoSalonId, from, from.AddHours(6)) ?? [])];
+    }
+}
+

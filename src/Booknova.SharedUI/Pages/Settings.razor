@@ -1,23 +1,72 @@
 @page "/settings"
+@page "/salon/settings"
+@page "/manager/settings"
+@page "/owner/settings"
+@page "/superadmin/settings"
+@page "/manager/{SalonSlug}/settings"
+@page "/owner/{SalonSlug}/settings"
+@page "/superadmin/{SalonSlug}/settings"
 @layout AppLayout
+@attribute [Authorize(Roles = "SalonManager,TenantAdmin,SuperAdmin")]
 @inject BooknovaApiClient Api
 @inject IAuthStateService AuthState
 @inject ISnackbar Snackbar
 @inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
-<PageTitle>Settings — Booknova</PageTitle>
+<PageTitle>Settings — Aura</PageTitle>
 
-<div class="d-flex justify-space-between align-center mb-5">
+<style>
+    .aura-settings-layout {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    .aura-settings-hours-row {
+        display: grid;
+        grid-template-columns: 110px 44px 1fr 16px 1fr;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 12px;
+    }
+
+    @@media (max-width: 900px) {
+        .aura-settings-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .aura-settings-hours-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<!-- Hero gradient -->
+<div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); border-radius:18px; padding:28px 32px; margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
     <div>
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Settings</div>
-        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">Manage your salon profile and account.</div>
+        <div style="font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#B89968; margin-bottom:6px;">Configuration</div>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:28px; font-weight:800; color:#fff; line-height:1.1; letter-spacing:-.01em;">Settings</div>
+        <div style="font-size:13px; color:rgba(255,255,255,0.6); margin-top:6px; font-family:'Inter',system-ui,sans-serif;">Manage your salon profile and account preferences.</div>
     </div>
+    @if (_isEditing)
+    {
+        <MudButton Variant="Variant.Filled"
+                   Disabled="@(string.IsNullOrWhiteSpace(_form.Name) || _isSaving)"
+                   OnClick="SaveAsync"
+                   Style="border-radius:10px; text-transform:none; font-weight:700; background:#B89968; color:#072418; border:none; font-family:'Inter',system-ui,sans-serif;">
+            @(_isSaving ? "Saving…" : "Save changes")
+        </MudButton>
+    }
 </div>
 
-<div style="display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start;">
+<div class="aura-settings-layout">
 
     <!-- Left nav -->
-    <nav style="display: flex; flex-direction: column; gap: 2px;">
+    <nav style="background:#fff; border:1px solid #EDE8DC; border-radius:18px; overflow:hidden; padding:8px;">
         @foreach (var nav in _sections)
         {
             var isActive = _activeSection == nav.Id;
@@ -30,104 +79,273 @@
     </nav>
 
     <!-- Content panel -->
-    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 32px; min-height: 480px;">
+    <div style="background:#fff; border:1px solid #EDE8DC; border-radius:18px; overflow:hidden; min-height:480px;">
 
         @if (_activeSection == "general")
         {
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 600; color: #111827; margin-bottom: 4px;">General</div>
-            <div style="font-size: 13px; color: #6B7280; margin-bottom: 24px;">Basic information visible to clients and staff.</div>
-
-            @if (_isLoading)
-            {
-                <MudSkeleton Width="100%" Height="56px" Class="mb-3" />
-                <MudSkeleton Width="100%" Height="100px" Class="mb-3" />
-                <MudSkeleton Width="60%" Height="56px" />
-            }
-            else
-            {
-                <MudStack Spacing="3">
-                    <MudTextField @bind-Value="_form.Name"
-                                  Label="Salon name"
-                                  Variant="Variant.Outlined"
-                                  Margin="Margin.Dense"
-                                  ReadOnly="@(!_isEditing)"
-                                  Disabled="@_isSaving" />
-
-                    <MudTextField @bind-Value="_form.Description"
-                                  Label="Description"
-                                  Variant="Variant.Outlined"
-                                  Margin="Margin.Dense"
-                                  Lines="3"
-                                  ReadOnly="@(!_isEditing)"
-                                  Disabled="@_isSaving" />
-
-                    <MudGrid Spacing="2">
-                        <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_form.Website"
-                                          Label="Website"
+            <!-- Section header -->
+            <div style="padding:20px 24px 16px; border-bottom:1px solid #F0EADB;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A;">General</div>
+                <div style="font-size:13px; color:#6B7567; margin-top:3px; font-family:'Inter',system-ui,sans-serif;">Basic information visible to clients and staff.</div>
+            </div>
+            <div style="padding:24px;">
+                @if (_isLoading)
+                {
+                    <MudSkeleton Width="100%" Height="56px" Style="border-radius:14px; margin-bottom:12px;" />
+                    <MudSkeleton Width="100%" Height="100px" Style="border-radius:14px; margin-bottom:12px;" />
+                    <MudSkeleton Width="60%" Height="56px" Style="border-radius:14px;" />
+                }
+                else
+                {
+                    <MudStack Spacing="3">
+                        <div>
+                            <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Salon name</div>
+                            <MudTextField @bind-Value="_form.Name"
                                           Variant="Variant.Outlined"
                                           Margin="Margin.Dense"
                                           ReadOnly="@(!_isEditing)"
                                           Disabled="@_isSaving" />
-                        </MudItem>
-                        <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_form.Phone"
-                                          Label="Phone"
-                                          Variant="Variant.Outlined"
-                                          Margin="Margin.Dense"
-                                          ReadOnly="@(!_isEditing)"
-                                          Disabled="@_isSaving" />
-                        </MudItem>
-                        <MudItem xs="12">
-                            <MudTextField @bind-Value="_form.ContactEmail"
-                                          Label="Contact email"
-                                          InputType="InputType.Email"
-                                          Variant="Variant.Outlined"
-                                          Margin="Margin.Dense"
-                                          ReadOnly="@(!_isEditing)"
-                                          Disabled="@_isSaving" />
-                        </MudItem>
-                    </MudGrid>
+                        </div>
 
-                    <div style="margin-top: 8px; padding: 16px; border-radius: 14px; border: 1px solid #EEF0F3; background: #FAFAFB;">
-                        <div style="font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 4px;">Advance payment</div>
-                        <div style="font-size: 12px; color: #6B7280; margin-bottom: 12px;">Default amount requested from clients before a booking is confirmed.</div>
+                        <div>
+                            <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Description</div>
+                            <MudTextField @bind-Value="_form.Description"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          Lines="3"
+                                          ReadOnly="@(!_isEditing)"
+                                          Disabled="@_isSaving" />
+                        </div>
+
                         <MudGrid Spacing="2">
-                            <MudItem xs="12" sm="5">
-                                <MudSwitch @bind-Value="_form.RequiresAdvancePayment"
-                                           Color="Color.Primary"
-                                           Disabled="@(!_isEditing || _isSaving)"
-                                           Label="Request advance payment" />
+                            <MudItem xs="12" sm="6">
+                                <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Website</div>
+                                <MudTextField @bind-Value="_form.Website"
+                                              Variant="Variant.Outlined"
+                                              Margin="Margin.Dense"
+                                              ReadOnly="@(!_isEditing)"
+                                              Disabled="@_isSaving" />
                             </MudItem>
-                            <MudItem xs="12" sm="7">
-                                <MudNumericField @bind-Value="_form.AdvancePaymentAmount"
-                                                 Label="Advance amount"
-                                                 Variant="Variant.Outlined"
-                                                 Margin="Margin.Dense"
-                                                 Min="0"
-                                                 Adornment="Adornment.Start"
-                                                 AdornmentText="€"
-                                                 ReadOnly="@(!_isEditing || !_form.RequiresAdvancePayment)"
-                                                 Disabled="@_isSaving" />
+                            <MudItem xs="12" sm="6">
+                                <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Phone</div>
+                                <MudTextField @bind-Value="_form.Phone"
+                                              Variant="Variant.Outlined"
+                                              Margin="Margin.Dense"
+                                              ReadOnly="@(!_isEditing)"
+                                              Disabled="@_isSaving" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Contact email</div>
+                                <MudTextField @bind-Value="_form.ContactEmail"
+                                              InputType="InputType.Email"
+                                              Variant="Variant.Outlined"
+                                              Margin="Margin.Dense"
+                                              ReadOnly="@(!_isEditing)"
+                                              Disabled="@_isSaving" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <div style="padding: 14px; border: 1px solid #F0EADB; border-radius: 12px; background: #FAFAFB;">
+                                    <div style="font-size: 13px; font-weight: 700; color: #14201A; margin-bottom: 8px; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">Main location coordinates</div>
+                                    <MudGrid Spacing="2">
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField @bind-Value="_form.MainLatitude"
+                                                             Label="Latitude"
+                                                             Variant="Variant.Outlined"
+                                                             Margin="Margin.Dense"
+                                                             ReadOnly="@(!_isEditing)"
+                                                             Disabled="@_isSaving"
+                                                             Step="0.000001m" />
+                                        </MudItem>
+                                        <MudItem xs="12" sm="6">
+                                            <MudNumericField @bind-Value="_form.MainLongitude"
+                                                             Label="Longitude"
+                                                             Variant="Variant.Outlined"
+                                                             Margin="Margin.Dense"
+                                                             ReadOnly="@(!_isEditing)"
+                                                             Disabled="@_isSaving"
+                                                             Step="0.000001m" />
+                                        </MudItem>
+                                    </MudGrid>
+                                    <div id="settings-location-map" style="margin-top:10px; width:100%; height:260px; border-radius:10px; overflow:hidden; border:1px solid #E5DECC;"></div>
+                                    <div style="font-size: 11px; color: #6B7567; margin-top: 6px; font-family:'Inter',system-ui,sans-serif;">Click on map or drag marker to set precise pin.</div>
+                                </div>
                             </MudItem>
                         </MudGrid>
+
+                        <div style="margin-top: 8px; padding: 16px; border-radius: 14px; border: 1px solid #F0EADB; background: #FAFAFB;">
+                            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size: 13px; font-weight: 700; color: #14201A; margin-bottom: 4px;">Advance payment</div>
+                            <div style="font-size: 12px; color: #6B7567; margin-bottom: 12px; font-family:'Inter',system-ui,sans-serif;">Default amount requested from clients before a booking is confirmed.</div>
+                            <MudGrid Spacing="2">
+                                <MudItem xs="12" sm="5">
+                                    <MudSwitch @bind-Value="_form.RequiresAdvancePayment"
+                                               Color="Color.Primary"
+                                               Disabled="@(!_isEditing || _isSaving)"
+                                               Label="Request advance payment" />
+                                </MudItem>
+                                <MudItem xs="12" sm="7">
+                                    <MudNumericField @bind-Value="_form.AdvancePaymentAmount"
+                                                     Label="Advance amount"
+                                                     Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense"
+                                                     Min="0"
+                                                     Adornment="Adornment.Start"
+                                                     AdornmentText="€"
+                                                     ReadOnly="@(!_isEditing || !_form.RequiresAdvancePayment)"
+                                                     Disabled="@_isSaving" />
+                                </MudItem>
+                            </MudGrid>
+                            <div style="margin-top:10px; font-size:11px; color:#6B7567; font-family:'Inter',system-ui,sans-serif;">
+                                Need different criteria per staff member? Use <strong>Employees</strong> and configure each employee's booking payment policy.
+                            </div>
+                        </div>
+                    </MudStack>
+
+                    <div class="d-flex gap-2 mt-4">
+                        @if (_isEditing)
+                        {
+                            <MudButton Variant="Variant.Filled"
+                                       Color="Color.Primary"
+                                       Disabled="@(string.IsNullOrWhiteSpace(_form.Name) || _isSaving)"
+                                       OnClick="SaveAsync"
+                                       Style="border-radius: 10px; text-transform: none; font-weight: 700;">
+                                @(_isSaving ? "Saving…" : "Save changes")
+                            </MudButton>
+                            <MudButton Variant="Variant.Text"
+                                       Disabled="@_isSaving"
+                                       Style="text-transform: none; color: #6B7567;"
+                                       OnClick="CancelEdit">
+                                Discard
+                            </MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Outlined"
+                                       StartIcon="@Icons.Material.Filled.Edit"
+                                       Disabled="@(_salonId is null)"
+                                       OnClick="() => _isEditing = true"
+                                       Style="border-radius: 10px; text-transform: none; font-weight: 700; border-color: #E5DECC; color: #2F3D35;">
+                                Edit profile
+                            </MudButton>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        else if (_activeSection == "hours")
+        {
+            <div style="padding:20px 24px 16px; border-bottom:1px solid #F0EADB;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A;">Working Hours</div>
+                <div style="font-size:13px; color:#6B7567; margin-top:3px; font-family:'Inter',system-ui,sans-serif;">Set opening and closing times for each day of the week (main location).</div>
+            </div>
+            <div style="padding:24px;">
+                @if (_isLoading)
+                {
+                    @for (var i = 0; i < 7; i++) { <MudSkeleton Width="100%" Height="44px" Style="border-radius:14px; margin-bottom:8px;" /> }
+                }
+                else if (_mainLocationId is null)
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">No location found. Add a location first.</MudAlert>
+                }
+                else
+                {
+                    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:20px;">
+                        @foreach (var row in _workingHours)
+                        {
+                            var r = row;
+                            <div class="aura-settings-hours-row" style="border:1px solid #@(r.IsOpen?"E5DECC":"F0EADB");background:#@(r.IsOpen?"fff":"FAFAFB");">
+                                <span style="font-size:13px;font-weight:@(r.IsOpen?"700":"500");color:#@(r.IsOpen?"14201A":"A09886");font-family:'Inter',system-ui,sans-serif;">@r.DayLabel</span>
+                                <label style="display:flex;align-items:center;justify-content:center;cursor:pointer;">
+                                    <input type="checkbox" checked="@r.IsOpen" @onchange="e => r.IsOpen = (bool)(e.Value ?? false)"
+                                           style="width:16px;height:16px;accent-color:#0E3D2C;cursor:pointer;" />
+                                </label>
+                                <input type="time" value="@r.OpensAt" @oninput="e => r.OpensAt = e.Value?.ToString() ?? r.OpensAt"
+                                       disabled="@(!r.IsOpen)"
+                                       style="padding:6px 10px;border:1px solid #E5DECC;border-radius:8px;font-size:12px;color:#14201A;font-family:'Inter',monospace;background:@(r.IsOpen?"#fff":"#F3F4F6");outline:none;width:100%;" />
+                                <span style="font-size:11px;color:#A09886;text-align:center;">–</span>
+                                <input type="time" value="@r.ClosesAt" @oninput="e => r.ClosesAt = e.Value?.ToString() ?? r.ClosesAt"
+                                       disabled="@(!r.IsOpen)"
+                                       style="padding:6px 10px;border:1px solid #E5DECC;border-radius:8px;font-size:12px;color:#14201A;font-family:'Inter',monospace;background:@(r.IsOpen?"#fff":"#F3F4F6");outline:none;width:100%;" />
+                            </div>
+                        }
+                    </div>
+
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Disabled="@_isSavingHours"
+                               OnClick="SaveWorkingHoursAsync"
+                               Style="border-radius:10px;text-transform:none;font-weight:700;">
+                        @(_isSavingHours ? "Saving…" : "Save working hours")
+                    </MudButton>
+                }
+            </div>
+        }
+
+        else if (_activeSection == "account")
+        {
+            <div style="padding:20px 24px 16px; border-bottom:1px solid #F0EADB;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A;">Account</div>
+                <div style="font-size:13px; color:#6B7567; margin-top:3px; font-family:'Inter',system-ui,sans-serif;">Your personal account and sign-in details.</div>
+            </div>
+            <div style="padding:24px;">
+                <!-- Avatar + name -->
+                <div class="d-flex align-center gap-4 mb-6">
+                    <div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #072418, #0E3D2C, #14573F); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; flex-shrink: 0;">
+                        @_accountInitials
+                    </div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-size: 16px; font-weight: 700; color: #14201A; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@_accountName</div>
+                        <div style="font-size: 13px; color: #6B7567; font-family:'Inter',system-ui,sans-serif;">@_accountEmail</div>
+                        @if (_accountRole is not null)
+                        {
+                            <div style="margin-top: 4px; display: inline-block; padding: 2px 10px; border-radius: 999px; background: #ECFDF5; color: #059669; font-size: 11px; font-weight: 700; font-family:'Inter',system-ui,sans-serif;">@_accountRole</div>
+                        }
+                    </div>
+                </div>
+
+                <MudStack Spacing="3" Class="mb-5">
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="6">
+                            <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">First name</div>
+                            <MudTextField @bind-Value="_profileForm.FirstName"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          ReadOnly="@(!_isEditingProfile)"
+                                          Disabled="@_isSavingProfile" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Last name</div>
+                            <MudTextField @bind-Value="_profileForm.LastName"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          ReadOnly="@(!_isEditingProfile)"
+                                          Disabled="@_isSavingProfile" />
+                        </MudItem>
+                    </MudGrid>
+                    <div>
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Email</div>
+                        <MudTextField @bind-Value="_accountEmail"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      ReadOnly="true"
+                                      HelperText="Email cannot be changed here." />
                     </div>
                 </MudStack>
 
-                <div class="d-flex gap-2 mt-4">
-                    @if (_isEditing)
+                <div class="d-flex gap-2 mb-6">
+                    @if (_isEditingProfile)
                     {
                         <MudButton Variant="Variant.Filled"
                                    Color="Color.Primary"
-                                   Disabled="@(string.IsNullOrWhiteSpace(_form.Name) || _isSaving)"
-                                   OnClick="SaveAsync"
-                                   Style="border-radius: 10px; text-transform: none; font-weight: 600;">
-                            @(_isSaving ? "Saving…" : "Save changes")
+                                   Disabled="@_isSavingProfile"
+                                   OnClick="SaveProfileAsync"
+                                   Style="border-radius: 10px; text-transform: none; font-weight: 700;">
+                            @(_isSavingProfile ? "Saving…" : "Save profile")
                         </MudButton>
                         <MudButton Variant="Variant.Text"
-                                   Disabled="@_isSaving"
-                                   Style="text-transform: none; color: #6B7280;"
-                                   OnClick="CancelEdit">
+                                   Disabled="@_isSavingProfile"
+                                   OnClick="CancelProfileEdit"
+                                   Style="text-transform: none; color: #6B7567;">
                             Discard
                         </MudButton>
                     }
@@ -135,170 +353,300 @@
                     {
                         <MudButton Variant="Variant.Outlined"
                                    StartIcon="@Icons.Material.Filled.Edit"
-                                   Disabled="@(_salonId is null)"
-                                   OnClick="() => _isEditing = true"
-                                   Style="border-radius: 10px; text-transform: none; font-weight: 600; border-color: #E5E7EB; color: #374151;">
+                                   OnClick="() => _isEditingProfile = true"
+                                   Style="border-radius: 10px; text-transform: none; font-weight: 700; border-color: #E5DECC; color: #2F3D35;">
                             Edit profile
                         </MudButton>
                     }
                 </div>
-            }
-        }
 
-        else if (_activeSection == "account")
-        {
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 600; color: #111827; margin-bottom: 4px;">Account</div>
-            <div style="font-size: 13px; color: #6B7280; margin-bottom: 24px;">Your personal account and sign-in details.</div>
-
-            <!-- Avatar + name -->
-            <div class="d-flex align-center gap-4 mb-6">
-                <div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #1E1B4B, #7C3AED); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; flex-shrink: 0;">
-                    @_accountInitials
-                </div>
-                <div style="flex: 1; min-width: 0;">
-                    <div style="font-size: 16px; font-weight: 600; color: #111827;">@_accountName</div>
-                    <div style="font-size: 13px; color: #6B7280;">@_accountEmail</div>
-                    @if (_accountRole is not null)
-                    {
-                        <div style="margin-top: 4px; display: inline-block; padding: 2px 10px; border-radius: 999px; background: #F5F3FF; color: #7C3AED; font-size: 11px; font-weight: 600;">@_accountRole</div>
-                    }
-                </div>
-            </div>
-
-            <!-- Edit profile form -->
-            <MudStack Spacing="3" Class="mb-5">
-                <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_profileForm.FirstName"
-                                      Label="First name"
-                                      Variant="Variant.Outlined"
-                                      Margin="Margin.Dense"
-                                      ReadOnly="@(!_isEditingProfile)"
-                                      Disabled="@_isSavingProfile" />
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_profileForm.LastName"
-                                      Label="Last name"
-                                      Variant="Variant.Outlined"
-                                      Margin="Margin.Dense"
-                                      ReadOnly="@(!_isEditingProfile)"
-                                      Disabled="@_isSavingProfile" />
-                    </MudItem>
-                </MudGrid>
-                <MudTextField @bind-Value="_accountEmail"
-                              Label="Email"
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              ReadOnly="true"
-                              HelperText="Email cannot be changed here." />
-            </MudStack>
-
-            <div class="d-flex gap-2 mb-6">
-                @if (_isEditingProfile)
-                {
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               Disabled="@_isSavingProfile"
-                               OnClick="SaveProfileAsync"
-                               Style="border-radius: 10px; text-transform: none; font-weight: 600;">
-                        @(_isSavingProfile ? "Saving…" : "Save profile")
-                    </MudButton>
-                    <MudButton Variant="Variant.Text"
-                               Disabled="@_isSavingProfile"
-                               OnClick="CancelProfileEdit"
-                               Style="text-transform: none; color: #6B7280;">
-                        Discard
-                    </MudButton>
-                }
-                else
-                {
+                <div style="border-top: 1px solid #F0EADB; padding-top: 20px; display: flex; gap: 10px;">
                     <MudButton Variant="Variant.Outlined"
-                               StartIcon="@Icons.Material.Filled.Edit"
-                               OnClick="() => _isEditingProfile = true"
-                               Style="border-radius: 10px; text-transform: none; font-weight: 600; border-color: #E5E7EB; color: #374151;">
-                        Edit profile
+                               Color="Color.Error"
+                               StartIcon="@Icons.Material.Filled.Logout"
+                               OnClick="SignOutAsync"
+                               Style="border-radius: 10px; text-transform: none; font-weight: 700;">
+                        Sign out
                     </MudButton>
-                }
-            </div>
-
-            <div style="border-top: 1px solid #EEF0F3; padding-top: 20px; display: flex; gap: 10px;">
-                <MudButton Variant="Variant.Outlined"
-                           Color="Color.Error"
-                           StartIcon="@Icons.Material.Filled.Logout"
-                           OnClick="SignOutAsync"
-                           Style="border-radius: 10px; text-transform: none; font-weight: 600;">
-                    Sign out
-                </MudButton>
+                </div>
             </div>
         }
 
         else if (_activeSection == "plan")
         {
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 600; color: #111827; margin-bottom: 4px;">Plan & billing</div>
-            <div style="font-size: 13px; color: #6B7280; margin-bottom: 24px;">Your current subscription and usage.</div>
-
-            <div style="background: #1E1B4B; color: #fff; border-radius: 16px; padding: 28px; position: relative; overflow: hidden; margin-bottom: 20px;">
-                <div style="position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; background: radial-gradient(circle, rgba(124,58,237,0.4), transparent 65%); pointer-events: none;"></div>
-                <div style="position: relative;">
-                    <div style="font-size: 11px; opacity: 0.6; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">Current plan</div>
-                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 24px; font-weight: 700;">Studio</div>
-                    <div style="font-size: 13px; opacity: 0.7; margin-top: 4px; line-height: 1.5;">Unlimited bookings · 1 salon · 10 employees</div>
-                </div>
+            <div style="padding:20px 24px 16px; border-bottom:1px solid #F0EADB;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A;">Plan &amp; billing</div>
+                <div style="font-size:13px; color:#6B7567; margin-top:3px; font-family:'Inter',system-ui,sans-serif;">Your current subscription and usage.</div>
             </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px;">
-                @foreach (var (label, included) in new (string, bool)[] {
-                    ("Custom domain", true), ("White-label emails", true),
-                    ("Online booking page", true), ("White-label mobile app", false),
-                    ("API access", false), ("Priority support", false) })
+            <div style="padding:24px;">
+                @if (_subscription is null)
                 {
-                    <div class="d-flex align-center gap-2" style="font-size: 13px; color: @(included ? "#111827" : "#9CA3AF");">
-                        @if (included)
+                    <MudSkeleton Height="90px" Style="border-radius:16px; margin-bottom:20px;" />
+                    <MudSkeleton Height="120px" Style="border-radius:14px;" />
+                }
+                else
+                {
+                    <div style="background: linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); color: #fff; border-radius: 16px; padding: 28px; position: relative; overflow: hidden; margin-bottom: 20px;">
+                        <div style="position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; background: radial-gradient(circle, rgba(184,153,104,0.35), transparent 65%); pointer-events: none;"></div>
+                        <div style="position: relative;">
+                            <div style="font-size: 11px; opacity: 0.6; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; font-family:'Inter',system-ui,sans-serif;">Current plan</div>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 24px; font-weight: 800;">@_subscription.Plan</div>
+                                @if (!_subscription.IsActive)
+                                {
+                                    <span style="font-size:11px; background:rgba(220,38,38,.25); color:#FCA5A5; padding:3px 10px; border-radius:20px; font-weight:700;">EXPIRED</span>
+                                }
+                            </div>
+                            @if (_subscription.ExpiresAt.HasValue)
+                            {
+                                <div style="font-size: 13px; opacity: 0.7; margin-top: 4px; font-family:'Inter',system-ui,sans-serif;">
+                                    @(_subscription.IsActive ? "Renews" : "Expired") @_subscription.ExpiresAt.Value.ToString("MMMM d, yyyy")
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px;">
+                        @foreach (var f in _subscription.Features)
                         {
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                            <div class="d-flex align-center gap-2" style="font-size: 13px; color: @(f.Included ? "#14201A" : "#A09886"); font-family:'Inter',system-ui,sans-serif;">
+                                @if (f.Included)
+                                {
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                                }
+                                else
+                                {
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                                }
+                                @f.Label
+                            </div>
+                        }
+                    </div>
+
+                    @if (_subscription.Plan is "Free" or "Starter")
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                   Style="border-radius: 10px; text-transform: none; font-weight: 700;">
+                            Upgrade plan
+                        </MudButton>
+                    }
+                }
+            </div>
+        }
+
+        else if (_activeSection == "gdpr")
+        {
+            <div style="padding:20px 24px 16px; border-bottom:1px solid #F0EADB;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A;">Privacy &amp; data</div>
+                <div style="font-size:13px; color:#6B7567; margin-top:3px; font-family:'Inter',system-ui,sans-serif;">GDPR controls — export, manage, and delete your data.</div>
+            </div>
+            <div style="padding:24px;">
+                <!-- Data Export -->
+                <div style="border: 1px solid #E5DECC; border-radius: 14px; padding: 20px; margin-bottom: 16px; background:#fff;">
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-weight: 700; color: #14201A; margin-bottom: 4px;">Download your data</div>
+                    <div style="font-size: 13px; color: #6B7567; margin-bottom: 14px; font-family:'Inter',system-ui,sans-serif;">Export all personal data associated with your account as a JSON file.</div>
+                    <button style="padding:10px 20px; border-radius:10px; border:1px solid #B89968; background:#fff; color:#0E3D2C; font-size:13px; font-weight:700; cursor:pointer; font-family:'Inter',system-ui,sans-serif;"
+                            @onclick="ExportDataAsync" disabled="@_isExportingData">
+                        @if (_isExportingData)
+                        {
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
                         }
                         else
                         {
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                            <span>Export data</span>
                         }
-                        @label
-                    </div>
-                }
-            </div>
+                    </button>
+                    @if (_exportJson is not null)
+                    {
+                        <div style="margin-top:14px;">
+                            <div style="font-size:12px; color:#059669; font-weight:700; margin-bottom:8px; font-family:'Inter',system-ui,sans-serif;">Data ready — copy or save the JSON below.</div>
+                            <textarea readonly style="width:100%; height:120px; font-size:11px; font-family:monospace; border:1px solid #E5DECC; border-radius:8px; padding:8px; resize:vertical; color:#374151; background:#F9FAFB;">@_exportJson</textarea>
+                        </div>
+                    }
+                </div>
 
-            <MudButton Variant="Variant.Filled"
-                       Color="Color.Primary"
-                       Style="border-radius: 10px; text-transform: none; font-weight: 600;">
-                Upgrade to Atelier
-            </MudButton>
+                <!-- Consent -->
+                <div style="border: 1px solid #E5DECC; border-radius: 14px; padding: 20px; margin-bottom: 16px; background:#fff;">
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-weight: 700; color: #14201A; margin-bottom: 4px;">Consent preferences</div>
+                    <div style="font-size: 13px; color: #6B7567; margin-bottom: 16px; font-family:'Inter',system-ui,sans-serif;">Manage what data we may use for marketing and personalisation.</div>
+                    <div style="display:flex; flex-direction:column; gap:12px;">
+                        @foreach (var c in _consents)
+                        {
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                                <div>
+                                    <div style="font-size:13px; font-weight:700; color:#14201A; font-family:'Inter',system-ui,sans-serif;">@c.Label</div>
+                                    <div style="font-size:12px; color:#6B7567; font-family:'Inter',system-ui,sans-serif;">@c.Description</div>
+                                </div>
+                                <MudSwitch @bind-Value="c.Granted" Color="Color.Primary" />
+                            </div>
+                        }
+                    </div>
+                    <div style="margin-top:14px;">
+                        <button style="padding:10px 20px; border-radius:10px; border:none; background:#0E3D2C; color:#fff; font-size:13px; font-weight:700; cursor:pointer; font-family:'Inter',system-ui,sans-serif;"
+                                @onclick="SaveConsentsAsync" disabled="@_isSavingConsents">
+                            @(_isSavingConsents ? "Saving…" : "Save preferences")
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danger zone -->
+                <div style="border: 1px solid #FCA5A5; border-left:4px solid #EF4444; border-radius: 14px; padding: 20px; background:#FFFBFB;">
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-weight: 700; color: #DC2626; margin-bottom: 4px;">Delete account</div>
+                    <div style="font-size: 13px; color: #6B7567; margin-bottom: 14px; font-family:'Inter',system-ui,sans-serif;">
+                        Permanently delete your account and all personal data. This action is irreversible.
+                        Historical booking records required for legal compliance may be retained.
+                    </div>
+                    @if (!_showDeleteConfirm)
+                    {
+                        <button style="padding:10px 20px; border-radius:10px; border:1px solid #FCA5A5; background:#FEF2F2; color:#DC2626; font-size:13px; font-weight:700; cursor:pointer; font-family:'Inter',system-ui,sans-serif;"
+                                @onclick="() => _showDeleteConfirm = true">
+                            Delete my account
+                        </button>
+                    }
+                    else
+                    {
+                        <div style="background:#FEF2F2; border:1px solid #FECACA; border-radius:12px; padding:16px; margin-bottom:14px;">
+                            <div style="font-weight:700; color:#DC2626; margin-bottom:6px; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">Are you sure?</div>
+                            <div style="font-size:13px; color:#374151; margin-bottom:12px; font-family:'Inter',system-ui,sans-serif;">Type <strong>DELETE</strong> to confirm.</div>
+                            <MudTextField @bind-Value="_deleteConfirmText" Placeholder="Type DELETE" Variant="Variant.Outlined"
+                                          Margin="Margin.Dense" Style="max-width:200px;" />
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button style="padding:10px 20px; border-radius:10px; border:none; background:#DC2626; color:#fff; font-size:13px; font-weight:700; cursor:pointer; font-family:'Inter',system-ui,sans-serif;"
+                                    @onclick="DeleteAccountAsync" disabled="@(_deleteConfirmText != "DELETE" || _isDeletingAccount)">
+                                @if (_isDeletingAccount) { <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" /> }
+                                else { <span>Confirm delete</span> }
+                            </button>
+                            <button style="padding:10px 20px; border-radius:10px; border:1px solid #E5E7EB; background:#fff; color:#374151; font-size:13px; font-weight:700; cursor:pointer; font-family:'Inter',system-ui,sans-serif;"
+                                    @onclick="() => { _showDeleteConfirm = false; _deleteConfirmText = string.Empty; }">
+                                Cancel
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
         }
 
         else if (_activeSection == "notifications")
         {
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 600; color: #111827; margin-bottom: 4px;">Notifications</div>
-            <div style="font-size: 13px; color: #6B7280; margin-bottom: 24px;">Control when and how you receive alerts.</div>
+            <div style="padding:20px 24px 16px; border-bottom:1px solid #F0EADB;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A;">Notifications</div>
+                <div style="font-size:13px; color:#6B7567; margin-top:3px; font-family:'Inter',system-ui,sans-serif;">Control when and how you receive alerts.</div>
+            </div>
+            <div style="padding:24px;">
+                @if (_notifPrefsError is not null)
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4">@_notifPrefsError</MudAlert>
+                }
 
-            @foreach (var notif in _notifications)
-            {
-                <div class="d-flex justify-space-between align-center py-3" style="border-bottom: 1px solid #EEF0F3;">
-                    <div>
-                        <div style="font-size: 13px; font-weight: 600; color: #111827;">@notif.Label</div>
-                        <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">@notif.Description</div>
+                <div style="margin-bottom: 18px; padding: 14px 16px; border-radius: 14px; border: 1px solid #E5DECC; background: #FAFAFB;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                        <div>
+                            <div style="font-size:13px; font-weight:700; color:#14201A; font-family:'Plus Jakarta Sans',system-ui,sans-serif;">Reminder scheduler</div>
+                            <div style="font-size:12px; color:#6B7567; margin-top:2px; font-family:'Inter',system-ui,sans-serif;">Generate due 24h/2h reminders immediately.</div>
+                        </div>
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Secondary"
+                                   Disabled="@_isRunningReminders"
+                                   OnClick="RunRemindersNowAsync"
+                                   Style="border-radius: 10px; text-transform: none; font-weight: 700;">
+                            @(_isRunningReminders ? "Running..." : "Run reminders now")
+                        </MudButton>
                     </div>
-                    <MudSwitch @bind-Value="notif.Enabled" Color="Color.Secondary" />
+                    @if (_lastReminderRunAtUtc.HasValue)
+                    {
+                        <div style="font-size:12px; color:#6B7567; margin-top:8px; font-family:'Inter',system-ui,sans-serif;">
+                            Last run: @_lastReminderRunAtUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
+                            · created @_lastReminderCreated reminder(s)
+                        </div>
+                    }
                 </div>
-            }
+
+                @if (_reminderRuns.Count > 0)
+                {
+                    <div style="border: 1px solid #F0EADB; border-radius: 14px; overflow: hidden; margin-bottom: 18px;">
+                        <div style="padding:10px 14px; background:#FAFAFB; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:12px; font-weight:800; color:#2F3D35; border-bottom:1px solid #F0EADB;">Recent reminder runs</div>
+                        @foreach (var run in _reminderRuns.Take(10))
+                        {
+                            <div style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #F0EADB;font-family:'Inter',system-ui,sans-serif;">
+                                <div style="font-size:12px;color:#6B7567;">@run.ExecutedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</div>
+                                <div style="font-size:12px;font-weight:700;color:#14201A;">@run.Created created</div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @foreach (var notif in _notifications)
+                {
+                    <div class="d-flex justify-space-between align-center py-3" style="border-bottom: 1px solid #F0EADB;">
+                        <div>
+                            <div style="font-size: 13px; font-weight: 700; color: #14201A; font-family:'Inter',system-ui,sans-serif;">@notif.Label</div>
+                            <div style="font-size: 12px; color: #6B7567; margin-top: 2px; font-family:'Inter',system-ui,sans-serif;">@notif.Description</div>
+                        </div>
+                        <MudSwitch @bind-Value="notif.Enabled" Color="Color.Secondary" />
+                    </div>
+                }
+
+                <div class="d-flex gap-2 mt-4">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Disabled="@_isSavingNotifPrefs"
+                               OnClick="SaveNotifPrefsAsync"
+                               Style="border-radius: 10px; text-transform: none; font-weight: 700;">
+                        @(_isSavingNotifPrefs ? "Saving…" : "Save preferences")
+                    </MudButton>
+                </div>
+            </div>
+        }
+        else if (_activeSection == "features")
+        {
+            <div style="padding:20px 24px 16px; border-bottom:1px solid #F0EADB;">
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A;">Feature Access</div>
+                <div style="font-size:13px; color:#6B7567; margin-top:3px; font-family:'Inter',system-ui,sans-serif;">Enable or disable optional modules for your salon team.</div>
+            </div>
+            <div style="padding:24px;">
+                @if (_notifPrefsError is not null)
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4">@_notifPrefsError</MudAlert>
+                }
+
+                @foreach (var feature in _featureToggles)
+                {
+                    <div class="d-flex justify-space-between align-center py-3" style="border-bottom: 1px solid #F0EADB;">
+                        <div>
+                            <div style="font-size: 13px; font-weight: 700; color: #14201A; font-family:'Inter',system-ui,sans-serif;">@feature.Label</div>
+                            <div style="font-size: 12px; color: #6B7567; margin-top: 2px; font-family:'Inter',system-ui,sans-serif;">@feature.Description</div>
+                        </div>
+                        <MudSwitch @bind-Value="feature.Enabled" Color="Color.Secondary" />
+                    </div>
+                }
+
+                <div class="d-flex gap-2 mt-4">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Disabled="@_isSavingNotifPrefs"
+                               OnClick="SaveNotifPrefsAsync"
+                               Style="border-radius: 10px; text-transform: none; font-weight: 700;">
+                        @(_isSavingNotifPrefs ? "Saving..." : "Save feature toggles")
+                    </MudButton>
+                </div>
+            </div>
         }
 
     </div>
 </div>
 
 @code {
+    [Parameter] public string? SalonSlug { get; set; }
+
     private bool _isLoading = true;
     private bool _isEditing;
     private bool _isSaving;
     private Guid? _salonId;
+    private Guid? _mainLocationId;
     private string _activeSection = "general";
+    private IJSObjectReference? _locationMapModule;
+    private DotNetObjectReference<Settings>? _locationPickerRef;
 
     private readonly SalonForm _form = new();
     private SalonForm _snapshot = new();
@@ -309,6 +657,51 @@
     private string? _accountRole;
     private bool _isEditingProfile;
     private bool _isSavingProfile;
+    private bool _isRunningReminders;
+    private DateTime? _lastReminderRunAtUtc;
+    private int _lastReminderCreated;
+    private List<BooknovaApiClient.ReminderRunDto> _reminderRuns = [];
+    private bool _isSavingNotifPrefs;
+    private string? _notifPrefsError;
+
+    // Working hours state
+    private List<WorkingHoursRow> _workingHours = [];
+    private bool _isSavingHours;
+
+    // Plan & billing
+    private BooknovaApiClient.SubscriptionDto? _subscription;
+
+    // GDPR state
+    private bool _isExportingData;
+    private string? _exportJson;
+    private bool _isSavingConsents;
+    private bool _showDeleteConfirm;
+    private string _deleteConfirmText = string.Empty;
+    private bool _isDeletingAccount;
+
+    private sealed class ConsentItem
+    {
+        public required string Key         { get; init; }
+        public required string Label       { get; init; }
+        public required string Description { get; init; }
+        public bool Granted { get; set; }
+    }
+
+    private readonly List<ConsentItem> _consents =
+    [
+        new() { Key = "marketing",       Label = "Marketing communications", Description = "Promotional emails, offers, and newsletters",  Granted = false },
+        new() { Key = "personalisation", Label = "Personalisation",          Description = "Tailored recommendations based on your history", Granted = true  },
+        new() { Key = "analytics",       Label = "Analytics",                Description = "Anonymous usage data to improve the product",   Granted = true  },
+    ];
+
+    private sealed class WorkingHoursRow
+    {
+        public DayOfWeek Day    { get; init; }
+        public string DayLabel  { get; init; } = "";
+        public bool IsOpen      { get; set; }
+        public string OpensAt   { get; set; } = "09:00";
+        public string ClosesAt  { get; set; } = "19:00";
+    }
 
     private sealed class ProfileForm
     {
@@ -323,13 +716,17 @@
     private readonly List<NavSection> _sections =
     [
         new("general",       "General",        SvgIcon("settings")),
+        new("hours",         "Working hours",  SvgIcon("clock")),
         new("account",       "Account",        SvgIcon("user")),
         new("plan",          "Plan & billing", SvgIcon("money")),
         new("notifications", "Notifications",  SvgIcon("bell")),
+        new("features",      "Feature access", SvgIcon("toggle")),
+        new("gdpr",          "Privacy & data", SvgIcon("shield")),
     ];
 
     private class NotificationSetting
     {
+        public required string Key         { get; init; }
         public required string Label       { get; init; }
         public required string Description { get; init; }
         public bool Enabled { get; set; }
@@ -337,18 +734,34 @@
 
     private readonly List<NotificationSetting> _notifications =
     [
-        new() { Label = "New booking",       Description = "When a client makes a new booking",       Enabled = true  },
-        new() { Label = "Booking cancelled", Description = "When a booking is cancelled",             Enabled = true  },
-        new() { Label = "Daily summary",     Description = "Morning briefing with today's schedule",  Enabled = true  },
-        new() { Label = "No-show alert",     Description = "When a client doesn't show up",           Enabled = true  },
-        new() { Label = "Review received",   Description = "When a client leaves a review",           Enabled = false },
-        new() { Label = "Low utilisation",   Description = "When daily bookings drop below 50%",      Enabled = false },
+        new() { Key = "admin_notif_new_booking",        Label = "New booking",       Description = "When a client makes a new booking",       Enabled = true  },
+        new() { Key = "admin_notif_booking_cancelled",  Label = "Booking cancelled", Description = "When a booking is cancelled",             Enabled = true  },
+        new() { Key = "admin_notif_daily_summary",      Label = "Daily summary",     Description = "Morning briefing with today's schedule",  Enabled = true  },
+        new() { Key = "admin_notif_no_show",            Label = "No-show alert",     Description = "When a client doesn't show up",           Enabled = true  },
+        new() { Key = "admin_notif_review_received",    Label = "Review received",   Description = "When a client leaves a review",           Enabled = false },
+        new() { Key = "admin_notif_low_utilisation",    Label = "Low utilisation",   Description = "When daily bookings drop below 50%",      Enabled = false },
+    ];
+
+    private readonly List<NotificationSetting> _featureToggles =
+    [
+        new() { Key = "feature_marketing",        Label = "Marketing",         Description = "Campaign creation, scheduling, and audience tools", Enabled = true },
+        new() { Key = "feature_marketplace",      Label = "Marketplace",       Description = "Promotions, last-minute slots, and discovery surfaces", Enabled = true },
+        new() { Key = "feature_academy",          Label = "Academy",           Description = "Training courses, enrollment, and certification workflows", Enabled = true },
+        new() { Key = "feature_reviews",          Label = "Reviews",           Description = "Review moderation and sentiment monitoring", Enabled = true },
+        new() { Key = "feature_advanced_booking", Label = "Advanced booking",  Description = "Waitlist, queue, recurring templates, and group bookings", Enabled = true },
+        new() { Key = "feature_loyalty",          Label = "Loyalty",           Description = "Wallets, points, referrals, and retention modules", Enabled = true },
+        new() { Key = "feature_packages",         Label = "Packages",          Description = "Session packages, freezes, and package bookings", Enabled = true },
+        new() { Key = "feature_reports",          Label = "Reports",           Description = "Business and performance reporting pages", Enabled = true },
+        new() { Key = "feature_white_label",      Label = "White label",       Description = "Branding, domain, and white-label controls", Enabled = true },
+        new() { Key = "feature_import_migration", Label = "Import migration",  Description = "Bulk migration, validation sessions, and rollback tools", Enabled = true },
+        new() { Key = "feature_salon_preview",    Label = "Salon preview",     Description = "Public storefront preview and demo page", Enabled = true },
+        new() { Key = "feature_audit_logs",       Label = "Audit logs",        Description = "Security/event audit history and traceability", Enabled = true },
     ];
 
     protected override async Task OnInitializedAsync()
     {
         LoadAccountInfo();
-        await LoadSalonAsync();
+        await Task.WhenAll(LoadSalonAsync(), LoadReminderRunsAsync(), LoadNotifPrefsAsync(), LoadSubscriptionAsync());
     }
 
     private void LoadAccountInfo()
@@ -393,7 +806,7 @@
             var ok = await Api.UpdateProfileAsync(first, last);
             if (!ok)
             {
-                Snackbar.Add("Profile could not be updated. Please try again.", Severity.Error);
+                Snackbar.Add(Api.LastError ?? "Unable to update the profile. Please try again.", Severity.Error);
                 return;
             }
 
@@ -417,11 +830,19 @@
         {
             var salons = await Api.GetSalonsAsync();
             var salon  = salons?.FirstOrDefault();
-            if (salon is null) return;
+            if (salon is null)
+            {
+                Snackbar.Add(Api.LastError ?? "No salon found for this account.", Severity.Warning);
+                return;
+            }
 
             _salonId = salon.Id;
             var profile = await Api.GetSalonProfileAsync(salon.Id);
-            if (profile is null) return;
+            if (profile is null)
+            {
+                Snackbar.Add(Api.LastError ?? "Unable to load salon profile.", Severity.Error);
+                return;
+            }
 
             _form.Name         = profile.Name;
             _form.Description  = profile.Description  ?? "";
@@ -430,7 +851,29 @@
             _form.ContactEmail = profile.ContactEmail  ?? "";
             _form.RequiresAdvancePayment = profile.RequiresAdvancePayment;
             _form.AdvancePaymentAmount = profile.AdvancePaymentAmount;
+            var mainLocation = profile.Locations.FirstOrDefault(x => x.IsMainLocation) ?? profile.Locations.FirstOrDefault();
+            _mainLocationId = mainLocation?.Id;
+            _form.MainLatitude = mainLocation?.Latitude;
+            _form.MainLongitude = mainLocation?.Longitude;
             _snapshot = _form.Clone();
+
+            var orderedDays = new[] {
+                DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+            };
+            var existingWh = mainLocation?.WorkingHours ?? [];
+            _workingHours = orderedDays.Select(day =>
+            {
+                var wh = existingWh.FirstOrDefault(h => h.Day == day);
+                return new WorkingHoursRow
+                {
+                    Day = day,
+                    DayLabel = day.ToString(),
+                    IsOpen = wh?.IsOpen ?? (day != DayOfWeek.Sunday),
+                    OpensAt = wh is { IsOpen: true } ? wh.OpensAt.ToString("HH:mm") : "09:00",
+                    ClosesAt = wh is { IsOpen: true } ? wh.ClosesAt.ToString("HH:mm") : "19:00",
+                };
+            }).ToList();
         }
         finally
         {
@@ -440,7 +883,16 @@
 
     private async Task SaveAsync()
     {
-        if (_salonId is null || string.IsNullOrWhiteSpace(_form.Name)) return;
+        if (_salonId is null)
+        {
+            Snackbar.Add("No salon selected. Please refresh and try again.", Severity.Warning);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_form.Name))
+        {
+            Snackbar.Add("Salon name is required.", Severity.Warning);
+            return;
+        }
         _isSaving = true;
         try
         {
@@ -458,8 +910,19 @@
 
             if (updated is null)
             {
-                Snackbar.Add("Could not save changes. Please try again.", Severity.Error);
+                Snackbar.Add(Api.LastError ?? "Unable to save the changes. Please try again.", Severity.Error);
                 return;
+            }
+
+            if (_mainLocationId.HasValue)
+            {
+                var coordinatesSaved = await Api.UpdateSalonLocationCoordinatesAsync(
+                    _salonId.Value,
+                    _mainLocationId.Value,
+                    _form.MainLatitude,
+                    _form.MainLongitude);
+                if (!coordinatesSaved)
+                    Snackbar.Add(Api.LastError ?? "Profile was saved, but location coordinates could not be saved.", Severity.Warning);
             }
 
             _snapshot = _form.Clone();
@@ -479,7 +942,37 @@
         _form.Website      = _snapshot.Website;
         _form.Phone        = _snapshot.Phone;
         _form.ContactEmail = _snapshot.ContactEmail;
+        _form.MainLatitude = _snapshot.MainLatitude;
+        _form.MainLongitude = _snapshot.MainLongitude;
         _isEditing = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isLoading) return;
+
+        _locationMapModule ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import",
+            "./_content/Booknova.SharedUI/js/settingsLocationPicker.js");
+        _locationPickerRef ??= DotNetObjectReference.Create(this);
+
+        await _locationMapModule.InvokeVoidAsync(
+            "renderLocationPicker",
+            _locationPickerRef,
+            _form.MainLatitude,
+            _form.MainLongitude,
+            _isEditing);
+    }
+
+    [JSInvokable]
+    public Task UpdateCoordinatesFromMap(decimal latitude, decimal longitude)
+    {
+        if (!_isEditing) return Task.CompletedTask;
+
+        _form.MainLatitude = Math.Round(latitude, 6);
+        _form.MainLongitude = Math.Round(longitude, 6);
+        StateHasChanged();
+        return Task.CompletedTask;
     }
 
     private async Task SignOutAsync()
@@ -488,11 +981,170 @@
         Nav.NavigateTo("/login", forceLoad: true);
     }
 
+    private async Task RunRemindersNowAsync()
+    {
+        _isRunningReminders = true;
+        try
+        {
+            var result = await Api.RunReminderSchedulerAsync();
+            if (result is null)
+            {
+                Snackbar.Add(Api.LastError ?? "Unable to run reminders.", Severity.Error);
+                return;
+            }
+
+            _lastReminderRunAtUtc = result.ExecutedAtUtc;
+            _lastReminderCreated = result.Created;
+            await LoadReminderRunsAsync();
+            Snackbar.Add($"Reminder run complete. Created {result.Created} reminder(s).", Severity.Success);
+        }
+        finally
+        {
+            _isRunningReminders = false;
+        }
+    }
+
+    private async Task LoadReminderRunsAsync()
+    {
+        var items = await Api.GetReminderRunsAsync();
+        _reminderRuns = [.. (items ?? [])];
+    }
+
+    private async Task SaveWorkingHoursAsync()
+    {
+        if (_salonId is null || _mainLocationId is null)
+        {
+            Snackbar.Add("Main location is missing. Unable to save working hours.", Severity.Warning);
+            return;
+        }
+        _isSavingHours = true;
+        try
+        {
+            var entries = _workingHours.Select(row =>
+            {
+                TimeOnly.TryParse(row.OpensAt, out var opens);
+                TimeOnly.TryParse(row.ClosesAt, out var closes);
+                return new BooknovaApiClient.SetWorkingHoursRequest(row.Day, row.IsOpen, opens, closes);
+            }).ToList();
+
+            var ok = await Api.SetLocationWorkingHoursAsync(_salonId.Value, _mainLocationId.Value, entries);
+            if (ok) Snackbar.Add("Working hours saved.", Severity.Success);
+            else    Snackbar.Add(Api.LastError ?? "Unable to save working hours. Please try again.", Severity.Error);
+        }
+        finally { _isSavingHours = false; }
+    }
+
+    private async Task LoadNotifPrefsAsync()
+    {
+        var prefs = await Api.GetAdminNotifPrefsAsync();
+        if (prefs is null)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to load notification preferences.", Severity.Warning);
+            return;
+        }
+        foreach (var notif in _notifications)
+        {
+            if (prefs.TryGetValue(notif.Key, out var val))
+                notif.Enabled = val;
+        }
+        foreach (var feature in _featureToggles)
+        {
+            if (prefs.TryGetValue(feature.Key, out var val))
+                feature.Enabled = val;
+        }
+    }
+
+    private async Task SaveNotifPrefsAsync()
+    {
+        _isSavingNotifPrefs = true;
+        _notifPrefsError = null;
+        try
+        {
+            var dict = _notifications.ToDictionary(n => n.Key, n => n.Enabled);
+            foreach (var feature in _featureToggles)
+                dict[feature.Key] = feature.Enabled;
+            var ok = await Api.SaveAdminNotifPrefsAsync(dict);
+            if (!ok)
+            {
+                _notifPrefsError = Api.LastError ?? "Unable to save notification preferences. Please try again.";
+                return;
+            }
+            Snackbar.Add("Settings saved. Navigation access updated.", Severity.Success);
+            var cleanPath = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/');
+            Nav.NavigateTo($"{cleanPath}?prefs={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", replace: true);
+        }
+        finally { _isSavingNotifPrefs = false; }
+    }
+
+    private async Task LoadSubscriptionAsync()
+    {
+        _subscription = await Api.GetSubscriptionAsync();
+    }
+
+    private async Task ExportDataAsync()
+    {
+        _isExportingData = true;
+        _exportJson = null;
+        try
+        {
+            var clientId = AuthState.User?.FindFirst("clientId")?.Value;
+            if (clientId is null || !Guid.TryParse(clientId, out var cid))
+            {
+                Snackbar.Add("No client profile linked to this account.", Severity.Warning);
+                return;
+            }
+            var export = await Api.ExportClientDataAsync(cid);
+            if (export is null) { Snackbar.Add(Api.LastError ?? "Unable to export data. Please try again.", Severity.Error); return; }
+            _exportJson = System.Text.Json.JsonSerializer.Serialize(export, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        }
+        finally { _isExportingData = false; }
+    }
+
+    private Task SaveConsentsAsync()
+    {
+        _isSavingConsents = true;
+        // Consent persistence endpoint is not implemented yet.
+        _isSavingConsents = false;
+        Snackbar.Add("Consent preferences are not yet connected to backend persistence.", Severity.Warning);
+        return Task.CompletedTask;
+    }
+
+    private async Task DeleteAccountAsync()
+    {
+        if (_deleteConfirmText != "DELETE")
+        {
+            Snackbar.Add("Type DELETE to confirm account deletion.", Severity.Warning);
+            return;
+        }
+        var clientId = AuthState.User?.FindFirst("clientId")?.Value;
+        if (clientId is null || !Guid.TryParse(clientId, out var cid))
+        {
+            Snackbar.Add("No client profile linked to this account.", Severity.Warning);
+            return;
+        }
+        _isDeletingAccount = true;
+        try
+        {
+            var ok = await Api.DeleteClientAccountAsync(cid);
+            if (ok)
+            {
+                Snackbar.Add("Account deletion requested. You will be signed out.", Severity.Info);
+                await Task.Delay(2000);
+                await SignOutAsync();
+            }
+            else
+            {
+                Snackbar.Add(Api.LastError ?? "Unable to delete the account. Please contact support.", Severity.Error);
+            }
+        }
+        finally { _isDeletingAccount = false; }
+    }
+
     private static string NavButtonStyle(bool isActive) =>
         "display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; font-size: 13px; " +
-        $"border: {(isActive ? "1px solid #E5E7EB" : "1px solid transparent")}; " +
+        $"border: {(isActive ? "1px solid #E5DECC" : "1px solid transparent")}; " +
         $"background: {(isActive ? "#FFFFFF" : "transparent")}; " +
-        $"font-weight: {(isActive ? "600" : "500")}; color: {(isActive ? "#111827" : "#374151")}; " +
+        $"font-weight: {(isActive ? "700" : "500")}; color: {(isActive ? "#14201A" : "#2F3D35")}; " +
         "cursor: pointer; text-align: left; width: 100%; font-family: 'Inter', system-ui, sans-serif;";
 
     private static string SvgIcon(string name) => name switch
@@ -501,6 +1153,9 @@
         "user"     => """<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>""",
         "money"    => """<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>""",
         "bell"     => """<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2.5h-15L6 16z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></svg>""",
+        "clock"    => """<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/></svg>""",
+        "toggle"   => """<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="9" cy="12" r="2.2"/></svg>""",
+        "shield"   => """<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M12 3 5 6v6c0 5 3.5 8 7 9 3.5-1 7-4 7-9V6l-7-3z"/></svg>""",
         _          => ""
     };
 
@@ -511,14 +1166,27 @@
         public string Website      { get; set; } = "";
         public string Phone        { get; set; } = "";
         public string ContactEmail { get; set; } = "";
+        public decimal? MainLatitude { get; set; }
+        public decimal? MainLongitude { get; set; }
         public bool RequiresAdvancePayment { get; set; }
         public decimal AdvancePaymentAmount { get; set; }
         public SalonForm Clone() => new()
         {
             Name = Name, Description = Description, Website = Website,
             Phone = Phone, ContactEmail = ContactEmail,
+            MainLatitude = MainLatitude, MainLongitude = MainLongitude,
             RequiresAdvancePayment = RequiresAdvancePayment,
             AdvancePaymentAmount = AdvancePaymentAmount
         };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_locationMapModule is not null)
+        {
+            await _locationMapModule.InvokeVoidAsync("disposeLocationPicker");
+            await _locationMapModule.DisposeAsync();
+        }
+        _locationPickerRef?.Dispose();
     }
 }

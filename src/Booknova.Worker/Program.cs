@@ -1,7 +1,9 @@
+using Booknova.Application.Common.Settings;
 using Booknova.Infrastructure;
 using Booknova.Worker.Jobs;
 using Hangfire;
 using Hangfire.PostgreSql;
+using MediatR;
 using Serilog;
 
 Log.Logger = new LoggerConfiguration()
@@ -18,6 +20,12 @@ try
 
     // Infrastructure: EF Core, Redis, repositories
     builder.Services.AddInfrastructure(builder.Configuration);
+
+    // MediatR — needed by RecurringBookingExecutorJob
+    builder.Services.AddMediatR(cfg =>
+        cfg.RegisterServicesFromAssembly(typeof(Booknova.Application.AssemblyMarker).Assembly));
+
+    builder.Services.Configure<BookingSettings>(builder.Configuration.GetSection(BookingSettings.SectionName));
 
     // Hangfire
     var connStr = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -37,6 +45,9 @@ try
     builder.Services.AddScoped<NoShowMarkingJob>();
     builder.Services.AddScoped<HoldCleanupJob>();
     builder.Services.AddScoped<DailyReportJob>();
+    builder.Services.AddScoped<WaitlistDispatchJob>();
+    builder.Services.AddScoped<RetentionAutomationJob>();
+    builder.Services.AddScoped<RecurringBookingExecutorJob>();
 
     var host = builder.Build();
 
@@ -64,6 +75,21 @@ try
             "daily-report",
             job => job.RunAsync(CancellationToken.None),
             "55 23 * * *");         // daily at 23:55 UTC
+
+        manager.AddOrUpdate<WaitlistDispatchJob>(
+            "waitlist-dispatch",
+            job => job.RunAsync(CancellationToken.None),
+            "*/10 * * * *");        // every 10 minutes
+
+        manager.AddOrUpdate<RetentionAutomationJob>(
+            "retention-automation",
+            job => job.RunAsync(CancellationToken.None),
+            "30 9 * * *");          // daily at 09:30 UTC
+
+        manager.AddOrUpdate<RecurringBookingExecutorJob>(
+            "recurring-booking-executor",
+            job => job.RunAsync(CancellationToken.None),
+            "0 1 * * *");           // daily at 01:00 UTC
     }
 
     host.Run();

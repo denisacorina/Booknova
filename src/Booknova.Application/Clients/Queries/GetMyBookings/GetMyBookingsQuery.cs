@@ -15,4 +15,8 @@ public sealed record MyBookingDto(
     string Status,
     decimal TotalAmount,
     bool AdvancePaymentRequired = false,
-    decimal AdvancePaymentAmount = 0);
+    decimal AdvancePaymentAmount = 0,
+    Guid? EmployeeId = null,
+    Guid? LocationId = null,
+    IList<Guid>? ServiceIds = null,
+    string? LocationCity = null);

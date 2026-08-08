@@ -36,7 +36,8 @@ public class UpdateBookingStatusCommandHandlerTests
         bookingRepository.GetByIdAsync(booking.Id, Arg.Any<CancellationToken>()).Returns(booking);
         clientRepository.GetByIdAsync(client.Id, Arg.Any<CancellationToken>()).Returns(client);
 
-        var handler = new UpdateBookingStatusCommandHandler(bookingRepository, clientRepository, logger, unitOfWork);
+        var clientPackageRepository = Substitute.For<IClientPackageRepository>();
+        var handler = new UpdateBookingStatusCommandHandler(bookingRepository, clientRepository, clientPackageRepository, logger, unitOfWork);
 
         var result = await handler.Handle(new UpdateBookingStatusCommand(booking.Id, "NoShow"), CancellationToken.None);
 

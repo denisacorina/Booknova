@@ -1,286 +1,834 @@
 @page "/reports"
+@page "/salon/reports"
+@page "/admin/reports"
+@page "/tenant/reports"
+@page "/manager/reports"
+@page "/owner/reports"
+@page "/superadmin/reports"
+@page "/manager/{SalonSlug}/reports"
+@page "/owner/{SalonSlug}/reports"
+@page "/superadmin/{SalonSlug}/reports"
 @layout AppLayout
+@attribute [Authorize(Roles = "SalonManager,TenantAdmin,SuperAdmin")]
 @inject BooknovaApiClient Api
+@using Booknova.SharedUI.Services
 
-<PageTitle>Reports - Booknova</PageTitle>
+<PageTitle>Reports — Aura</PageTitle>
 
-<div class="bn-page-header">
-    <div>
-        <div class="bn-eyebrow">Analytics</div>
-        <div class="bn-page-title">Reports</div>
-        <div class="bn-page-subtitle">@_periodDates</div>
+<style>
+    .rpt-page {
+        font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+        color: #14201A;
+    }
+
+    .rpt-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+
+    .rpt-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: #B89968;
+        margin-bottom: 4px;
+    }
+
+    .rpt-title {
+        font-size: 36px;
+        font-weight: 800;
+        color: #14201A;
+        line-height: 1.1;
+        letter-spacing: -.02em;
+    }
+
+    .rpt-subtitle {
+        font-size: 13px;
+        color: #6B7567;
+        margin-top: 4px;
+    }
+
+    .rpt-range-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background: #F5F0E8;
+        border-radius: 12px;
+        flex-shrink: 0;
+    }
+
+    .rpt-range-btn {
+        padding: 7px 18px;
+        border-radius: 9px;
+        border: none;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        transition: all 0.15s;
+        white-space: nowrap;
+        background: transparent;
+        color: #6B7567;
+        box-shadow: none;
+    }
+
+    .rpt-range-btn.active {
+        background: #fff;
+        color: #14201A;
+        font-weight: 700;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.10);
+    }
+
+    .rpt-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .rpt-kpi {
+        background: #fff;
+        border: 1px solid #F0EADB;
+        border-radius: 16px;
+        padding: 18px 20px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .rpt-kpi::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; bottom: 0;
+        width: 3px;
+        border-radius: 16px 0 0 16px;
+    }
+
+    .rpt-kpi.gold::before   { background: #B89968; }
+    .rpt-kpi.green::before  { background: #0E3D2C; }
+    .rpt-kpi.amber::before  { background: #C8A769; }
+    .rpt-kpi.teal::before   { background: #1E7558; }
+    .rpt-kpi.rose::before   { background: #DC2626; }
+    .rpt-kpi.slate::before  { background: #6B7567; }
+
+    .rpt-kpi-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #6B7567;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .rpt-kpi-value {
+        font-size: 36px;
+        font-weight: 800;
+        color: #14201A;
+        line-height: 1;
+        letter-spacing: -.02em;
+    }
+
+    .rpt-kpi-note {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 6px;
+        font-weight: 600;
+    }
+
+    .rpt-card {
+        background: #fff;
+        border: 1px solid #F0EADB;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .rpt-card-pad {
+        padding: 20px 22px;
+    }
+
+    .rpt-section-title {
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        color: #B89968;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .rpt-section-title::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: #F0EADB;
+    }
+
+    .rpt-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .rpt-pill.completed { background: #DCFCE7; color: #059669; }
+    .rpt-pill.cancelled { background: #FEE2E2; color: #DC2626; }
+    .rpt-pill.noshow    { background: #F3F4F6; color: #6B7280; }
+
+    .rpt-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .rpt-table th {
+        text-align: left;
+        padding: 8px 12px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #A09886;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        border-bottom: 1px solid #F0EADB;
+    }
+
+    .rpt-table th.right { text-align: right; }
+
+    .rpt-table td {
+        padding: 11px 12px;
+        border-bottom: 1px solid #FAF7F2;
+        color: #374151;
+        vertical-align: middle;
+    }
+
+    .rpt-table td.right { text-align: right; }
+
+    .rpt-table tr:last-child td { border-bottom: none; }
+
+    .rpt-table td.name { font-weight: 600; color: #14201A; }
+    .rpt-table td.revenue { font-weight: 700; color: #0E3D2C; }
+    .rpt-table td.rank {
+        font-size: 11px;
+        font-weight: 800;
+        color: #B89968;
+        width: 28px;
+    }
+
+    .rpt-bar-chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 160px;
+        padding: 0 4px;
+        overflow-x: auto;
+    }
+
+    .rpt-bar-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+        min-width: 32px;
+        gap: 4px;
+        height: 100%;
+        justify-content: flex-end;
+    }
+
+    .rpt-bar {
+        width: 100%;
+        border-radius: 4px 4px 0 0;
+        background: linear-gradient(180deg, #14573F 0%, #0E3D2C 100%);
+        transition: background 0.15s;
+        min-height: 3px;
+        cursor: default;
+        position: relative;
+    }
+
+    .rpt-bar:hover {
+        background: linear-gradient(180deg, #B89968 0%, #8A6E3E 100%);
+    }
+
+    .rpt-bar-label {
+        font-size: 10px;
+        color: #A09886;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+        text-align: center;
+    }
+
+    .rpt-segment-bar {
+        display: flex;
+        height: 28px;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 12px;
+    }
+
+    .rpt-segment-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+    }
+
+    .rpt-segment-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: #2F3D35;
+    }
+
+    .rpt-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        flex-shrink: 0;
+    }
+
+    .rpt-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    .rpt-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 24px;
+        text-align: center;
+        gap: 8px;
+    }
+
+    .rpt-empty-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #2F3D35;
+    }
+
+    .rpt-empty-sub {
+        font-size: 13px;
+        color: #A09886;
+    }
+
+    .rpt-retention-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        padding: 18px 22px;
+        user-select: none;
+        border-bottom: 1px solid #F0EADB;
+    }
+
+    .rpt-retention-toggle:hover { background: #FDFAF5; }
+
+    .rpt-custom-bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .rpt-skeleton {
+        background: linear-gradient(90deg, #F5F0E8 25%, #EDE7D8 50%, #F5F0E8 75%);
+        background-size: 200% 100%;
+        animation: rpt-shimmer 1.6s infinite;
+        border-radius: 12px;
+    }
+
+    @@keyframes rpt-shimmer {
+        0%   { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    @@media (max-width: 1100px) {
+        .rpt-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @@media (max-width: 720px) {
+        .rpt-kpi-grid { grid-template-columns: 1fr; }
+        .rpt-grid-2   { grid-template-columns: 1fr; }
+        .rpt-title    { font-size: 28px; }
+    }
+</style>
+
+<div class="rpt-page">
+
+    <!-- Hero gradient -->
+    <div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); border-radius:18px; padding:28px 32px; margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+        <div>
+            <div style="font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#B89968; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Analytics</div>
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:28px; font-weight:800; color:#fff; line-height:1.1; letter-spacing:-.01em;">Reports &amp; Analytics</div>
+            <div style="font-size:13px; color:rgba(255,255,255,0.6); margin-top:6px; font-family:'Inter',system-ui,sans-serif;">@_periodLabel</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; align-items:flex-end;">
+            <div class="rpt-range-bar">
+                @foreach (var (key, label) in _presets)
+                {
+                    <button class="rpt-range-btn @(_activePreset == key ? "active" : "")"
+                            @onclick="() => SelectPreset(key)">@label</button>
+                }
+                <button class="rpt-range-btn @(_activePreset == "custom" ? "active" : "")"
+                        @onclick="SelectCustomPreset">Custom</button>
+            </div>
+            @if (_activePreset == "custom")
+            {
+                <div class="rpt-custom-bar">
+                    <MudDatePicker Label="From" @bind-Date="_customFrom" DateFormat="yyyy-MM-dd"
+                                   Style="width:160px;" />
+                    <MudDatePicker Label="To" @bind-Date="_customTo" DateFormat="yyyy-MM-dd"
+                                   Style="width:160px;" />
+                    <button @onclick="ApplyCustomRange"
+                            style="padding:9px 18px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.12); color:#fff; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit;">
+                        Apply
+                    </button>
+                </div>
+            }
+        </div>
     </div>
-    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-        @foreach (var range in _ranges)
+
+    <!-- ── Revenue Section ── -->
+    <div class="rpt-section-title">Revenue &amp; Bookings</div>
+
+    @if (_revenueLoading)
+    {
+        <div class="rpt-kpi-grid" style="margin-bottom:20px;">
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="rpt-skeleton" style="height:110px;"></div>
+            }
+        </div>
+        <div class="rpt-skeleton" style="height:220px; margin-bottom:16px;"></div>
+        <div class="rpt-grid-2">
+            <div class="rpt-skeleton" style="height:260px;"></div>
+            <div class="rpt-skeleton" style="height:260px;"></div>
+        </div>
+    }
+    else if (_revenue is null)
+    {
+        <div class="rpt-card" style="margin-bottom:20px;">
+            <div class="rpt-empty">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#D4C4A8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 17l5-5 4 4 5-6 4 4"/><rect x="3" y="3" width="18" height="18" rx="2"/>
+                </svg>
+                <div class="rpt-empty-title">No data for this period</div>
+                <div class="rpt-empty-sub">Complete bookings will appear here once activity is recorded.</div>
+                <button @onclick="LoadRevenueAsync"
+                        style="margin-top:8px; padding:9px 20px; border-radius:10px; border:1px solid #E5DECC; background:#fff; color:#2F3D35; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;">
+                    Retry
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- KPI cards -->
+        <div class="rpt-kpi-grid" style="margin-bottom:20px;">
+            <div class="rpt-kpi gold">
+                <div class="rpt-kpi-label">
+                    Total Revenue
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <div class="rpt-kpi-value">€@_revenue.TotalRevenue.ToString("N0")</div>
+                <div class="rpt-kpi-note" style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+                    <span class="rpt-pill completed">@_revenue.CompletedBookings completed</span>
+                    @if (_revenue.CancelledBookings > 0)
+                    {
+                        <span class="rpt-pill cancelled">@_revenue.CancelledBookings cancelled</span>
+                    }
+                    @if (_revenue.NoShowBookings > 0)
+                    {
+                        <span class="rpt-pill noshow">@_revenue.NoShowBookings no-show</span>
+                    }
+                </div>
+            </div>
+
+            <div class="rpt-kpi green">
+                <div class="rpt-kpi-label">
+                    Completed Bookings
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+                </div>
+                <div class="rpt-kpi-value">@_revenue.CompletedBookings</div>
+                <div class="rpt-kpi-note">out of @_revenue.TotalBookings total bookings</div>
+            </div>
+
+            <div class="rpt-kpi amber">
+                <div class="rpt-kpi-label">
+                    Avg Revenue / Day
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C8A769" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <div class="rpt-kpi-value">€@_revenue.AverageRevenuePerDay.ToString("N0")</div>
+                <div class="rpt-kpi-note">over @_periodDays days</div>
+            </div>
+
+            <div class="rpt-kpi teal">
+                <div class="rpt-kpi-label">
+                    Completion Rate
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1E7558" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                </div>
+                <div class="rpt-kpi-value">@_revenue.CompletionRate.ToString("F1")%</div>
+                <div class="rpt-kpi-note">of non-cancelled bookings</div>
+            </div>
+        </div>
+
+        <!-- Daily revenue bar chart -->
+        <div class="rpt-card rpt-card-pad" style="margin-bottom:16px;">
+            <div style="font-size:15px; font-weight:700; color:#14201A; margin-bottom:2px;">Daily revenue trend</div>
+            <div style="font-size:12px; color:#A09886; margin-bottom:18px;">Revenue per day for the selected period</div>
+
+            @if (_revenue.DailyBreakdown.Count > 0 && _revenue.DailyBreakdown.Any(d => d.Revenue > 0))
+            {
+                var maxRev = _revenue.DailyBreakdown.Max(d => d.Revenue);
+                <div class="rpt-bar-chart">
+                    @foreach (var day in _revenue.DailyBreakdown)
+                    {
+                        var heightPct = maxRev > 0 ? (double)(day.Revenue / maxRev) * 100 : 0;
+                        var barHeight = Math.Max(3, (int)(heightPct * 1.4));
+                        var tipText = $"€{day.Revenue:N0} · {day.Bookings} booking{(day.Bookings != 1 ? "s" : "")}";
+                        <div class="rpt-bar-col">
+                            <div class="rpt-bar"
+                                 style="height:@(barHeight)px;"
+                                 title="@tipText">
+                            </div>
+                            <div class="rpt-bar-label">@day.Date.ToString("d MMM")</div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div style="height:160px; display:flex; align-items:center; justify-content:center; color:#A09886; font-size:13px;">
+                    No revenue recorded in this period.
+                </div>
+            }
+        </div>
+
+        <div class="rpt-grid-2">
+            <!-- Top 5 Services -->
+            <div class="rpt-card">
+                <div class="rpt-card-pad" style="padding-bottom:0;">
+                    <div style="font-size:15px; font-weight:700; color:#14201A; margin-bottom:2px;">Top Services</div>
+                    <div style="font-size:12px; color:#A09886; margin-bottom:12px;">By revenue this period</div>
+                </div>
+                @if (_revenue.TopServices.Count > 0)
+                {
+                    <table class="rpt-table">
+                        <thead>
+                            <tr>
+                                <th style="width:24px; padding-left:22px;">#</th>
+                                <th>Service</th>
+                                <th class="right">Bookings</th>
+                                <th class="right" style="padding-right:22px;">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{var rank = 1;}
+                            @foreach (var svc in _revenue.TopServices.Take(5))
+                            {
+                                <tr>
+                                    <td class="rank" style="padding-left:22px;">@(rank++)</td>
+                                    <td class="name">@svc.ServiceName</td>
+                                    <td class="right">@svc.Bookings</td>
+                                    <td class="right revenue" style="padding-right:22px;">€@svc.Revenue.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="rpt-empty" style="padding:32px 24px;">
+                        <div class="rpt-empty-sub">No completed services.</div>
+                    </div>
+                }
+            </div>
+
+            <!-- Top 5 Employees -->
+            <div class="rpt-card">
+                <div class="rpt-card-pad" style="padding-bottom:0;">
+                    <div style="font-size:15px; font-weight:700; color:#14201A; margin-bottom:2px;">Top Employees</div>
+                    <div style="font-size:12px; color:#A09886; margin-bottom:12px;">By revenue this period</div>
+                </div>
+                @if (_revenue.TopEmployees.Count > 0)
+                {
+                    <table class="rpt-table">
+                        <thead>
+                            <tr>
+                                <th style="width:24px; padding-left:22px;">#</th>
+                                <th>Employee</th>
+                                <th class="right">Bookings</th>
+                                <th class="right" style="padding-right:22px;">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{var empRank = 1;}
+                            @foreach (var emp in _revenue.TopEmployees.Take(5))
+                            {
+                                <tr>
+                                    <td class="rank" style="padding-left:22px;">@(empRank++)</td>
+                                    <td class="name">@emp.EmployeeName</td>
+                                    <td class="right">@emp.Bookings</td>
+                                    <td class="right revenue" style="padding-right:22px;">€@emp.Revenue.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="rpt-empty" style="padding:32px 24px;">
+                        <div class="rpt-empty-sub">No employee data yet.</div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- ── Retention Section (collapsible) ── -->
+    <div class="rpt-card" style="margin-top:8px;">
+        <div class="rpt-retention-toggle" @onclick="ToggleRetention">
+            <div>
+                <div class="rpt-section-title" style="margin-bottom:0; font-size:13px;">Client Retention &amp; Segments</div>
+                <div style="font-size:12px; color:#6B7567; margin-top:2px;">Last 90 days · @(_retentionOpen ? "Click to collapse" : "Click to expand")</div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                 style="transform:rotate(@(_retentionOpen ? "180deg" : "0deg")); transition:transform 0.2s;">
+                <path d="M6 9l6 6 6-6"/>
+            </svg>
+        </div>
+
+        @if (_retentionOpen)
         {
-            var active = _activeRange == range.Key;
-            <button @onclick="() => SelectRange(range.Key)"
-                    style="padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: @(active ? "800" : "600"); border: 1px solid @(active ? "#1E1B4B" : "#E5E7EB"); background: @(active ? "#1E1B4B" : "#FFFFFF"); color: @(active ? "#FFFFFF" : "#374151"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
-                @range.Value
-            </button>
+            <div class="rpt-card-pad">
+                @if (_retentionLoading)
+                {
+                    <div class="rpt-kpi-grid" style="margin-bottom:20px;">
+                        @for (var i = 0; i < 4; i++)
+                        {
+                            <div class="rpt-skeleton" style="height:100px;"></div>
+                        }
+                    </div>
+                    <div class="rpt-skeleton" style="height:100px;"></div>
+                }
+                else if (_retention is null)
+                {
+                    <div class="rpt-empty">
+                        <div class="rpt-empty-title">Could not load retention data</div>
+                        <div class="rpt-empty-sub">Please try again.</div>
+                        <button @onclick="LoadRetentionAsync"
+                                style="margin-top:8px; padding:9px 20px; border-radius:10px; border:1px solid #E5DECC; background:#fff; color:#2F3D35; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;">
+                            Retry
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <!-- Retention KPI cards -->
+                    <div class="rpt-kpi-grid" style="margin-bottom:20px;">
+                        <div class="rpt-kpi green">
+                            <div class="rpt-kpi-label">
+                                Active Clients
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19.5c1-3 3-4.5 5.5-4.5s4.5 1.5 5.5 4.5"/><path d="M16 5.5a3.2 3.2 0 0 1 0 6.5M17.5 19.5c.7-2.4 2-4 4-4.5"/></svg>
+                            </div>
+                            <div class="rpt-kpi-value">@_retention.TotalActiveClients</div>
+                            <div class="rpt-kpi-note">booked in last 90 days</div>
+                        </div>
+
+                        <div class="rpt-kpi gold">
+                            <div class="rpt-kpi-label">
+                                New This Month
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                            </div>
+                            <div class="rpt-kpi-value">@_retention.NewClientsThisMonth</div>
+                            <div class="rpt-kpi-note">first-time visitors</div>
+                        </div>
+
+                        <div class="rpt-kpi rose">
+                            <div class="rpt-kpi-label">
+                                Churn Risk
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            </div>
+                            <div class="rpt-kpi-value">@_retention.ChurnedClients</div>
+                            <div class="rpt-kpi-note">inactive last 60 days</div>
+                        </div>
+
+                        <div class="rpt-kpi teal">
+                            <div class="rpt-kpi-label">
+                                Retention Rate
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1E7558" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                            </div>
+                            <div class="rpt-kpi-value">@_retention.RetentionRate.ToString("F1")%</div>
+                            <div class="rpt-kpi-note">prior-month clients returned</div>
+                        </div>
+                    </div>
+
+                    <!-- Segment breakdown -->
+                    @if (_retention.Segments.Count > 0 && _retention.Segments.Any(s => s.Count > 0))
+                    {
+                        var total = Math.Max(1, _retention.Segments.Sum(s => s.Count));
+                        <div style="font-size:14px; font-weight:700; color:#14201A; margin-bottom:10px;">Client Segments</div>
+
+                        <div class="rpt-segment-bar">
+                            @foreach (var seg in _retention.Segments)
+                            {
+                                var pct = seg.Count * 100.0 / total;
+                                if (pct < 0.5) continue;
+                                <div style="flex:@(pct); background:@SegmentColor(seg.Segment); min-width:3px;"
+                                     title="@seg.Segment: @seg.Count (@pct.ToString("F1")%)">
+                                </div>
+                            }
+                        </div>
+
+                        <div class="rpt-segment-legend">
+                            @foreach (var seg in _retention.Segments)
+                            {
+                                var pct = seg.Count * 100.0 / total;
+                                <div class="rpt-segment-item">
+                                    <div class="rpt-dot" style="background:@SegmentColor(seg.Segment);"></div>
+                                    <span style="font-weight:600;">@seg.Segment</span>
+                                    <span style="color:#6B7567;">@seg.Count <span style="font-size:11px;">(@pct.ToString("F0")%)</span></span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="rpt-empty" style="padding:24px;">
+                            <div class="rpt-empty-sub">No segment data available yet.</div>
+                        </div>
+                    }
+                }
+            </div>
         }
     </div>
+
 </div>
 
-@if (_isLoading)
-{
-    <MudGrid Spacing="3" Class="mb-5">
-        @for (var i = 0; i < 4; i++)
-        {
-            <MudItem xs="12" sm="6" md="3">
-                <MudSkeleton Height="126px" Style="border-radius: 14px;" />
-            </MudItem>
-        }
-    </MudGrid>
-    <MudSkeleton Height="320px" Style="border-radius: 14px;" />
-}
-else if (_data is null)
-{
-    <MudAlert Severity="Severity.Warning">Could not load report data. Make sure you have a salon and bookings set up.</MudAlert>
-}
-else
-{
-    <MudGrid Spacing="3" Class="mb-5">
-        <MudItem xs="12" sm="6" md="3">
-            <div class="bn-kpi">
-                <div class="bn-kpi-label">Revenue</div>
-                <div class="bn-kpi-value">@_data.TotalRevenue.ToString("C0")</div>
-                <div class="bn-kpi-note">@GrowthLabel</div>
-            </div>
-        </MudItem>
-        <MudItem xs="12" sm="6" md="3">
-            <div class="bn-kpi">
-                <div class="bn-kpi-label">Bookings</div>
-                <div class="bn-kpi-value">@_data.TotalBookings</div>
-                <div class="bn-kpi-note">@_data.CompletedCount completed</div>
-            </div>
-        </MudItem>
-        <MudItem xs="12" sm="6" md="3">
-            <div class="bn-kpi">
-                <div class="bn-kpi-label">Average value</div>
-                <div class="bn-kpi-value">@_avgBookingValue</div>
-                <div class="bn-kpi-note">per completed booking</div>
-            </div>
-        </MudItem>
-        <MudItem xs="12" sm="6" md="3">
-            <div class="bn-kpi">
-                <div class="bn-kpi-label">Completion</div>
-                <div class="bn-kpi-value">@_completionRate%</div>
-                <div class="bn-kpi-note">@(_data.NoShowCount + _data.CancelledCount) missed or cancelled</div>
-            </div>
-        </MudItem>
-    </MudGrid>
-
-    <MudGrid Spacing="3">
-        <MudItem xs="12" md="8">
-            <div class="bn-card bn-card-padded">
-                <div class="d-flex justify-space-between align-center mb-4">
-                    <div>
-                        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827;">Daily revenue</div>
-                        <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">Revenue and booking volume by day</div>
-                    </div>
-                    <span class="bn-status-pill" style="background: #F5F3FF; color: #7C3AED;">@_dailyAvgRevenue daily avg</span>
-                </div>
-
-                @if (_data.DailyRevenue.Count == 0)
-                {
-                    <div style="padding: 40px 0; text-align: center; color: #6B7280;">No revenue in this period.</div>
-                }
-                else
-                {
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
-                        @foreach (var day in _data.DailyRevenue)
-                        {
-                            var percent = RevenuePercent(day.Revenue);
-                            <div style="display: grid; grid-template-columns: 86px 1fr 96px; gap: 12px; align-items: center;">
-                                <div style="font-size: 12px; font-weight: 700; color: #374151;">@day.Date.ToString("dd MMM")</div>
-                                <div style="height: 30px; border-radius: 8px; background: #F3F4F6; overflow: hidden;">
-                                    <div style="height: 100%; width: @(percent)%; background: #7C3AED; border-radius: 8px;"></div>
-                                </div>
-                                <div style="text-align: right;">
-                                    <div style="font-size: 13px; font-weight: 800; color: #111827;">@day.Revenue.ToString("C0")</div>
-                                    <div style="font-size: 11px; color: #6B7280;">@day.BookingCount booking@(day.BookingCount == 1 ? "" : "s")</div>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
-        </MudItem>
-
-        <MudItem xs="12" md="4">
-            <div class="bn-card bn-card-padded" style="height: 100%;">
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827; margin-bottom: 16px;">Booking status</div>
-                @if (_data.TotalBookings == 0)
-                {
-                    <div style="color: #6B7280; font-size: 13px;">No bookings in this period.</div>
-                }
-                else
-                {
-                    <div style="display: flex; flex-direction: column; gap: 12px;">
-                        @foreach (var item in StatusItems)
-                        {
-                            var percent = (int)Math.Round(item.Count * 100.0 / _data.TotalBookings);
-                            <div>
-                                <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px;">
-                                    <span style="font-size: 13px; font-weight: 700; color: #374151;">@item.Label</span>
-                                    <span style="font-size: 12px; color: #6B7280;">@item.Count - @percent%</span>
-                                </div>
-                                <div style="height: 8px; border-radius: 999px; background: #F3F4F6; overflow: hidden;">
-                                    <div style="height: 100%; width: @(percent)%; border-radius: 999px; background: @item.Color;"></div>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
-        </MudItem>
-
-        <MudItem xs="12" md="8">
-            <div class="bn-card bn-card-padded">
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827; margin-bottom: 16px;">Top services</div>
-                @if (_data.TopServices.Count == 0)
-                {
-                    <div style="color: #6B7280; font-size: 13px;">No completed service revenue in this period.</div>
-                }
-                else
-                {
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
-                        @foreach (var service in _data.TopServices)
-                        {
-                            var percent = ServicePercent(service.Revenue);
-                            <div style="display: grid; grid-template-columns: 1fr 92px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F3F4F6;">
-                                <div style="min-width: 0;">
-                                    <div style="font-size: 13px; font-weight: 800; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@service.ServiceName</div>
-                                    <div style="height: 8px; border-radius: 999px; background: #F3F4F6; overflow: hidden; margin-top: 8px;">
-                                        <div style="height: 100%; width: @(percent)%; background: #059669; border-radius: 999px;"></div>
-                                    </div>
-                                </div>
-                                <div style="text-align: right;">
-                                    <div style="font-size: 13px; font-weight: 800; color: #111827;">@service.Revenue.ToString("C0")</div>
-                                    <div style="font-size: 11px; color: #6B7280;">@service.Count booking@(service.Count == 1 ? "" : "s")</div>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
-        </MudItem>
-
-        <MudItem xs="12" md="4">
-            <div class="bn-card bn-card-padded">
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 18px; font-weight: 800; color: #111827; margin-bottom: 16px;">Summary</div>
-                <div style="display: flex; flex-direction: column; gap: 12px;">
-                    <MetricRow Label="Previous revenue" Value="@_data.PreviousPeriodRevenue.ToString("C0")" />
-                    <MetricRow Label="Confirmed" Value="@_data.ConfirmedCount.ToString()" />
-                    <MetricRow Label="Pending" Value="@_data.PendingCount.ToString()" />
-                    <MetricRow Label="No-shows" Value="@_data.NoShowCount.ToString()" />
-                    <MetricRow Label="Cancelled" Value="@_data.CancelledCount.ToString()" />
-                </div>
-            </div>
-        </MudItem>
-    </MudGrid>
-}
-
 @code {
-    private bool _isLoading = true;
-    private BooknovaApiClient.ReportSummaryDto? _data;
-    private Guid? _salonId;
-    private string _activeRange = "7d";
-    private string _avgBookingValue = "-";
-    private string _dailyAvgRevenue = "-";
-    private int _completionRate;
-    private string _periodDates = "";
+    [Parameter] public string? SalonSlug { get; set; }
 
-    private static readonly Dictionary<string, string> _ranges = new()
-    {
-        ["7d"] = "7 days",
-        ["30d"] = "30 days",
-        ["90d"] = "90 days",
-    };
+    private bool _revenueLoading = true;
+    private bool _retentionLoading = false;
+    private bool _retentionOpen = false;
 
-    private string GrowthLabel => _data?.GrowthPercent is null
-        ? "No previous comparison"
-        : $"{(_data.GrowthPercent >= 0 ? "+" : "")}{_data.GrowthPercent}% vs previous";
+    private BooknovaApiClient.RevenueReportDto? _revenue;
+    private BooknovaApiClient.ClientRetentionReportDto? _retention;
 
-    private (string Label, int Count, string Color)[] StatusItems =>
-        _data is null
-            ? []
-            :
-            [
-                ("Completed", _data.CompletedCount, "#059669"),
-                ("Confirmed", _data.ConfirmedCount, "#7C3AED"),
-                ("Pending", _data.PendingCount, "#D97706"),
-                ("Cancelled", _data.CancelledCount, "#DC2626"),
-                ("No-show", _data.NoShowCount, "#6B7280")
-            ];
+    private string _activePreset = "30d";
+    private DateTime? _customFrom = DateTime.Today.AddDays(-29);
+    private DateTime? _customTo   = DateTime.Today;
+    private DateOnly _from;
+    private DateOnly _to;
+    private string _periodLabel = "";
+    private int _periodDays = 30;
+
+    private static readonly (string key, string label)[] _presets =
+    [
+        ("7d",  "Last 7 days"),
+        ("30d", "Last 30 days"),
+        ("90d", "Last 90 days"),
+    ];
 
     protected override async Task OnInitializedAsync()
     {
-        var salons = await Api.GetSalonsAsync();
-        _salonId = salons?.FirstOrDefault()?.Id;
-        await LoadAsync();
+        ApplyPreset("30d");
+        await LoadRevenueAsync();
     }
 
-    private async Task SelectRange(string key)
+    private void SelectCustomPreset() => SelectPreset("custom");
+
+    private void SelectPreset(string key)
     {
-        _activeRange = key;
-        await LoadAsync();
+        _activePreset = key;
+        if (key != "custom")
+        {
+            ApplyPreset(key);
+            _ = LoadRevenueAsync();
+        }
     }
 
-    private async Task LoadAsync()
-    {
-        if (_salonId is null) { _isLoading = false; return; }
-        _isLoading = true;
-        StateHasChanged();
-
-        var (from, to) = GetDateRange();
-        _data = await Api.GetReportSummaryAsync(_salonId.Value, from, to);
-
-        if (_data is not null)
-            BuildDerivedMetrics(from, to);
-
-        _isLoading = false;
-    }
-
-    private void BuildDerivedMetrics(DateOnly from, DateOnly to)
-    {
-        if (_data is null) return;
-
-        _avgBookingValue = _data.CompletedCount > 0
-            ? (_data.TotalRevenue / _data.CompletedCount).ToString("C0")
-            : "-";
-
-        _completionRate = _data.TotalBookings > 0
-            ? (int)Math.Round(_data.CompletedCount * 100.0 / _data.TotalBookings)
-            : 0;
-
-        var days = (to.ToDateTime(TimeOnly.MinValue) - from.ToDateTime(TimeOnly.MinValue)).Days + 1;
-        _dailyAvgRevenue = days > 0
-            ? (_data.TotalRevenue / days).ToString("C0")
-            : "-";
-
-        _periodDates = $"{from:dd MMM yyyy} to {to:dd MMM yyyy}";
-    }
-
-    private int RevenuePercent(decimal revenue)
-    {
-        if (_data is null || _data.DailyRevenue.Count == 0) return 0;
-        var max = _data.DailyRevenue.Max(x => x.Revenue);
-        return max <= 0 ? 0 : Math.Max(3, (int)Math.Round(revenue / max * 100));
-    }
-
-    private int ServicePercent(decimal revenue)
-    {
-        if (_data is null || _data.TopServices.Count == 0) return 0;
-        var max = _data.TopServices.Max(x => x.Revenue);
-        return max <= 0 ? 0 : Math.Max(3, (int)Math.Round(revenue / max * 100));
-    }
-
-    private (DateOnly from, DateOnly to) GetDateRange()
+    private void ApplyPreset(string key)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var days = _activeRange switch { "30d" => 29, "90d" => 89, _ => 6 };
-        return (today.AddDays(-days), today);
+        _to = today;
+        _from = key switch
+        {
+            "7d"  => today.AddDays(-6),
+            "90d" => today.AddDays(-89),
+            _     => today.AddDays(-29)
+        };
+        _activePreset = key;
+        UpdatePeriodMeta();
     }
+
+    private async Task ApplyCustomRange()
+    {
+        if (_customFrom is null || _customTo is null) return;
+        _from = DateOnly.FromDateTime(_customFrom.Value);
+        _to   = DateOnly.FromDateTime(_customTo.Value);
+        if (_from > _to) (_from, _to) = (_to, _from);
+        UpdatePeriodMeta();
+        await LoadRevenueAsync();
+    }
+
+    private void UpdatePeriodMeta()
+    {
+        _periodDays  = Math.Max(1, _to.DayNumber - _from.DayNumber + 1);
+        _periodLabel = $"{_from:dd MMM yyyy} – {_to:dd MMM yyyy}";
+    }
+
+    private async Task LoadRevenueAsync()
+    {
+        _revenueLoading = true;
+        _revenue = null;
+        StateHasChanged();
+        _revenue = await Api.GetRevenueReportAsync(_from, _to);
+        _revenueLoading = false;
+        StateHasChanged();
+    }
+
+    private async Task ToggleRetention()
+    {
+        _retentionOpen = !_retentionOpen;
+        if (_retentionOpen && _retention is null)
+            await LoadRetentionAsync();
+    }
+
+    private async Task LoadRetentionAsync()
+    {
+        _retentionLoading = true;
+        StateHasChanged();
+        _retention = await Api.GetClientRetentionReportAsync();
+        _retentionLoading = false;
+        StateHasChanged();
+    }
+
+    private static string SegmentColor(string segment) => segment switch
+    {
+        "VIP"      => "#B89968",
+        "Regular"  => "#0E3D2C",
+        "At-Risk"  => "#DC2626",
+        "New"      => "#1E7558",
+        "Inactive" => "#A09886",
+        _          => "#6B7567"
+    };
 }

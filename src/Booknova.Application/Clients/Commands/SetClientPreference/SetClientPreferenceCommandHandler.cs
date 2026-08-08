@@ -6,6 +6,7 @@ namespace Booknova.Application.Clients.Commands.SetClientPreference;
 
 public sealed class SetClientPreferenceCommandHandler(
     IClientRepository clientRepository,
+    ICurrentTenantService tenantService,
     IUnitOfWork unitOfWork)
     : IRequestHandler<SetClientPreferenceCommand, Result<ClientPreferenceDto>>
 {
@@ -30,15 +31,18 @@ public sealed class SetClientPreferenceCommandHandler(
         if (!AllowedKeys.Contains(key))
             return Result.Invalid(new ValidationError($"Unsupported preference key: {request.Key}"));
 
+        var tenantId = tenantService.GetTenantIdOrThrow();
         var client = await clientRepository.GetByIdWithDetailsAsync(request.ClientId, ct);
-        if (client is null)
+        if (client is null || client.TenantId != tenantId)
             return Result.NotFound("Client not found");
 
-        client.SetPreference(key, request.Value.Trim());
-        clientRepository.Update(client);
+        var existing = client.Preferences.FirstOrDefault(preference => preference.Key == key);
+        var preference = client.SetPreference(key, request.Value.Trim());
+        if (existing is null)
+            clientRepository.AddPreference(preference);
+
         await unitOfWork.SaveChangesAsync(ct);
 
-        var value = client.Preferences.FirstOrDefault(preference => preference.Key == key)?.Value ?? request.Value.Trim();
-        return Result.Success(new ClientPreferenceDto(client.Id, key, value));
+        return Result.Success(new ClientPreferenceDto(client.Id, key, preference.Value));
     }
 }

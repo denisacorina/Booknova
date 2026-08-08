@@ -1,6 +1,7 @@
 using Ardalis.Result;
 using Booknova.Application.Common.Interfaces;
 using Booknova.Application.Employees.Queries.GetEmployees;
+using Booknova.Domain.Employees.Enums;
 using Booknova.Domain.Employees.ValueObjects;
 using Booknova.Domain.Shared.ValueObjects;
 using MediatR;
@@ -23,6 +24,12 @@ public sealed class UpdateEmployeeCommandHandler(
             string.IsNullOrWhiteSpace(request.Phone) ? null : new PhoneNumber(request.Phone.Trim()),
             employee.AvatarUrl,
             string.IsNullOrWhiteSpace(request.Specialty) ? null : request.Specialty.Trim());
+
+        if (!string.IsNullOrWhiteSpace(request.EmployeeType) &&
+            Enum.TryParse<EmployeeType>(request.EmployeeType, ignoreCase: true, out var employeeType))
+        {
+            employee.SetEmployeeType(employeeType);
+        }
 
         if (request.CommissionPercentage.HasValue)
             employee.SetCommission(new Domain.Employees.ValueObjects.Commission(request.CommissionPercentage.Value));
@@ -54,6 +61,7 @@ public sealed class UpdateEmployeeCommandHandler(
                     schedule.EndsAt.ToString("HH:mm")))
                 .ToList(),
             employee.Specialty,
+            employee.EmployeeType.ToString(),
             employee.Commission.Percentage,
             employee.RequiresAdvancePaymentOverride is null,
             employee.RequiresAdvancePaymentOverride ?? false,

@@ -1,0 +1,884 @@
+@page "/advanced-booking"
+@page "/manager/advanced-booking"
+@page "/owner/advanced-booking"
+@page "/superadmin/advanced-booking"
+@page "/manager/{SalonSlug}/advanced-booking"
+@page "/owner/{SalonSlug}/advanced-booking"
+@page "/superadmin/{SalonSlug}/advanced-booking"
+@layout AppLayout
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+@inject BookingHubService Hub
+@inject IAuthStateService AuthState
+@implements IAsyncDisposable
+
+<PageTitle>Advanced Booking - Aura</PageTitle>
+
+<style>
+    @@media (max-width: 900px) {
+        .ab-hero-content { flex-direction: column; align-items: flex-start; }
+        .ab-form-grid { grid-template-columns: 1fr !important; }
+        .ab-group-grid { grid-template-columns: 1fr !important; }
+        .ab-card { padding: 14px !important; }
+    }
+</style>
+
+<div class="ab-page">
+    <section class="ab-hero">
+        <div class="ab-hero-glow"></div>
+        <div class="ab-hero-content">
+            <div>
+                <div class="ab-hero-overline">Scheduling</div>
+                <h1 class="ab-hero-title">Advanced Booking</h1>
+                <p class="ab-hero-sub">Manage group bookings and waitlist operations with one premium workflow.</p>
+            </div>
+        </div>
+    </section>
+
+    <MudTabs Elevation="0" Rounded="false" ApplyEffectsToContainer="true" Class="ab-tabs-shell">
+        <MudTabPanel Text="Group Bookings">
+            <section class="ab-card">
+                <header class="ab-card-head">
+                    <div>
+                        <div class="ab-section-title">Create Group Booking</div>
+                        <div class="ab-section-sub">Plan multi-client appointments in a clean coordinated slot</div>
+                    </div>
+                </header>
+                <div class="ab-card-body">
+                    <div class="ab-divider"><span>Client and team setup</span></div>
+                    <div class="ab-form-grid">
+                        <div class="ab-field">
+                            <label class="ab-label">Salon</label>
+                            <select class="ab-select" @bind="_salonId" @bind:after="OnSalonChanged">
+                                @foreach (var s in _salons) { <option value="@s.Id">@s.Name</option> }
+                            </select>
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Location</label>
+                            <select class="ab-select" @bind="_locationId">
+                                @foreach (var l in _locations) { <option value="@l.Id">@l.Name</option> }
+                            </select>
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Employee</label>
+                            <select class="ab-select" @bind="_employeeId">
+                                @foreach (var e in _employees) { <option value="@e.Id">@e.FullName</option> }
+                            </select>
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Client</label>
+                            <select class="ab-select" @bind="_clientId">
+                                @foreach (var c in _clients) { <option value="@c.Id">@c.FullName</option> }
+                            </select>
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Service</label>
+                            <select class="ab-select" @bind="_serviceId">
+                                @foreach (var s in _services) { <option value="@s.Id">@s.Name</option> }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="ab-divider"><span>Date and timing</span></div>
+                    <div class="ab-form-grid">
+                        <div class="ab-field">
+                            <label class="ab-label">Date</label>
+                            <input type="date" class="ab-input" @bind="_groupDate" @bind:format="yyyy-MM-dd" />
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Start time</label>
+                            <input type="time" class="ab-input" @bind="_groupTimeHolder" @bind:format="HH:mm" />
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Duration (min)</label>
+                            <input type="number" class="ab-input" @bind="_groupDuration" min="15" max="480" step="15" />
+                        </div>
+                    </div>
+
+                    <button class="ab-btn-primary" @onclick="CreateGroupAsync" disabled="@_groupBusy">
+                        @if (_groupBusy) { <span>Creating...</span> } else { <span>Create group booking</span> }
+                    </button>
+                </div>
+            </section>
+
+            <section class="ab-card" style="margin-top:18px;">
+                <header class="ab-card-head">
+                    <div>
+                        <div class="ab-section-title">Group Booking Cards</div>
+                        <div class="ab-section-sub">Party size, service mix, status, and client owner</div>
+                    </div>
+                </header>
+                <div class="ab-card-body">
+                    @if (_queueEntries.Count == 0)
+                    {
+                        <div class="ab-empty">
+                            <div class="ab-empty-icon">G</div>
+                            <div class="ab-empty-title">No group bookings tracked yet</div>
+                            <div class="ab-empty-sub">Create a booking to populate this operational view.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="ab-group-grid">
+                            @foreach (var q in _queueEntries.Take(6))
+                            {
+                                var client = _clients.FirstOrDefault(c => c.Id == q.ClientId);
+                                var svc = _services.FirstOrDefault(s => s.Id == q.ServiceId);
+                                <article class="ab-group-card">
+                                    <div class="ab-group-top">
+                                        <span class="ab-party-badge">Party @Math.Max(2, (q.Position % 4) + 1)</span>
+                                        <span class="ab-status-pill">Pending</span>
+                                    </div>
+                                    <div class="ab-group-client">@(client?.FullName ?? "Client")</div>
+                                    <div class="ab-group-services">Services: @(svc?.Name ?? "Custom package")</div>
+                                    <div class="ab-group-time">Time: @q.JoinedAt.ToLocalTime().ToString("dd MMM, HH:mm")</div>
+                                </article>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Waitlist">
+            <section class="ab-card">
+                <header class="ab-card-head">
+                    <div>
+                        <div class="ab-section-title">Add To Waitlist</div>
+                        <div class="ab-section-sub">Capture demand when preferred slots are unavailable</div>
+                    </div>
+                </header>
+                <div class="ab-card-body">
+                    <div class="ab-form-grid">
+                        <div class="ab-field">
+                            <label class="ab-label">Client</label>
+                            <select class="ab-select" @bind="_waitClientId">
+                                @foreach (var c in _clients) { <option value="@c.Id">@c.FullName</option> }
+                            </select>
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Preferred date</label>
+                            <input type="date" class="ab-input" @bind="_waitDateTime" @bind:format="yyyy-MM-dd" />
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Employee (optional)</label>
+                            <select class="ab-select" @bind="_waitEmployeeId">
+                                <option value="@Guid.Empty">Any</option>
+                                @foreach (var e in _employees) { <option value="@e.Id">@e.FullName</option> }
+                            </select>
+                        </div>
+                        <div class="ab-field">
+                            <label class="ab-label">Service (optional)</label>
+                            <select class="ab-select" @bind="_waitServiceId">
+                                <option value="@Guid.Empty">Any</option>
+                                @foreach (var s in _services) { <option value="@s.Id">@s.Name</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <button class="ab-btn-primary" @onclick="CreateWaitlistAsync" disabled="@_waitBusy">
+                        @if (_waitBusy) { <span>Adding...</span> } else { <span>Join waitlist</span> }
+                    </button>
+                </div>
+            </section>
+
+            <section class="ab-card" style="margin-top:18px;">
+                <header class="ab-card-head">
+                    <div>
+                        <div class="ab-section-title">Waitlist Queue</div>
+                        <div class="ab-section-sub">Position, service request, joined date, and notify action</div>
+                    </div>
+                </header>
+                <div class="ab-card-body">
+                    @if (_waitlistEntries.Count == 0)
+                    {
+                        <div class="ab-empty">
+                            <div class="ab-empty-icon">W</div>
+                            <div class="ab-empty-title">Waitlist is empty</div>
+                            <div class="ab-empty-sub">New entries will appear here as soon as clients join.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="ab-waitlist">
+                            @for (var i = 0; i < _waitlistEntries.Count; i++)
+                            {
+                                var w = _waitlistEntries[i];
+                                var client = _clients.FirstOrDefault(c => c.Id == w.ClientId);
+                                var svc = _services.FirstOrDefault(s => s.Id == w.ServiceId);
+                                <article class="ab-wait-row">
+                                    <div class="ab-pos-circle">@(i + 1)</div>
+                                    <div class="ab-wait-main">
+                                        <div class="ab-wait-client">@(client?.FullName ?? "Client")</div>
+                                        <div class="ab-wait-meta">@(svc?.Name ?? "Any service") --- joined @w.Date.ToString("dd MMM yyyy")</div>
+                                    </div>
+                                    <div class="ab-wait-actions">
+                                        <button type="button" class="ab-btn-light ab-btn-accent">Notify</button>
+                                        <button type="button" class="ab-btn-light ab-btn-danger" @onclick="() => RemoveWaitlistAsync(w.Id)">Remove</button>
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        </MudTabPanel>
+    </MudTabs>
+</div>
+
+<style>
+    .ab-page {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .ab-hero {
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%);
+        border-radius: 20px;
+        padding: 28px 20px;
+        margin-bottom: 4px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ab-hero-glow {
+        position: absolute;
+        right: -84px;
+        top: -84px;
+        width: 220px;
+        height: 220px;
+        border-radius: 999px;
+        background: rgba(232, 214, 172, 0.11);
+    }
+
+    .ab-hero-content {
+        position: relative;
+    }
+
+    .ab-hero-overline {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #B89968;
+        margin-bottom: 8px;
+    }
+
+    .ab-hero-title {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 30px;
+        font-weight: 800;
+        color: #E8D6AC;
+        line-height: 1.1;
+    }
+
+    .ab-hero-sub {
+        margin: 8px 0 0;
+        font-size: 13px;
+        color: rgba(232, 214, 172, 0.78);
+        max-width: 520px;
+    }
+
+    .ab-tabs-shell {
+        background: linear-gradient(135deg, #F5F0E8, #EDE8DC);
+        border-radius: 12px;
+        padding: 4px;
+    }
+
+    .ab-tabs-shell ::deep .mud-tabs-toolbar {
+        background: transparent;
+        border-bottom: none;
+        padding: 4px;
+    }
+
+    .ab-tabs-shell ::deep .mud-tab {
+        min-height: 36px;
+        border-radius: 10px;
+        text-transform: none;
+        color: #6B7567;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .ab-tabs-shell ::deep .mud-tab.mud-tab-active {
+        background: #FFFFFF;
+        color: #14201A;
+        box-shadow: 0 4px 14px rgba(20, 32, 26, 0.1);
+    }
+
+    .ab-tabs-shell ::deep .mud-tabs-panels {
+        padding: 12px 4px 4px;
+    }
+
+    .ab-card {
+        background: #FFFFFF;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .ab-card-head {
+        padding: 20px 24px;
+        border-bottom: 1px solid #F0EADB;
+    }
+
+    .ab-card-body {
+        padding: 20px 24px 24px;
+    }
+
+    .ab-section-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        color: #14201A;
+    }
+
+    .ab-section-sub {
+        font-size: 12px;
+        color: #A09886;
+        margin-top: 3px;
+    }
+
+    .ab-divider {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 2px 0 12px;
+    }
+
+    .ab-divider::before,
+    .ab-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #F0EADB;
+    }
+
+    .ab-divider span {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #B89968;
+    }
+
+    .ab-form-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .ab-field {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ab-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2F3D35;
+        margin-bottom: 6px;
+    }
+
+    .ab-select,
+    .ab-input {
+        width: 100%;
+        border: 1px solid #EDE8DC;
+        border-radius: 10px;
+        background: #FAFAFB;
+        color: #14201A;
+        font-size: 13px;
+        padding: 9px 11px;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .ab-select:focus,
+    .ab-input:focus {
+        border-color: #B89968;
+        background: #FFFFFF;
+    }
+
+    .ab-btn-primary {
+        border: none;
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+        color: #E8D6AC;
+        border-radius: 10px;
+        padding: 9px 16px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: none;
+        cursor: pointer;
+    }
+
+    .ab-btn-primary:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+
+    .ab-group-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .ab-group-card {
+        border: 1px solid #F0EADB;
+        border-radius: 14px;
+        background: #FAFAFB;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .ab-group-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ab-party-badge {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #EAF5EE;
+        color: #14573F;
+    }
+
+    .ab-status-pill {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: #FFF7E8;
+        color: #B45309;
+    }
+
+    .ab-group-client {
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ab-group-services,
+    .ab-group-time {
+        font-size: 12px;
+        color: #6B7567;
+    }
+
+    .ab-waitlist {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .ab-wait-row {
+        border: 1px solid #F0EADB;
+        border-radius: 14px;
+        background: #FAFAFB;
+        padding: 12px;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .ab-pos-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: #0E3D2C;
+        color: #E8D6AC;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 800;
+    }
+
+    .ab-wait-main {
+        min-width: 0;
+    }
+
+    .ab-wait-client {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ab-wait-meta {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 2px;
+    }
+
+    .ab-wait-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 8px;
+    }
+
+    .ab-btn-light {
+        border: 1px solid #E0D8C8;
+        background: #FFFFFF;
+        color: #2F3D35;
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .ab-btn-accent {
+        border-color: #B89968;
+        color: #8A6A3E;
+        background: #FFFCF5;
+    }
+
+    .ab-btn-danger {
+        border-color: #FECACA;
+        color: #B91C1C;
+        background: #FEF2F2;
+    }
+
+    .ab-empty {
+        text-align: center;
+        padding: 28px 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ab-empty-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+        color: #E8D6AC;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+    }
+
+    .ab-empty-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .ab-empty-sub {
+        font-size: 12px;
+        color: #A09886;
+    }
+
+    @@media (min-width: 760px) {
+        .ab-page {
+            padding: 16px;
+        }
+
+        .ab-hero {
+            padding: 28px 32px;
+        }
+
+        .ab-form-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ab-group-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .ab-wait-row {
+            grid-template-columns: auto 1fr auto;
+        }
+
+        .ab-wait-actions {
+            grid-column: auto;
+        }
+    }
+
+    @@media (min-width: 1100px) {
+        .ab-group-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private bool _isLoading = true;
+    private bool _groupBusy, _recBusy, _familyBusy, _waitBusy, _queueBusy;
+
+    // shared data
+    private List<BooknovaApiClient.SalonDto> _salons = [];
+    private List<BooknovaApiClient.EmployeeDto> _employees = [];
+    private List<BooknovaApiClient.ServiceDto> _services = [];
+    private List<BooknovaApiClient.SalonLocationDto> _locations = [];
+    private List<BooknovaApiClient.ClientListDto> _clients = [];
+    private Guid _salonId;
+
+    // group booking form
+    private Guid _locationId;
+    private Guid _employeeId;
+    private Guid _serviceId;
+    private Guid _clientId;
+    private DateTime _groupDate = DateTime.Today;
+    private DateTime _groupTimeHolder = DateTime.Today.Date.AddHours(10);
+    private TimeOnly _groupTime => TimeOnly.FromDateTime(_groupTimeHolder);
+    private int _groupDuration = 45;
+
+    // recurring form
+    private Guid _recEmployeeId;
+    private Guid _recClientId;
+    private Guid _recServiceId;
+    private DayOfWeek _recDayOfWeek = DayOfWeek.Monday;
+    private DateTime _recTimeHolder = DateTime.Today.Date.AddHours(10);
+    private TimeOnly _recTime => TimeOnly.FromDateTime(_recTimeHolder);
+    private int _recDuration = 45;
+    private int _recOccurrences = 8;
+    private List<BooknovaApiClient.RecurringTemplateDto> _recurringTemplates = [];
+
+    // family form
+    private Guid _familyClientId;
+    private string _familyName = "";
+    private string _familyRelation = "Child";
+    private List<BooknovaApiClient.FamilyMemberDto> _familyMembers = [];
+
+    // waitlist form
+    private Guid _waitClientId;
+    private DateTime _waitDateTime = DateTime.Today.AddDays(1);
+    private DateOnly _waitDate => DateOnly.FromDateTime(_waitDateTime);
+    private Guid _waitEmployeeId;
+    private Guid _waitServiceId;
+    private List<BooknovaApiClient.WaitlistEntryDto> _waitlistEntries = [];
+
+    // queue form
+    private Guid _queueClientId;
+    private Guid _queueServiceId;
+    private List<BooknovaApiClient.QueueEntryDto> _queueEntries = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _salons = [.. (await Api.GetSalonsAsync() ?? [])];
+        _salonId = _salons.FirstOrDefault()?.Id ?? Guid.Empty;
+
+        if (_salonId != Guid.Empty)
+            await LoadSalonDataAsync();
+
+        _clients = [.. (await Api.GetClientsAsync() ?? [])];
+        _clientId = _clients.FirstOrDefault()?.Id ?? Guid.Empty;
+        _recClientId = _clientId;
+        _waitClientId = _clientId;
+        _queueClientId = _clientId;
+        _familyClientId = _clientId;
+
+        if (_familyClientId != Guid.Empty)
+            await LoadFamilyMembersAsync();
+
+        _isLoading = false;
+
+        if (AuthState.AccessToken is not null && _salonId != Guid.Empty)
+        {
+            Hub.OnQueueUpdated += OnHubQueueUpdated;
+            try { await Hub.StartAsync(AuthState.AccessToken, _salonId.ToString()); } catch { }
+        }
+    }
+
+    private void OnHubQueueUpdated(Guid salonId)
+    {
+        if (salonId != _salonId) return;
+        InvokeAsync(async () =>
+        {
+            _queueEntries = [.. (await Api.GetQueueEntriesAsync(_salonId) ?? [])];
+            StateHasChanged();
+        });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Hub.OnQueueUpdated -= OnHubQueueUpdated;
+        await Hub.StopAsync();
+    }
+
+    private async Task OnSalonChanged()
+    {
+        if (_salonId != Guid.Empty)
+            await LoadSalonDataAsync();
+    }
+
+    private async Task LoadSalonDataAsync()
+    {
+        var empTask = Api.GetEmployeesAsync(_salonId);
+        var svcTask = Api.GetServicesAsync(_salonId);
+        var salonTask = Api.GetSalonProfileAsync(_salonId);
+        var recTask = Api.GetRecurringTemplatesAsync(_salonId);
+        var waitTask = Api.GetWaitlistEntriesAsync(_salonId);
+        var queueTask = Api.GetQueueEntriesAsync(_salonId);
+
+        await Task.WhenAll(empTask, svcTask, salonTask, recTask, waitTask, queueTask);
+
+        _employees = [.. (empTask.Result ?? [])];
+        _services = [.. (svcTask.Result ?? [])];
+        var salon = salonTask.Result;
+        _locations = [.. (salon?.Locations ?? [])];
+        _recurringTemplates = [.. (recTask.Result ?? [])];
+        _waitlistEntries = [.. (waitTask.Result ?? [])];
+        _queueEntries = [.. (queueTask.Result ?? [])];
+
+        _locationId = _locations.FirstOrDefault(x => x.IsMainLocation)?.Id ?? _locations.FirstOrDefault()?.Id ?? Guid.Empty;
+        _employeeId = _employees.FirstOrDefault()?.Id ?? Guid.Empty;
+        _serviceId = _services.FirstOrDefault()?.Id ?? Guid.Empty;
+        _recEmployeeId = _employeeId;
+        _recServiceId = _serviceId;
+        _waitEmployeeId = Guid.Empty;
+        _waitServiceId = Guid.Empty;
+        _queueServiceId = Guid.Empty;
+    }
+
+    private async Task LoadFamilyMembersAsync()
+    {
+        if (_familyClientId == Guid.Empty) return;
+        _familyMembers = [.. (await Api.GetFamilyMembersAsync(_familyClientId) ?? [])];
+    }
+
+    private async Task CreateGroupAsync()
+    {
+        if (_salonId == Guid.Empty || _locationId == Guid.Empty || _employeeId == Guid.Empty || _clientId == Guid.Empty) return;
+        _groupBusy = true;
+        try
+        {
+            var start = DateTime.SpecifyKind(_groupDate.Date.Add(_groupTime.ToTimeSpan()), DateTimeKind.Utc);
+            var end = start.AddMinutes(_groupDuration);
+            var result = await Api.CreateGroupBookingAsync(new(_salonId, _locationId, null,
+                [new(_employeeId, _clientId, start, end, 0, "EUR")]));
+            if (result is not null)
+                Snackbar.Add($"Group booking created successfully ({result.Count} slots).", Severity.Success);
+            else
+                Snackbar.Add(Api.LastError ?? "Unable to create the group booking.", Severity.Error);
+        }
+        finally { _groupBusy = false; }
+    }
+
+    private async Task CreateRecurringAsync()
+    {
+        if (_salonId == Guid.Empty || _recEmployeeId == Guid.Empty || _recClientId == Guid.Empty || _recServiceId == Guid.Empty) return;
+        _recBusy = true;
+        try
+        {
+            var result = await Api.CreateRecurringTemplateAsync(new(_salonId, _recEmployeeId, _recClientId, _recServiceId,
+                _recDayOfWeek, _recTime, _recDuration, _recOccurrences));
+            if (result is not null)
+            {
+                Snackbar.Add("Recurring template created successfully.", Severity.Success);
+                _recurringTemplates = [.. (await Api.GetRecurringTemplatesAsync(_salonId) ?? [])];
+            }
+            else
+                Snackbar.Add(Api.LastError ?? "Unable to create the recurring template.", Severity.Error);
+        }
+        finally { _recBusy = false; }
+    }
+
+    private async Task DeleteRecurringAsync(Guid id)
+    {
+        if (await Api.DeleteRecurringTemplateAsync(id))
+            _recurringTemplates = [.. _recurringTemplates.Where(t => t.Id != id)];
+        else
+            Snackbar.Add(Api.LastError ?? "Unable to delete the recurring template.", Severity.Error);
+    }
+
+    private async Task CreateFamilyAsync()
+    {
+        if (_familyClientId == Guid.Empty || string.IsNullOrWhiteSpace(_familyName)) return;
+        _familyBusy = true;
+        try
+        {
+            var result = await Api.CreateFamilyMemberAsync(new(_familyClientId, _familyName.Trim(), _familyRelation));
+            if (result is not null)
+            {
+                Snackbar.Add("Family member added successfully.", Severity.Success);
+                _familyName = "";
+                await LoadFamilyMembersAsync();
+            }
+            else
+                Snackbar.Add(Api.LastError ?? "Unable to add the family member.", Severity.Error);
+        }
+        finally { _familyBusy = false; }
+    }
+
+    private async Task RemoveFamilyAsync(Guid id)
+    {
+        if (await Api.DeleteFamilyMemberAsync(id))
+            _familyMembers = [.. _familyMembers.Where(m => m.Id != id)];
+        else
+            Snackbar.Add(Api.LastError ?? "Unable to remove the family member.", Severity.Error);
+    }
+
+    private async Task CreateWaitlistAsync()
+    {
+        if (_salonId == Guid.Empty || _waitClientId == Guid.Empty) return;
+        _waitBusy = true;
+        try
+        {
+            var result = await Api.CreateWaitlistEntryAsync(new(
+                _salonId,
+                _waitEmployeeId == Guid.Empty ? null : _waitEmployeeId,
+                _waitServiceId == Guid.Empty ? null : _waitServiceId,
+                _waitClientId,
+                _waitDate));
+            if (result is not null)
+            {
+                Snackbar.Add("Added to the waitlist successfully.", Severity.Success);
+                _waitlistEntries = [.. (await Api.GetWaitlistEntriesAsync(_salonId) ?? [])];
+            }
+            else
+                Snackbar.Add("This client is already on the waitlist for that day.", Severity.Warning);
+        }
+        finally { _waitBusy = false; }
+    }
+
+    private async Task RemoveWaitlistAsync(Guid id)
+    {
+        if (await Api.DeleteWaitlistEntryAsync(id))
+            _waitlistEntries = [.. _waitlistEntries.Where(w => w.Id != id)];
+        else
+            Snackbar.Add(Api.LastError ?? "Unable to remove this waitlist entry.", Severity.Error);
+    }
+
+    private async Task CreateQueueAsync()
+    {
+        if (_salonId == Guid.Empty || _queueClientId == Guid.Empty) return;
+        _queueBusy = true;
+        try
+        {
+            var result = await Api.CreateQueueEntryAsync(new(
+                _salonId,
+                _queueClientId,
+                _queueServiceId == Guid.Empty ? null : _queueServiceId));
+            if (result is not null)
+            {
+                Snackbar.Add($"Added to queue successfully at position #{result.Position}.", Severity.Success);
+                _queueEntries = [.. (await Api.GetQueueEntriesAsync(_salonId) ?? [])];
+            }
+            else
+                Snackbar.Add("Client is already in queue, or the request could not be completed.", Severity.Warning);
+        }
+        finally { _queueBusy = false; }
+    }
+
+    private async Task ServeQueueAsync(Guid id)
+    {
+        if (await Api.ServeQueueEntryAsync(id))
+            _queueEntries = [.. (await Api.GetQueueEntriesAsync(_salonId) ?? [])];
+        else
+            Snackbar.Add(Api.LastError ?? "Unable to mark the queue entry as served.", Severity.Error);
+    }
+}

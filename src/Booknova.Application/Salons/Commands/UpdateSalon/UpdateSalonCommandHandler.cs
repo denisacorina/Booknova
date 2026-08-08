@@ -13,7 +13,7 @@ public sealed class UpdateSalonCommandHandler(
 {
     public async Task<Result<SalonProfileDto>> Handle(UpdateSalonCommand request, CancellationToken ct)
     {
-        var salon = await salonRepository.GetByIdAsync(request.SalonId, ct);
+        var salon = await salonRepository.GetWithLocationsAsync(request.SalonId, ct);
         if (salon is null) return Result.NotFound("Salon not found");
 
         salon.Update(
@@ -43,6 +43,17 @@ public sealed class UpdateSalonCommandHandler(
             salon.ContactEmail,
             salon.Phone?.Value,
             salon.IsActive,
+            salon.Locations.Select(l => new SalonLocationDto(
+                l.Id,
+                l.Name,
+                l.IsMainLocation,
+                l.Address.City,
+                l.Address.Country,
+                l.Latitude,
+                l.Longitude,
+                l.WorkingHours.Select(wh => new WorkingHoursDto(
+                    wh.Day, wh.IsOpen, wh.OpensAt, wh.ClosesAt))
+                    .OrderBy(wh => wh.Day).ToList())).ToList(),
             salon.RequiresAdvancePayment,
             salon.AdvancePaymentAmount));
     }

@@ -1,20 +1,67 @@
 @page "/clients"
+@page "/employee/clients"
+@page "/receptionist/clients"
+@page "/manager/clients"
+@page "/owner/clients"
+@page "/superadmin/clients"
+@page "/employee/{SalonSlug}/clients"
+@page "/receptionist/{SalonSlug}/clients"
+@page "/manager/{SalonSlug}/clients"
+@page "/owner/{SalonSlug}/clients"
+@page "/superadmin/{SalonSlug}/clients"
 @layout AppLayout
 @inject IDialogService DialogService
 @inject BooknovaApiClient Api
 
-<PageTitle>Clients — Booknova</PageTitle>
+<PageTitle>Clients — Aura</PageTitle>
 
-<div class="d-flex justify-space-between align-center mb-5">
+<style>
+    @@media (max-width: 900px) {
+        .aura-clients-table-header { display: none !important; }
+
+        .aura-clients-table-row {
+            display: grid !important;
+            grid-template-columns: 1fr !important;
+            gap: 8px;
+            min-width: 0 !important;
+            padding: 14px !important;
+        }
+
+        .aura-clients-cell {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .aura-clients-cell::before {
+            content: attr(data-label);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: #6B7567;
+            flex-shrink: 0;
+            min-width: 72px;
+        }
+
+        .aura-clients-chevron { display: none !important; }
+    }
+</style>
+
+<!-- Hero banner -->
+<div style="background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%); border-radius: 18px; padding: 32px 36px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; overflow: hidden; position: relative;">
+    <div style="position: absolute; top: -40px; right: -40px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,0.04); pointer-events: none;"></div>
+    <div style="position: absolute; bottom: -60px; right: 120px; width: 160px; height: 160px; border-radius: 50%; background: rgba(184,153,104,0.07); pointer-events: none;"></div>
     <div>
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Clients</div>
-        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">@_rawClients.Count total · @_rawClients.Count(c => !c.IsBlacklisted) active</div>
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #B89968; margin-bottom: 6px; font-family: 'Inter', system-ui, sans-serif;">People</div>
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.8px; color: #FFFFFF; line-height: 1.15;">Clients</div>
+        <div style="font-size: 14px; color: rgba(255,255,255,0.6); margin-top: 6px; font-family: 'Inter', system-ui, sans-serif;">@_rawClients.Count total · @_rawClients.Count(c => !c.IsBlacklisted) active</div>
     </div>
     <MudButton Variant="Variant.Filled"
-               Color="Color.Primary"
                StartIcon="@Icons.Material.Filled.PersonAdd"
                OnClick="OpenNewClientDialogAsync"
-               Style="border-radius: 10px; text-transform: none; font-weight: 600; height: 40px;">
+               Style="border-radius: 10px; text-transform: none; font-weight: 700; height: 42px; background: #B89968; color: #072418; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; box-shadow: 0 2px 12px rgba(184,153,104,0.35);">
         Add client
     </MudButton>
 </div>
@@ -29,26 +76,27 @@
     @foreach (var stat in _stats)
     {
         <MudItem xs="12" sm="6" md="3">
-            <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 18px;">
-                <div style="font-size: 12px; color: #6B7280; font-weight: 500;">@stat.Label</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.5px; color: #111827; margin-top: 6px;">@stat.Value</div>
-                <div style="font-size: 11px; color: #10B981; font-weight: 600; margin-top: 2px;">@stat.Delta</div>
+            <div style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; padding: 20px 22px; overflow: hidden; position: relative;">
+                <div style="position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; background: linear-gradient(180deg, #0E3D2C 0%, #B89968 100%); border-radius: 0 4px 4px 0;"></div>
+                <div style="font-family: 'Inter', system-ui, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B7567; margin-bottom: 6px;">@stat.Label</div>
+                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; color: #14201A; line-height: 1;">@stat.Value</div>
+                <div style="font-size: 11px; color: #B89968; font-weight: 600; margin-top: 4px; font-family: 'Inter', system-ui, sans-serif;">@stat.Delta</div>
             </div>
         </MudItem>
     }
 </MudGrid>
 
 <!-- Search + filters bar -->
-<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+<div style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; padding: 16px 20px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; overflow: hidden;">
     <!-- Search -->
     <div style="flex: 1; min-width: 200px; max-width: 360px; position: relative;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
              style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none;">
             <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
         </svg>
         <input value="@_search" @oninput="OnSearchInput"
                placeholder="Search by name, email, phone…"
-               style="width: 100%; padding: 9px 12px 9px 38px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 13px; color: #111827; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
+               style="width: 100%; padding: 9px 12px 9px 38px; border: 1px solid #E5DECC; border-radius: 10px; font-size: 13px; color: #14201A; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
     </div>
 
     <!-- Filter tabs -->
@@ -57,7 +105,7 @@
         {
             var isActive = _filter == f;
             <button @onclick="() => SetFilter(f)"
-                    style="padding: 7px 14px; border-radius: 8px; border: 1px solid @(isActive ? "rgba(124,58,237,0.3)" : "#E5E7EB"); background: @(isActive ? "#F5F3FF" : "#FFFFFF"); color: @(isActive ? "#7C3AED" : "#6B7280"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; white-space: nowrap; font-family: 'Inter', system-ui, sans-serif;">
+                    style="padding: 7px 14px; border-radius: 999px; border: 1px solid @(isActive ? "rgba(184,153,104,0.5)" : "#E5DECC"); background: @(isActive ? "rgba(14,61,44,0.07)" : "#FFFFFF"); color: @(isActive ? "#0E3D2C" : "#6B7567"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; white-space: nowrap; font-family: 'Inter', system-ui, sans-serif;">
                 @f
             </button>
         }
@@ -65,9 +113,9 @@
 
     <!-- Sort -->
     <div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
-        <span style="font-size: 12px; color: #9CA3AF; white-space: nowrap;">Sort by</span>
+        <span style="font-size: 12px; color: #A09886; white-space: nowrap; font-family: 'Inter', system-ui, sans-serif;">Sort by</span>
         <select @onchange="OnSortChanged"
-                style="padding: 7px 10px; border: 1px solid #E5E7EB; border-radius: 8px; font-size: 12px; color: #374151; background: #FFFFFF; cursor: pointer; outline: none; font-family: 'Inter', system-ui, sans-serif;">
+                style="padding: 7px 10px; border: 1px solid #E5DECC; border-radius: 8px; font-size: 12px; color: #2F3D35; background: #FFFFFF; cursor: pointer; outline: none; font-family: 'Inter', system-ui, sans-serif;">
             <option value="name">Name A–Z</option>
             <option value="name_desc">Name Z–A</option>
             <option value="noshows">Most no-shows</option>
@@ -77,9 +125,9 @@
 </div>
 
 <!-- Client table -->
-<div class="booknova-responsive-table" style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; overflow: hidden;">
+<div class="booknova-responsive-table" style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; overflow: hidden;">
     <!-- Table header -->
-    <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 32px; padding: 14px 24px; border-bottom: 1px solid #EEF0F3; font-size: 11px; color: #6B7280; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; background: #FAFAFB; min-width: 680px;">
+    <div class="aura-clients-table-header" style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 32px; padding: 13px 24px; border-bottom: 1px solid #F0EADB; font-size: 10px; color: #6B7567; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: #FAFAFB; min-width: 680px; font-family: 'Inter', system-ui, sans-serif;">
         <div>Client</div>
         <div>Tags</div>
         <div>Status</div>
@@ -93,26 +141,28 @@
     {
         @for (var i = 0; i < 6; i++)
         {
-            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 32px; padding: 14px 24px; border-bottom: 1px solid #EEF0F3; align-items: center; min-width: 680px;">
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 32px; padding: 14px 24px; border-bottom: 1px solid #F0EADB; align-items: center; min-width: 680px;">
                 <div class="d-flex align-center gap-3">
-                    <MudSkeleton SkeletonType="SkeletonType.Circle" Width="32px" Height="32px" />
-                    <div><MudSkeleton Width="120px" /><MudSkeleton Width="80px" /></div>
+                    <MudSkeleton SkeletonType="SkeletonType.Circle" Width="36px" Height="36px" Style="border-radius:50%;" />
+                    <div><MudSkeleton Width="120px" Style="border-radius:14px;" /><MudSkeleton Width="80px" Style="border-radius:14px;" /></div>
                 </div>
-                <MudSkeleton Width="60px" />
-                <MudSkeleton Width="60px" />
-                <MudSkeleton Width="20px" />
-                <MudSkeleton Width="50px" />
-                <MudSkeleton Width="80px" />
+                <MudSkeleton Width="60px" Style="border-radius:14px;" />
+                <MudSkeleton Width="60px" Style="border-radius:14px;" />
+                <MudSkeleton Width="20px" Style="border-radius:14px;" />
+                <MudSkeleton Width="50px" Style="border-radius:14px;" />
+                <MudSkeleton Width="80px" Style="border-radius:14px;" />
                 <div></div>
             </div>
         }
     }
     else if (_pageRows.Count == 0)
     {
-        <div class="d-flex flex-column align-center gap-2 pa-10">
-            <MudIcon Icon="@Icons.Material.Outlined.SearchOff" Size="Size.Large" Style="color: #D1D5DB;" />
-            <div style="font-size: 15px; font-weight: 600; color: #374151; margin-top: 4px;">No clients found</div>
-            <div style="font-size: 13px; color: #9CA3AF;">Try a different search or filter.</div>
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 32px; text-align: center;">
+            <div style="width: 44px; height: 44px; border-radius: 14px; background: rgba(14,61,44,0.07); display: flex; align-items: center; justify-content: center; margin-bottom: 14px;">
+                <MudIcon Icon="@Icons.Material.Outlined.SearchOff" Style="color: #0E3D2C; font-size: 22px;" />
+            </div>
+            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; font-weight: 800; color: #14201A; margin-bottom: 4px;">No clients found</div>
+            <div style="font-size: 13px; color: #6B7567; font-family: 'Inter', system-ui, sans-serif;">Try a different search or filter.</div>
         </div>
     }
     else
@@ -122,37 +172,38 @@
             var client = _pageRows[idx];
             var isLast = idx == _pageRows.Count - 1;
             <div @onclick="() => OpenClientDetailAsync(client)"
-                 style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 32px; padding: 14px 24px; border-bottom: @(isLast ? "none" : "1px solid #EEF0F3"); align-items: center; font-size: 13px; cursor: pointer; min-width: 680px; transition: background 0.1s;"
-                 onmouseover="this.style.background='#FAFAFB'" onmouseout="this.style.background='#FFFFFF'">
-                <div class="d-flex align-center gap-3">
-                    <div style="width: 32px; height: 32px; border-radius: 50%; background: @client.AvatarBg; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;">
+                 class="aura-clients-table-row"
+                 style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 32px; padding: 14px 24px; border-bottom: @(isLast ? "none" : "1px solid #F0EADB"); align-items: center; font-size: 13px; cursor: pointer; min-width: 680px; transition: background 0.12s; background: @(client.IsBlacklisted ? "rgba(220,38,38,0.04)" : "#FFFFFF");"
+                 onmouseover="this.style.background='#FAFAFB'" onmouseout="this.style.background='@(client.IsBlacklisted ? "rgba(220,38,38,0.04)" : "#FFFFFF")'">
+                <div class="d-flex align-center gap-3 aura-clients-cell" data-label="Client">
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: @client.AvatarBg; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
                         @client.Initials
                     </div>
                     <div>
-                        <div style="font-weight: 600; color: #111827;">@client.FullName</div>
-                        <div style="font-size: 11px; color: #6B7280;">@client.Email</div>
+                        <div style="font-weight: 600; color: #14201A; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">@client.FullName</div>
+                        <div style="font-size: 11px; color: #6B7567; font-family: 'Inter', system-ui, sans-serif;">@client.Email</div>
                     </div>
                 </div>
-                <div class="d-flex gap-1 flex-wrap">
+                <div class="d-flex gap-1 flex-wrap aura-clients-cell" data-label="Tags">
                     @foreach (var tag in client.Tags)
                     {
                         <span style="@TagStyle(tag)">@tag</span>
                     }
                 </div>
-                <div>
+                <div class="aura-clients-cell" data-label="Status">
                     @if (client.IsBlacklisted)
                     {
-                        <span style="padding: 3px 8px; border-radius: 999px; background: rgba(244,63,94,0.1); color: #F43F5E; font-size: 11px; font-weight: 600;">Blacklisted</span>
+                        <span style="padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(244,63,94,0.1); color: #F43F5E; font-family: 'Inter', system-ui, sans-serif;">Blacklisted</span>
                     }
                     else
                     {
-                        <span style="padding: 3px 8px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #10B981; font-size: 11px; font-weight: 600;">Active</span>
+                        <span style="padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(14,61,44,0.09); color: #0E3D2C; font-family: 'Inter', system-ui, sans-serif;">Active</span>
                     }
                 </div>
-                <div style="color: @(client.NoShowCount > 0 ? "#F43F5E" : "#374151"); font-weight: @(client.NoShowCount > 0 ? "600" : "400");">@client.NoShowCount</div>
-                <div style="font-size: 12px; font-weight: 600; color: @VipColor(client.VipLevel);">@client.VipLevel</div>
-                <div style="color: #6B7280;">@client.Phone</div>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <div class="aura-clients-cell" data-label="No-shows" style="color: @(client.NoShowCount > 0 ? "#F43F5E" : "#2F3D35"); font-weight: @(client.NoShowCount > 0 ? "700" : "400"); font-family: 'Inter', system-ui, sans-serif;">@client.NoShowCount</div>
+                <div class="aura-clients-cell" data-label="VIP" style="font-size: 12px; font-weight: 700; color: @VipColor(client.VipLevel); font-family: 'Inter', system-ui, sans-serif;">@client.VipLevel</div>
+                <div class="aura-clients-cell" data-label="Phone" style="color: #6B7567; font-family: 'Inter', system-ui, sans-serif;">@client.Phone</div>
+                <svg class="aura-clients-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 6l6 6-6 6"/>
                 </svg>
             </div>
@@ -164,24 +215,24 @@
 @if (_totalPages > 1)
 {
     <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding: 0 4px;">
-        <span style="font-size: 13px; color: #6B7280;">
+        <span style="font-size: 13px; color: #6B7567; font-family: 'Inter', system-ui, sans-serif;">
             Showing @(_pageStart + 1)–@Math.Min(_pageStart + PageSize, _filtered.Count) of @_filtered.Count
         </span>
         <div style="display: flex; gap: 4px;">
             <button @onclick="PrevPage" disabled="@(_page == 0)"
-                    style="padding: 6px 14px; border-radius: 8px; border: 1px solid #E5E7EB; background: #FFFFFF; color: @(_page == 0 ? "#D1D5DB" : "#374151"); font-size: 13px; cursor: @(_page == 0 ? "default" : "pointer"); font-family: 'Inter', system-ui, sans-serif;">
+                    style="padding: 6px 14px; border-radius: 8px; border: 1px solid #E5DECC; background: #FFFFFF; color: @(_page == 0 ? "#D1D5DB" : "#2F3D35"); font-size: 13px; cursor: @(_page == 0 ? "default" : "pointer"); font-family: 'Inter', system-ui, sans-serif;">
                 ← Prev
             </button>
             @for (var p = 0; p < _totalPages; p++)
             {
                 var pg = p;
                 <button @onclick="() => GoToPage(pg)"
-                        style="padding: 6px 12px; border-radius: 8px; border: 1px solid @(_page == pg ? "rgba(124,58,237,0.4)" : "#E5E7EB"); background: @(_page == pg ? "#F5F3FF" : "#FFFFFF"); color: @(_page == pg ? "#7C3AED" : "#374151"); font-size: 13px; font-weight: @(_page == pg ? "700" : "400"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
+                        style="padding: 6px 12px; border-radius: 8px; border: 1px solid @(_page == pg ? "rgba(184,153,104,0.4)" : "#E5DECC"); background: @(_page == pg ? "rgba(14,61,44,0.07)" : "#FFFFFF"); color: @(_page == pg ? "#0E3D2C" : "#2F3D35"); font-size: 13px; font-weight: @(_page == pg ? "700" : "400"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
                     @(pg + 1)
                 </button>
             }
             <button @onclick="NextPage" disabled="@(_page >= _totalPages - 1)"
-                    style="padding: 6px 14px; border-radius: 8px; border: 1px solid #E5E7EB; background: #FFFFFF; color: @(_page >= _totalPages - 1 ? "#D1D5DB" : "#374151"); font-size: 13px; cursor: @(_page >= _totalPages - 1 ? "default" : "pointer"); font-family: 'Inter', system-ui, sans-serif;">
+                    style="padding: 6px 14px; border-radius: 8px; border: 1px solid #E5DECC; background: #FFFFFF; color: @(_page >= _totalPages - 1 ? "#D1D5DB" : "#2F3D35"); font-size: 13px; cursor: @(_page >= _totalPages - 1 ? "default" : "pointer"); font-family: 'Inter', system-ui, sans-serif;">
                 Next →
             </button>
         </div>
@@ -189,6 +240,8 @@
 }
 
 @code {
+    [Parameter] public string? SalonSlug { get; set; }
+
     private const int PageSize = 12;
 
     private bool _isLoading = true;
@@ -218,7 +271,7 @@
             var clients = await Api.GetClientsAsync();
             if (clients is null)
             {
-                _errorMessage = "Could not load clients. Check that the API is running and you are signed in.";
+                _errorMessage = Api.LastError ?? "Unable to load clients. Check that the API is running and you are signed in.";
                 return;
             }
 
@@ -226,6 +279,10 @@
             _allRows = clients.Select(ToClientRow).ToList();
             BuildStats();
             ApplyFilters();
+        }
+        catch
+        {
+            _errorMessage = Api.LastError ?? "Unable to load clients.";
         }
         finally
         {
@@ -325,7 +382,7 @@
         ApplyFilters();
     }
 
-    private static readonly string[] AvatarColors = ["#1E1B4B", "#7C3AED", "#F59E8B", "#10B981", "#3B82F6", "#EF4444"];
+    private static readonly string[] AvatarColors = ["#0E3D2C", "#B89968", "#B89968", "#10B981", "#14573F", "#EF4444"];
 
     private static ClientRow ToClientRow(BooknovaApiClient.ClientListDto c)
     {
@@ -348,15 +405,15 @@
 
     private static string VipColor(string level) => level switch
     {
-        "Platinum" => "#7C3AED", "Gold" => "#D97706", "Silver" => "#6B7280", _ => "#9CA3AF"
+        "Platinum" => "#7C3AED", "Gold" => "#B89968", "Silver" => "#9CA3AF", "Bronze" => "#CD7F32", _ => "#A09886"
     };
 
     private static string TagStyle(string tag) => tag switch
     {
-        "VIP"    => "padding: 2px 8px; border-radius: 999px; background: rgba(245,158,139,0.15); color: #D97706; font-size: 10px; font-weight: 600;",
-        "New"    => "padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.12); color: #059669; font-size: 10px; font-weight: 600;",
-        "Silver" => "padding: 2px 8px; border-radius: 999px; background: rgba(124,58,237,0.1); color: #7C3AED; font-size: 10px; font-weight: 600;",
-        _        => "padding: 2px 8px; border-radius: 999px; background: #F3F4F6; color: #6B7280; font-size: 10px; font-weight: 600;",
+        "VIP"    => "padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(184,153,104,0.15); color: #B89968;",
+        "New"    => "padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(14,61,44,0.09); color: #0E3D2C;",
+        "Silver" => "padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(156,163,175,0.15); color: #6B7280;",
+        _        => "padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #F3F4F6; color: #6B7567;",
     };
 
     private record ClientRow(Guid Id, string Initials, string AvatarBg, string FullName,

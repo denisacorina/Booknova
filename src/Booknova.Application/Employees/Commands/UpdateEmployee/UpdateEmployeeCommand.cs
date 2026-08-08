@@ -10,6 +10,7 @@ public sealed record UpdateEmployeeCommand(
     string LastName,
     string? Phone,
     string? Specialty = null,
+    string? EmployeeType = null,
     decimal? CommissionPercentage = null,
     bool? UseSalonAdvancePaymentPolicy = null,
     bool? RequiresAdvancePayment = null,

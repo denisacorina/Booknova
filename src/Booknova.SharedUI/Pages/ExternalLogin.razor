@@ -4,30 +4,53 @@
 @inject NavigationManager Nav
 @inject IJSRuntime Js
 
-<PageTitle>Signing in — Booknova</PageTitle>
+<PageTitle>Signing in — Aura</PageTitle>
 
-<div style="min-height: 100vh; background: #FAFAFB; display: flex; align-items: center; justify-content: center; padding: 24px;">
-    <MudCard Elevation="0" Style="width: 100%; max-width: 420px; border-radius: 20px; border: 1px solid #E5E7EB;">
-        <MudCardContent Class="pa-8 d-flex flex-column align-center gap-4">
+<div style="min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#F5F0E8 0%,#EDE8DC 100%); padding:24px;">
+    <div style="width:100%; max-width:420px; background:#fff; border:1px solid #EDE8DC; border-radius:24px; overflow:hidden; box-shadow:0 8px 40px rgba(14,61,44,0.10);">
+
+        <!-- Gradient top strip -->
+        <div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); padding:32px; text-align:center;">
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:28px; font-weight:800; color:#fff; letter-spacing:-0.5px; margin-bottom:6px;">Aura</div>
+            <div style="font-size:13px; color:rgba(232,214,172,0.8);">Completing your sign in</div>
+        </div>
+
+        <!-- Body -->
+        <div style="padding:28px 32px;">
             @if (_error is null)
             {
-                <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
-                <div class="text-center">
-                    <MudText Typo="Typo.h6" Style="font-weight: 700; color: #111827;">Completing sign in</MudText>
-                    <MudText Typo="Typo.body2" Style="color: #6B7280;">Please wait while we secure your session.</MudText>
+                <div style="display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; padding:12px 0;">
+                    <div style="width:56px; height:56px; border-radius:50%; background:rgba(14,61,44,0.06); display:flex; align-items:center; justify-content:center;">
+                        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Medium" />
+                    </div>
+                    <div>
+                        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:17px; font-weight:700; color:#14201A; margin-bottom:4px;">Completing sign in</div>
+                        <div style="font-size:13px; color:#6B7567;">Please wait while we secure your session.</div>
+                    </div>
                 </div>
             }
             else
             {
-                <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" Size="Size.Large" />
-                <MudText Typo="Typo.h6" Style="font-weight: 700; color: #111827;">Sign in failed</MudText>
-                <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
-                <MudButton Href="/login" Variant="Variant.Filled" Color="Color.Primary" Style="border-radius: 10px;">
-                    Back to login
-                </MudButton>
+                <div style="display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; padding:12px 0;">
+                    <div style="width:56px; height:56px; border-radius:50%; background:rgba(220,38,38,0.08); display:flex; align-items:center; justify-content:center;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:17px; font-weight:700; color:#14201A; margin-bottom:4px;">Sign in failed</div>
+                        <MudAlert Severity="Severity.Error" Dense="true" Style="border-radius:10px; margin:8px 0 16px; text-align:left;">@_error</MudAlert>
+                    </div>
+                    <a href="/login"
+                       style="display:inline-flex; align-items:center; justify-content:center; height:44px; padding:0 24px; background:linear-gradient(135deg,#072418,#0E3D2C); color:#E8D6AC; border:none; border-radius:12px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:700; text-decoration:none; cursor:pointer;">
+                        Back to login
+                    </a>
+                </div>
             }
-        </MudCardContent>
-    </MudCard>
+        </div>
+    </div>
 </div>
 
 @code {
@@ -56,8 +79,30 @@
             return;
         }
 
-        Nav.NavigateTo("/dashboard", forceLoad: true, replace: true);
+        var isClient = AuthState.User?.Claims.Any(c =>
+            (c.Type == System.Security.Claims.ClaimTypes.Role || c.Type == "role") &&
+            string.Equals(c.Value, "Client", StringComparison.OrdinalIgnoreCase)) == true;
+
+        if (isClient)
+        {
+            Nav.NavigateTo("/client-portal/dashboard", forceLoad: true, replace: true);
+            return;
+        }
+
+        var rawRole = AuthState.User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                   ?? AuthState.User?.FindFirst("role")?.Value;
+        Nav.NavigateTo(RoleHome(rawRole), forceLoad: true, replace: true);
     }
+
+    private static string RoleHome(string? role) => role switch
+    {
+        "Employee"     => "/employee/calendar",
+        "Receptionist" => "/receptionist/calendar",
+        "SalonManager" => "/manager/dashboard",
+        "TenantAdmin"  => "/owner/dashboard",
+        "SuperAdmin"   => "/superadmin/dashboard",
+        _              => "/dashboard"
+    };
 
     private static Dictionary<string, string> ParseFragment(string hash)
     {

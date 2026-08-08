@@ -28,10 +28,20 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
             .HasConversion<string>()
             .HasMaxLength(20)
             .HasDefaultValue(BookingStatus.Pending);
+        builder.Property(b => b.Source)
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .HasDefaultValue(BookingSource.ClientPortal);
 
         builder.Property(b => b.Notes).HasMaxLength(1000);
         builder.Property(b => b.CancellationReason).HasMaxLength(500);
         builder.Property(b => b.AdvancePaymentAmount).HasPrecision(18, 2);
+        builder.Property(b => b.AdvancePaymentStatus)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(PaymentStatus.NotRequired);
+        builder.Property(b => b.StartedAt);
+        builder.Property(b => b.AdvancePaymentReceivedAt);
 
         builder.HasMany(b => b.Slots)
             .WithOne()
@@ -40,5 +50,6 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
 
         builder.HasIndex(b => new { b.EmployeeId, b.TenantId });
         builder.HasIndex(b => new { b.ClientId, b.TenantId });
+        builder.HasIndex(b => new { b.ClientPackageId, b.TenantId });
     }
 }

@@ -13,5 +13,22 @@ public sealed record SalonProfileDto(
     string? ContactEmail,
     string? Phone,
     bool IsActive,
+    IList<SalonLocationDto> Locations,
     bool RequiresAdvancePayment = false,
     decimal AdvancePaymentAmount = 0);
+
+public sealed record SalonLocationDto(
+    Guid Id,
+    string Name,
+    bool IsMainLocation,
+    string? City,
+    string? Country,
+    decimal? Latitude,
+    decimal? Longitude,
+    IList<WorkingHoursDto> WorkingHours);
+
+public sealed record WorkingHoursDto(
+    DayOfWeek Day,
+    bool IsOpen,
+    TimeOnly OpensAt,
+    TimeOnly ClosesAt);

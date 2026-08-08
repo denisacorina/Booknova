@@ -14,6 +14,10 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
         builder.Property(e => e.LastName).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Specialty).HasMaxLength(100);
+        builder.Property(e => e.EmployeeType)
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .HasDefaultValue(Booknova.Domain.Employees.Enums.EmployeeType.Employed);
         builder.Property(e => e.AvatarUrl).HasMaxLength(1000);
         builder.Property(e => e.AdvancePaymentAmount).HasPrecision(18, 2);
 

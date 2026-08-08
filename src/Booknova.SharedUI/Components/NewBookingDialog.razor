@@ -1,26 +1,28 @@
 @inject BooknovaApiClient Api
 @inject IDialogService DialogService
+@inject IAuthStateService AuthState
+@inject ISnackbar Snackbar
 
-<MudDialog Class="bn-dialog-shell">
+<MudDialog Class="aura-modal" Style="border-radius:20px; overflow:hidden; border:1px solid #EDE8DC; background:#FFFFFF;">
     <TitleContent>
-        <div style="padding: 4px 0 0 0;">
+        <div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); padding:20px 24px; color:#fff; margin:-4px -24px 0 -24px;">
             @* Step indicator *@
-            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px;">
                 @for (int i = 1; i <= 3; i++)
                 {
                     var stepNum = i;
-                    <div style="@StepDotStyle(stepNum)"></div>
+                    <div style="@AuraStepDotStyle(stepNum)"></div>
                     @if (stepNum < 3)
                     {
-                        <div style="width: 28px; height: 2px; border-radius: 2px; background: @(_currentStep > stepNum ? "linear-gradient(90deg, #1E1B4B, #7C3AED)" : "#E5E7EB");"></div>
+                        <div style="width:28px; height:2px; border-radius:2px; background:@(_currentStep > stepNum ? "#B89968" : "rgba(232,214,172,0.25)");"></div>
                     }
                 }
             </div>
             @* Step title *@
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 17px; font-weight: 700; color: #111827; text-align: center;">
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:18px; font-weight:800; color:#fff; text-align:center; line-height:1.2;">
                 @StepTitle
             </div>
-            <div style="font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #6B7280; text-align: center; margin-top: 2px;">
+            <div style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:rgba(232,214,172,0.75); text-align:center; margin-top:4px;">
                 Step @_currentStep of 3
             </div>
         </div>
@@ -34,273 +36,311 @@
 
         @if (_isInitializing)
         {
-            <div style="padding: 32px 0; text-align: center;">
+            <div style="padding:32px 0; text-align:center;">
                 <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Medium" />
-                <div style="font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #6B7280; margin-top: 12px;">Loading booking data...</div>
+                <div style="font-family:'Inter',system-ui,sans-serif; font-size:13px; color:#6B7567; margin-top:12px;">Loading booking data...</div>
             </div>
         }
         else if (_currentStep == 1)
         {
             @* ── Step 1: Employee & Service ─────────────────────────────── *@
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 10px; letter-spacing: 0.3px;">
-                Choose employee
-            </div>
+            <div style="padding:16px 0 4px 0;">
+                <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;">Choose location</div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
-                @foreach (var emp in _employees.Where(e => e.IsActive))
-                {
-                    var isSelected = _selectedEmployee?.Id == emp.Id;
-                    <button type="button"
-                            @onclick="() => SelectEmployee(emp)"
-                            style="@EmployeeCardStyle(isSelected)">
-                        <div style="@AvatarStyle(isSelected)">
-                            @EmployeeInitials(emp.FullName)
-                        </div>
-                        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: @(isSelected ? "#FFFFFF" : "#111827"); margin-top: 8px; line-height: 1.2;">
-                            @emp.FullName
-                        </div>
-                        <div style="margin-top: 4px; display: inline-block; padding: 2px 8px; border-radius: 20px; font-family: Inter, system-ui, sans-serif; font-size: 10px; font-weight: 600; background: @(isSelected ? "rgba(255,255,255,0.22)" : "rgba(124,58,237,0.10)"); color: @(isSelected ? "#FFFFFF" : "#7C3AED"); letter-spacing: 0.2px;">
-                            @emp.Role
-                        </div>
-                    </button>
-                }
-            </div>
-
-            @if (_selectedEmployee is not null)
-            {
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 10px; letter-spacing: 0.3px;">
-                    Choose service
+                <div style="margin-bottom:18px;">
+                    <MudSelect T="Guid"
+                               Value="_selectedLocationId"
+                               ValueChanged="OnLocationChangedAsync"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               FullWidth="true">
+                        @foreach (var loc in _locations)
+                        {
+                            <MudSelectItem Value="@loc.Id">@loc.Name @(loc.IsMainLocation ? "(Main)" : "")</MudSelectItem>
+                        }
+                    </MudSelect>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    @foreach (var svc in FilteredServices)
+                <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;">Choose employee</div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px;">
+                    @foreach (var emp in _employees.Where(e => e.IsActive))
                     {
-                        var isSvcSelected = _selectedService?.Id == svc.Id;
+                        var isSelected = _selectedEmployee?.Id == emp.Id;
                         <button type="button"
-                                @onclick="() => SelectService(svc)"
-                                style="@ServicePillStyle(isSvcSelected)">
-                            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
-                                <div style="text-align: left;">
-                                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: @(isSvcSelected ? "#FFFFFF" : "#111827");">@svc.Name</div>
-                                    <div style="font-family: Inter, system-ui, sans-serif; font-size: 11px; color: @(isSvcSelected ? "rgba(255,255,255,0.75)" : "#6B7280"); margin-top: 2px;">@svc.Category · @FormatDuration(svc.DurationMinutes)</div>
-                                </div>
-                                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 800; color: @(isSvcSelected ? "#FFFFFF" : "#7C3AED"); margin-left: 12px; white-space: nowrap;">
-                                    @svc.Price.ToString("C0")
-                                </div>
+                                @onclick="() => SelectEmployee(emp)"
+                                style="@EmployeeCardStyle(isSelected)">
+                            <div style="@AvatarStyle(isSelected)">
+                                @EmployeeInitials(emp.FullName)
+                            </div>
+                            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:700; color:@(isSelected ? "#E8D6AC" : "#14201A"); margin-top:8px; line-height:1.2;">
+                                @emp.FullName
+                            </div>
+                            <div style="margin-top:4px; display:inline-block; padding:2px 8px; border-radius:20px; font-family:'Inter',system-ui,sans-serif; font-size:10px; font-weight:600; background:@(isSelected ? "rgba(232,214,172,0.2)" : "rgba(184,153,104,0.15)"); color:@(isSelected ? "#E8D6AC" : "#B89968"); letter-spacing:0.2px;">
+                                @emp.Role
                             </div>
                         </button>
                     }
                 </div>
 
-                @if (!FilteredServices.Any())
+                @if (_selectedEmployee is not null)
                 {
-                    <div style="text-align: center; padding: 20px; color: #6B7280; font-family: Inter, system-ui, sans-serif; font-size: 13px;">
-                        No active services available.
+                    <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;">Choose service</div>
+
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        @foreach (var svc in FilteredServices)
+                        {
+                            var isSvcSelected = _selectedService?.Id == svc.Id;
+                            <button type="button"
+                                    @onclick="() => SelectService(svc)"
+                                    style="@ServicePillStyle(isSvcSelected)">
+                                <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+                                    <div style="text-align:left;">
+                                        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:700; color:@(isSvcSelected ? "#E8D6AC" : "#14201A");">@svc.Name</div>
+                                        <div style="font-family:'Inter',system-ui,sans-serif; font-size:11px; color:@(isSvcSelected ? "rgba(232,214,172,0.75)" : "#6B7567"); margin-top:2px;">@svc.Category · @FormatDuration(svc.DurationMinutes)</div>
+                                    </div>
+                                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:800; color:@(isSvcSelected ? "#E8D6AC" : "#B89968"); margin-left:12px; white-space:nowrap;">
+                                        @svc.Price.ToString("C0")
+                                    </div>
+                                </div>
+                            </button>
+                        }
+                    </div>
+
+                    @if (!FilteredServices.Any())
+                    {
+                        <div style="text-align:center; padding:20px; color:#6B7567; font-family:'Inter',system-ui,sans-serif; font-size:13px; border:1px solid #F0EADB; border-radius:12px; background:#FAFAFB;">
+                            No active services available.
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div style="padding:16px; border-radius:12px; background:rgba(14,61,44,0.05); border:1px solid rgba(14,61,44,0.1); text-align:center; font-family:'Inter',system-ui,sans-serif; font-size:13px; color:#6B7567;">
+                        Select an employee above to see matching services.
                     </div>
                 }
-            }
-            else
-            {
-                <div style="padding: 16px; border-radius: 12px; background: #FAF7FF; text-align: center; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #6B7280;">
-                    Select an employee above to see matching services.
-                </div>
-            }
+            </div>
         }
         else if (_currentStep == 2)
         {
             @* ── Step 2: Week slot view ──────────────────────────────────── *@
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                <button type="button"
-                        @onclick="PrevWeekAsync"
-                        style="border: 1px solid #E5E7EB; background: #FFFFFF; border-radius: 10px; padding: 6px 14px; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer;">
-                    ← Prev
-                </button>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #111827; text-align: center;">
-                    @WeekRangeLabel
+            <div style="padding:16px 0 4px 0;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                    <button type="button"
+                            @onclick="PrevWeekAsync"
+                            style="border:1.5px solid #E5DECC; background:#FFFFFF; border-radius:10px; padding:6px 14px; font-family:'Inter',system-ui,sans-serif; font-size:13px; font-weight:600; color:#2F3D35; cursor:pointer;">
+                        ← Prev
+                    </button>
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:700; color:#14201A; text-align:center;">
+                        @WeekRangeLabel
+                    </div>
+                    <button type="button"
+                            @onclick="NextWeekAsync"
+                            style="border:1.5px solid #E5DECC; background:#FFFFFF; border-radius:10px; padding:6px 14px; font-family:'Inter',system-ui,sans-serif; font-size:13px; font-weight:600; color:#2F3D35; cursor:pointer;">
+                        Next →
+                    </button>
                 </div>
-                <button type="button"
-                        @onclick="NextWeekAsync"
-                        style="border: 1px solid #E5E7EB; background: #FFFFFF; border-radius: 10px; padding: 6px 14px; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer;">
-                    Next →
-                </button>
-            </div>
 
-            <button type="button"
-                    @onclick="FindNextAvailableAsync"
-                    disabled="@_isFindingNext"
-                    style="width: 100%; border: 0; border-radius: 12px; padding: 10px 16px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #7C3AED; background: #FAF7FF; cursor: @(_isFindingNext ? "default" : "pointer"); margin-bottom: 16px; opacity: @(_isFindingNext ? "0.6" : "1");">
-                @if (_isFindingNext)
+                <button type="button"
+                        @onclick="FindNextAvailableAsync"
+                        disabled="@_isFindingNext"
+                        style="width:100%; border:0; border-radius:10px; padding:10px 16px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:700; color:#B89968; background:rgba(14,61,44,0.07); cursor:@(_isFindingNext ? "default" : "pointer"); margin-bottom:16px; opacity:@(_isFindingNext ? "0.6" : "1");">
+                    @if (_isFindingNext)
+                    {
+                        <span>Scanning for availability...</span>
+                    }
+                    else
+                    {
+                        <span>&#9889; Find next available</span>
+                    }
+                </button>
+
+                @if (_isLoadingWeek)
                 {
-                    <span>Scanning for availability...</span>
+                    <div style="text-align:center; padding:32px 0;">
+                        <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" />
+                        <div style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#6B7567; margin-top:8px;">Loading availability...</div>
+                    </div>
                 }
                 else
                 {
-                    <span>&#9889; Find next available</span>
-                }
-            </button>
-
-            @if (_isLoadingWeek)
-            {
-                <div style="text-align: center; padding: 32px 0;">
-                    <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" />
-                    <div style="font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #6B7280; margin-top: 8px;">Loading availability...</div>
-                </div>
-            }
-            else
-            {
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    @for (int d = 0; d < 5; d++)
-                    {
-                        var dayDate = DateOnly.FromDateTime(_weekStart.AddDays(d));
-                        var dayLabel = _weekStart.AddDays(d).ToString("ddd d");
-                        var hasSlots = _weekSlots.TryGetValue(dayDate, out var daySlots) && daySlots is { Count: > 0 };
-                        <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #FAFAFB; min-height: 44px;">
-                            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 12px; font-weight: 700; color: #374151; min-width: 48px;">
-                                @dayLabel
-                            </div>
-                            @if (hasSlots)
-                            {
-                                <div style="display: flex; flex-wrap: wrap; gap: 6px; flex: 1;">
-                                    @foreach (var slot in daySlots!)
-                                    {
-                                        var isSelected = _selectedSlot.HasValue && _selectedSlot.Value.Start == slot.Start;
-                                        <button type="button"
-                                                @onclick="() => SelectSlot(slot)"
-                                                style="@SlotPillStyle(isSelected)">
-                                            @slot.Start.ToString("HH:mm")
-                                        </button>
-                                    }
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        @for (int d = 0; d < 5; d++)
+                        {
+                            var dayDate = DateOnly.FromDateTime(_weekStart.AddDays(d));
+                            var dayLabel = _weekStart.AddDays(d).ToString("ddd d");
+                            var hasSlots = _weekSlots.TryGetValue(dayDate, out var daySlots) && daySlots is { Count: > 0 };
+                            <div style="display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; background:#FAFAFB; border:1px solid #F0EADB; min-height:44px;">
+                                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:12px; font-weight:700; color:#2F3D35; min-width:48px;">
+                                    @dayLabel
                                 </div>
-                            }
-                            else
-                            {
-                                <div style="font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #9CA3AF;">—</div>
-                            }
+                                @if (hasSlots)
+                                {
+                                    <div style="display:flex; flex-wrap:wrap; gap:6px; flex:1;">
+                                        @foreach (var slot in daySlots!)
+                                        {
+                                            var isSelected = _selectedSlot.HasValue && _selectedSlot.Value.Start == slot.Start;
+                                            <button type="button"
+                                                    @onclick="() => SelectSlot(slot)"
+                                                    style="@SlotPillStyle(isSelected)">
+                                                @slot.Start.ToString("HH:mm")
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#A09886;">—</div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    @if (_selectedSlot.HasValue)
+                    {
+                        <div style="margin-top:14px; padding:12px 16px; border-radius:12px; background:rgba(14,61,44,0.06); border:1px solid rgba(184,153,104,0.2); font-family:'Inter',system-ui,sans-serif; font-size:13px; color:#0E3D2C; font-weight:700;">
+                            @SelectedSlotSummary
                         </div>
                     }
-                </div>
 
-                @if (_selectedSlot.HasValue)
-                {
-                    <div style="margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: linear-gradient(135deg, #FAF7FF, #FFF7F3); border: 1px solid rgba(124,58,237,0.15); font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #374151; font-weight: 600;">
-                        @SelectedSlotSummary
-                    </div>
+                    @if (_noSlotsFound && !_selectedSlot.HasValue)
+                    {
+                        <div style="margin-top:14px; padding:16px; border-radius:12px; border:1px solid rgba(184,153,104,0.3); background:rgba(248,244,236,0.9);">
+                            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:700; color:#14201A; margin-bottom:4px;">
+                                No availability in the next 30 days
+                            </div>
+                            <div style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#6B7567; margin-bottom:12px; line-height:1.5;">
+                                We'll add you to the waitlist and notify you as soon as a slot opens up.
+                            </div>
+                            <button type="button"
+                                    @onclick="GoToWaitlistStep"
+                                    style="width:100%; border:0; border-radius:8px; padding:10px 16px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:700; color:#E8D6AC; background:linear-gradient(135deg,#072418,#0E3D2C); cursor:pointer; box-shadow:0 4px 12px rgba(7,36,24,0.2);">
+                                Join waitlist →
+                            </button>
+                        </div>
+                    }
                 }
-            }
+            </div>
         }
         else if (_currentStep == 3)
         {
             @* ── Step 3: Client & Notes ──────────────────────────────────── *@
-
-            @* Summary card *@
-            <div style="padding: 14px 16px; border-radius: 14px; background: #F3F4F6; margin-bottom: 18px;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                    <div>
-                        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #111827;">@(_selectedEmployee?.FullName ?? "")</div>
-                        <div style="font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #6B7280; margin-top: 2px;">@(_selectedService?.Name ?? "")</div>
-                        <div style="font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #6B7280; margin-top: 2px;">@BookingSummaryDateTime</div>
-                        @if (AdvancePaymentRequired)
-                        {
-                            <div style="display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 9px; border-radius: 999px; background: rgba(245,158,11,0.12); color: #92400E; font-family: Inter, system-ui, sans-serif; font-size: 11px; font-weight: 700;">
-                                Advance requested: @AdvancePaymentAmount.ToString("C0")
-                            </div>
-                        }
-                    </div>
-                    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #7C3AED;">
-                        @(_selectedService?.Price.ToString("C0") ?? "")
+            <div style="padding:16px 0 4px 0;">
+                @* Summary card *@
+                <div style="padding:14px 16px; border-radius:12px; background:rgba(14,61,44,0.05); border:1px solid rgba(184,153,104,0.2); margin-bottom:18px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:700; color:#14201A;">@(_selectedEmployee?.FullName ?? "")</div>
+                            <div style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#6B7567; margin-top:2px;">@(_selectedService?.Name ?? "")</div>
+                            <div style="font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#6B7567; margin-top:2px;">@BookingSummaryDateTime</div>
+                            @if (AdvancePaymentRequired)
+                            {
+                                <div style="display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:5px 9px; border-radius:999px; background:rgba(245,158,11,0.12); color:#92400E; font-family:'Inter',system-ui,sans-serif; font-size:11px; font-weight:700;">
+                                    Advance requested: @AdvancePaymentAmount.ToString("C0")
+                                </div>
+                            }
+                        </div>
+                        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:16px; font-weight:800; color:#B89968;">
+                            @(_selectedService?.Price.ToString("C0") ?? "")
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            @* Client search *@
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 8px;">Client</div>
+                @* Client section *@
+                <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;">Client</div>
 
-            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-                <input type="text"
-                       value="@_clientSearch"
-                       @oninput="OnSearchInput"
-                       placeholder="Search by name, email or phone..."
-                       style="flex: 1; padding: 10px 14px; border: 1px solid #E5E7EB; border-radius: 10px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #111827; outline: none; background: #FFFFFF;" />
-                <button type="button"
-                        @onclick="OpenNewClientDialogAsync"
-                        style="border: 1px solid #7C3AED; border-radius: 10px; padding: 10px 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 12px; font-weight: 700; color: #7C3AED; background: #FFFFFF; cursor: pointer; white-space: nowrap;">
-                    + New client
-                </button>
-            </div>
-
-            @if (_isSearchingClients)
-            {
-                <div style="text-align: center; padding: 12px;">
-                    <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" />
-                </div>
-            }
-            else if (_selectedClient is not null)
-            {
-                <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: #F0FDF4; border: 1px solid #86EFAC; margin-bottom: 10px;">
-                    <div style="width: 8px; height: 8px; border-radius: 50%; background: #22C55E; flex-shrink: 0;"></div>
-                    <div>
-                        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #111827;">@_selectedClient.FullName</div>
-                        @if (!string.IsNullOrWhiteSpace(_selectedClient.Email))
-                        {
-                            <div style="font-family: Inter, system-ui, sans-serif; font-size: 11px; color: #6B7280;">@_selectedClient.Email</div>
-                        }
-                    </div>
+                <div style="display:flex; gap:8px; margin-bottom:10px;">
+                    <input type="text"
+                           value="@_clientSearch"
+                           @oninput="OnSearchInput"
+                           placeholder="Search by name, email or phone..."
+                           style="flex:1; padding:10px 14px; border:1.5px solid #E5DECC; border-radius:10px; font-family:'Inter',system-ui,sans-serif; font-size:13px; color:#14201A; outline:none; background:#FFFFFF;" />
                     <button type="button"
-                            @onclick="ClearClient"
-                            style="margin-left: auto; border: 0; background: transparent; cursor: pointer; font-size: 16px; color: #9CA3AF; line-height: 1;">
-                        &#x2715;
+                            @onclick="OpenNewClientDialogAsync"
+                            disabled="@_isEmployeeScoped"
+                            style="border:1.5px solid #B89968; border-radius:10px; padding:10px 14px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:12px; font-weight:700; color:#B89968; background:#FFFFFF; cursor:@(_isEmployeeScoped ? "not-allowed" : "pointer"); white-space:nowrap; opacity:@(_isEmployeeScoped ? "0.45" : "1");">
+                        + New client
                     </button>
                 </div>
-            }
-            else if (_clientResults.Count > 0)
-            {
-                <div style="border: 1px solid #E5E7EB; border-radius: 10px; overflow: hidden; margin-bottom: 10px;">
-                    @foreach (var client in _clientResults)
-                    {
-                        <button type="button"
-                                @onclick="() => ChooseClient(client)"
-                                style="width: 100%; text-align: left; border: 0; border-bottom: 1px solid #F3F4F6; background: #FFFFFF; padding: 10px 14px; cursor: pointer; font-family: Inter, system-ui, sans-serif;">
-                            <div style="font-size: 13px; font-weight: 600; color: #111827;">@client.FullName</div>
-                            @if (!string.IsNullOrWhiteSpace(client.Email))
-                            {
-                                <div style="font-size: 11px; color: #6B7280; margin-top: 1px;">@client.Email</div>
-                            }
-                        </button>
-                    }
-                </div>
-            }
-            else if (_clientSearchPerformed && _clientResults.Count == 0 && _selectedClient is null)
-            {
-                <div style="padding: 12px 14px; border-radius: 10px; background: #FEF3C7; font-family: Inter, system-ui, sans-serif; font-size: 12px; color: #92400E; margin-bottom: 10px;">
-                    No clients found. Try a different search or add a new client.
-                </div>
-            }
 
-            @* Notes *@
-            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 8px; margin-top: 4px;">
-                Notes <span style="font-weight: 400; color: #9CA3AF;">(optional)</span>
+                @if (_isEmployeeScoped)
+                {
+                    <div style="font-size:11px;color:#6B7567;margin:-2px 0 8px 0;font-family:'Inter',system-ui,sans-serif;">Employees can book only for their own existing clients.</div>
+                }
+
+                @if (_isSearchingClients)
+                {
+                    <div style="text-align:center; padding:12px;">
+                        <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" />
+                    </div>
+                }
+                else if (_selectedClient is not null)
+                {
+                    <div style="display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px; background:rgba(14,61,44,0.07); border:1px solid rgba(14,61,44,0.2); margin-bottom:10px;">
+                        <div style="width:8px; height:8px; border-radius:50%; background:#0E3D2C; flex-shrink:0;"></div>
+                        <div>
+                            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; font-weight:700; color:#14201A;">@_selectedClient.FullName</div>
+                            @if (!string.IsNullOrWhiteSpace(_selectedClient.Email))
+                            {
+                                <div style="font-family:'Inter',system-ui,sans-serif; font-size:11px; color:#6B7567;">@_selectedClient.Email</div>
+                            }
+                        </div>
+                        <button type="button"
+                                @onclick="ClearClient"
+                                style="margin-left:auto; border:0; background:transparent; cursor:pointer; font-size:16px; color:#A09886; line-height:1;">
+                            &#x2715;
+                        </button>
+                    </div>
+                }
+                else if (_clientResults.Count > 0)
+                {
+                    <div style="border:1.5px solid #E5DECC; border-radius:10px; overflow:hidden; margin-bottom:10px;">
+                        @foreach (var client in _clientResults)
+                        {
+                            <button type="button"
+                                    @onclick="() => ChooseClient(client)"
+                                    style="width:100%; text-align:left; border:0; border-bottom:1px solid #F3F4F6; background:#FFFFFF; padding:10px 14px; cursor:pointer; font-family:'Inter',system-ui,sans-serif;">
+                                <div style="font-size:13px; font-weight:600; color:#14201A;">@client.FullName</div>
+                                @if (!string.IsNullOrWhiteSpace(client.Email))
+                                {
+                                    <div style="font-size:11px; color:#6B7567; margin-top:1px;">@client.Email</div>
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+                else if (_clientSearchPerformed && _clientResults.Count == 0 && _selectedClient is null)
+                {
+                    <div style="padding:12px 14px; border-radius:10px; background:#FEF3C7; font-family:'Inter',system-ui,sans-serif; font-size:12px; color:#92400E; margin-bottom:10px;">
+                        No clients found. Try a different search or add a new client.
+                    </div>
+                }
+
+                @* Notes section *@
+                <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:16px 0 10px;">Notes <span style="font-weight:500; color:#A09886; text-transform:none; font-size:11px;">(optional)</span></div>
+                <textarea rows="3"
+                          value="@_notes"
+                          @oninput="OnNotesInput"
+                          placeholder="Any internal notes for this booking..."
+                          style="width:100%; padding:10px 14px; border:1.5px solid #E5DECC; border-radius:10px; font-family:'Inter',system-ui,sans-serif; font-size:13px; color:#14201A; resize:vertical; outline:none; background:#FFFFFF; box-sizing:border-box;"></textarea>
             </div>
-            <textarea rows="3"
-                      value="@_notes"
-                      @oninput="OnNotesInput"
-                      placeholder="Any internal notes for this booking..."
-                      style="width: 100%; padding: 10px 14px; border: 1px solid #E5E7EB; border-radius: 10px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #111827; resize: vertical; outline: none; background: #FFFFFF; box-sizing: border-box;"></textarea>
         }
     </DialogContent>
 
     <DialogActions>
-        <div style="display: flex; gap: 10px; width: 100%; padding: 4px 0;">
+        <div style="padding:14px 24px; border-top:1px solid #F0EADB; display:flex; gap:10px; background:#FAFAFB; width:100%;">
             @if (_currentStep == 1)
             {
                 <button type="button"
                         @onclick="Cancel"
-                        style="flex: 1; height: 44px; border: 1px solid #E5E7EB; border-radius: 12px; background: #FFFFFF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; color: #6B7280; cursor: pointer;">
+                        style="flex:1; height:44px; border:1.5px solid #E5DECC; border-radius:10px; background:#FFFFFF; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:600; color:#6B7567; cursor:pointer;">
                     Cancel
                 </button>
                 <button type="button"
                         @onclick="GoToStep2Async"
                         disabled="@(!CanContinueStep1)"
-                        style="@ContinueButtonStyle(!CanContinueStep1)">
+                        style="@AuraContinueButtonStyle(!CanContinueStep1)">
                     Continue →
                 </button>
             }
@@ -308,30 +348,42 @@
             {
                 <button type="button"
                         @onclick="() => _currentStep = 1"
-                        style="flex: 1; height: 44px; border: 1px solid #E5E7EB; border-radius: 12px; background: #FFFFFF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; color: #6B7280; cursor: pointer;">
+                        style="flex:1; height:44px; border:1.5px solid #E5DECC; border-radius:10px; background:#FFFFFF; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:600; color:#6B7567; cursor:pointer;">
                     ← Back
                 </button>
                 <button type="button"
                         @onclick="GoToStep3"
                         disabled="@(!CanContinueStep2)"
-                        style="@ContinueButtonStyle(!CanContinueStep2)">
+                        style="@AuraContinueButtonStyle(!CanContinueStep2)">
                     Continue →
                 </button>
             }
             else
             {
                 <button type="button"
-                        @onclick="() => _currentStep = 2"
+                        @onclick="GoBackToStep2"
                         disabled="@_isSaving"
-                        style="flex: 1; height: 44px; border: 1px solid #E5E7EB; border-radius: 12px; background: #FFFFFF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 600; color: #6B7280; cursor: @(_isSaving ? "default" : "pointer"); opacity: @(_isSaving ? "0.5" : "1");">
+                        style="flex:1; height:44px; border:1.5px solid #E5DECC; border-radius:10px; background:#FFFFFF; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:600; color:#6B7567; cursor:@(_isSaving ? "default" : "pointer"); opacity:@(_isSaving ? "0.5" : "1");">
                     ← Back
                 </button>
-                <button type="button"
-                        @onclick="CreateAsync"
-                        disabled="@(!CanCreate || _isSaving)"
-                        style="@CreateButtonStyle(!CanCreate || _isSaving)">
-                    @(_isSaving ? "Creating..." : "Create booking")
-                </button>
+                @if (_isJoiningWaitlist)
+                {
+                    <button type="button"
+                            @onclick="JoinWaitlistAsync"
+                            disabled="@(!CanCreate || _isSaving)"
+                            style="@AuraCreateButtonStyle(!CanCreate || _isSaving)">
+                        @(_isSaving ? "Joining..." : "Join waitlist")
+                    </button>
+                }
+                else
+                {
+                    <button type="button"
+                            @onclick="CreateAsync"
+                            disabled="@(!CanCreate || _isSaving)"
+                            style="@AuraCreateButtonStyle(!CanCreate || _isSaving)">
+                        @(_isSaving ? "Creating..." : "Create booking")
+                    </button>
+                }
             }
         </div>
     </DialogActions>
@@ -351,25 +403,33 @@
     private bool _isFindingNext;
     private bool _isSearchingClients;
     private bool _clientSearchPerformed;
+    private bool _noSlotsFound;
+    private bool _isJoiningWaitlist;
     private string? _formError;
 
     private Guid? _salonId;
     private Guid? _locationId;
+    private Guid _selectedLocationId;
     private bool _salonRequiresAdvancePayment;
     private decimal _salonAdvancePaymentAmount;
 
     private List<BooknovaApiClient.SalonDto> _salons = [];
+    private List<BooknovaApiClient.SalonLocationDto> _locations = [];
     private List<BooknovaApiClient.EmployeeDto> _employees = [];
     private List<BooknovaApiClient.ServiceDto> _services = [];
+    private List<BooknovaApiClient.SalonOfferDto> _offers = [];
 
     private BooknovaApiClient.EmployeeDto? _selectedEmployee;
     private BooknovaApiClient.ServiceDto? _selectedService;
+    private Guid? _currentEmployeeId;
+    private bool _isEmployeeScoped;
 
     private DateTime _weekStart;
     private Dictionary<DateOnly, List<BooknovaApiClient.TimeSlotDto>> _weekSlots = new();
     private (DateTime Start, DateTime End)? _selectedSlot;
 
     private List<BooknovaApiClient.ClientDto> _clientResults = [];
+    private List<BooknovaApiClient.ClientDto> _returningClientsCache = [];
     private BooknovaApiClient.ClientDto? _selectedClient;
     private string _clientSearch = "";
     private string _notes = "";
@@ -378,7 +438,7 @@
 
     // ── Computed ──────────────────────────────────────────────────────────────
 
-    private bool CanContinueStep1 => _selectedEmployee is not null && _selectedService is not null;
+    private bool CanContinueStep1 => _selectedLocationId != Guid.Empty && _selectedEmployee is not null && _selectedService is not null;
     private bool CanContinueStep2 => _selectedSlot.HasValue;
     private bool CanCreate => _selectedClient is not null;
     private bool AdvancePaymentRequired => AdvancePaymentAmount > 0;
@@ -388,7 +448,7 @@
     {
         1 => "Employee & Service",
         2 => "Pick a Time Slot",
-        3 => "Client & Notes",
+        3 => _isJoiningWaitlist ? "Join Waitlist" : "Client & Notes",
         _ => ""
     };
 
@@ -432,6 +492,14 @@
             var activeServices = _services.Where(s => s.IsActive).ToList();
             if (!activeServices.Any()) return [];
 
+            var offeredServiceIds = _offers
+                .Where(o => o.EmployeeId == _selectedEmployee.Id && o.Active)
+                .Select(o => o.ServiceId)
+                .ToHashSet();
+
+            if (offeredServiceIds.Count > 0)
+                activeServices = activeServices.Where(s => offeredServiceIds.Contains(s.Id)).ToList();
+
             var role = _selectedEmployee.Role.ToLowerInvariant();
             var matchedCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -453,7 +521,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _weekStart = StartOfWeek(InitialDate ?? DateTime.Today);
+        _weekStart = StartOfBookingWeek(InitialDate ?? DateTime.Today);
 
         try
         {
@@ -469,24 +537,48 @@
             }
 
             _salonId = salon.Id;
-            _locationId = salon.MainLocationId;
-
-            if (_locationId is null)
-            {
-                _formError = "Selected salon has no location. Add a location before creating bookings.";
-                return;
-            }
 
             var profileTask = Api.GetSalonProfileAsync(salon.Id);
             var employeesTask = Api.GetEmployeesAsync(salon.Id);
             var servicesTask = Api.GetServicesAsync(salon.Id);
-            await Task.WhenAll(profileTask, employeesTask, servicesTask);
+            var offersTask = Api.GetSalonOffersAsync(salon.Id);
+            await Task.WhenAll(profileTask, employeesTask, servicesTask, offersTask);
 
             var profile = profileTask.Result;
             _salonRequiresAdvancePayment = profile?.RequiresAdvancePayment ?? false;
             _salonAdvancePaymentAmount = profile?.AdvancePaymentAmount ?? 0;
+            _locations = [.. (profile?.Locations ?? [])];
+
+            _locationId = salon.MainLocationId ?? _locations.FirstOrDefault(l => l.IsMainLocation)?.Id ?? _locations.FirstOrDefault()?.Id;
+            if (!_locationId.HasValue)
+            {
+                _formError = "Selected salon has no location. Add a location before creating bookings.";
+                return;
+            }
+            _selectedLocationId = _locationId.Value;
+
             _employees = [.. (employeesTask.Result ?? [])];
             _services = [.. (servicesTask.Result ?? [])];
+            _offers = [.. (offersTask.Result ?? [])];
+
+            // Always check server-side whether the current user is an employee and scope the dialog accordingly.
+            var me = await Api.GetCurrentEmployeeAsync();
+            if (me is not null)
+            {
+                _isEmployeeScoped = true;
+                _currentEmployeeId = me.Id;
+                _employees = _employees.Where(e => e.Id == me.Id).ToList();
+                _selectedEmployee = _employees.FirstOrDefault();
+
+                // Preload returning clients for employees so search is scoped locally
+                try
+                {
+                    var returning = await Api.GetReturningClientsAsync();
+                    _returningClientsCache = [.. (returning ?? [])];
+                    _clientResults = [.. _returningClientsCache];
+                }
+                catch { /* ignore errors, keep dialog usable */ }
+            }
         }
         finally
         {
@@ -498,6 +590,9 @@
 
     private void SelectEmployee(BooknovaApiClient.EmployeeDto emp)
     {
+        if (_isEmployeeScoped && _currentEmployeeId.HasValue && emp.Id != _currentEmployeeId.Value)
+            return;
+
         _selectedEmployee = emp;
         // Reset service if it no longer matches
         if (_selectedService is not null && !FilteredServices.Any(s => s.Id == _selectedService.Id))
@@ -509,6 +604,16 @@
     {
         _selectedService = _selectedService?.Id == svc.Id ? null : svc;
         _formError = null;
+    }
+
+    private Task OnLocationChangedAsync(Guid locationId)
+    {
+        _selectedLocationId = locationId;
+        _locationId = locationId;
+        _selectedSlot = null;
+        _weekSlots = new();
+        _formError = null;
+        return Task.CompletedTask;
     }
 
     private async Task GoToStep2Async()
@@ -525,6 +630,7 @@
     {
         _weekStart = _weekStart.AddDays(-7);
         _selectedSlot = null;
+        _noSlotsFound = false;
         await LoadWeekSlotsAsync();
     }
 
@@ -532,6 +638,7 @@
     {
         _weekStart = _weekStart.AddDays(7);
         _selectedSlot = null;
+        _noSlotsFound = false;
         await LoadWeekSlotsAsync();
     }
 
@@ -549,7 +656,7 @@
             {
                 var date = DateOnly.FromDateTime(_weekStart.AddDays(offset));
                 var slots = await Api.GetAvailableSlotsAsync(
-                    _selectedEmployee.Id, [_selectedService.Id], date);
+                    _selectedEmployee.Id, [_selectedService.Id], date, _selectedLocationId);
                 return (date, slots: slots?.ToList() ?? []);
             });
 
@@ -567,6 +674,7 @@
         if (_selectedEmployee is null || _selectedService is null) return;
         _isFindingNext = true;
         _formError = null;
+        _noSlotsFound = false;
 
         try
         {
@@ -574,23 +682,21 @@
             for (int i = 0; i < 30; i++)
             {
                 var checkDate = today.AddDays(i);
-                // Skip weekends
-                if (checkDate.DayOfWeek == DayOfWeek.Saturday || checkDate.DayOfWeek == DayOfWeek.Sunday)
-                    continue;
+                // include weekends — search across all days
 
                 var slots = await Api.GetAvailableSlotsAsync(
-                    _selectedEmployee.Id, [_selectedService.Id], checkDate);
+                    _selectedEmployee.Id, [_selectedService.Id], checkDate, _selectedLocationId);
 
                 if (slots is { Count: > 0 })
                 {
-                    _weekStart = StartOfWeek(checkDate.ToDateTime(TimeOnly.MinValue));
+                    _weekStart = StartOfBookingWeek(checkDate.ToDateTime(TimeOnly.MinValue));
                     _selectedSlot = null;
                     await LoadWeekSlotsAsync();
                     return;
                 }
             }
 
-            _formError = "No available slots found in the next 30 days.";
+            _noSlotsFound = true;
         }
         finally
         {
@@ -626,8 +732,16 @@
 
         if (_clientSearch.Length < 2)
         {
-            _clientResults = [];
-            _clientSearchPerformed = false;
+            if (_isEmployeeScoped)
+            {
+                _clientResults = [.. _returningClientsCache];
+                _clientSearchPerformed = false;
+            }
+            else
+            {
+                _clientResults = [];
+                _clientSearchPerformed = false;
+            }
             return;
         }
 
@@ -639,11 +753,29 @@
             _isSearchingClients = true;
             StateHasChanged();
 
-            var results = await Api.SearchClientsAsync(_clientSearch.Trim());
-            if (!token.IsCancellationRequested)
+            if (_isEmployeeScoped)
             {
-                _clientResults = [.. (results ?? [])];
-                _clientSearchPerformed = true;
+                var q = _clientSearch.Trim();
+                var filtered = _returningClientsCache.Where(c =>
+                    (!string.IsNullOrWhiteSpace(c.FullName) && c.FullName.Contains(q, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(c.Email) && c.Email.Contains(q, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(c.Phone) && c.Phone.Contains(q, StringComparison.OrdinalIgnoreCase))
+                ).ToList();
+
+                if (!token.IsCancellationRequested)
+                {
+                    _clientResults = [.. filtered];
+                    _clientSearchPerformed = true;
+                }
+            }
+            else
+            {
+                var results = await Api.SearchClientsAsync(_clientSearch.Trim());
+                if (!token.IsCancellationRequested)
+                {
+                    _clientResults = [.. (results ?? [])];
+                    _clientSearchPerformed = true;
+                }
             }
         }
         catch (TaskCanceledException) { }
@@ -707,7 +839,7 @@
     private async Task CreateAsync()
     {
         if (!CanCreate || _selectedEmployee is null || _selectedService is null || !_selectedSlot.HasValue
-            || _salonId is null || _locationId is null || _selectedClient is null)
+            || _salonId is null || _selectedLocationId == Guid.Empty || _selectedClient is null)
         {
             _formError = "Please complete all required fields.";
             return;
@@ -720,7 +852,7 @@
         {
             var response = await Api.CreateBookingAsync(new BooknovaApiClient.CreateBookingRequest(
                 _salonId.Value,
-                _locationId.Value,
+                _selectedLocationId,
                 _selectedClient.Id,
                 _selectedEmployee.Id,
                 null,
@@ -730,10 +862,59 @@
 
             if (response is null)
             {
-                _formError = "Booking could not be created. The slot may no longer be available.";
+                _formError = Api.LastError ?? "Booking could not be created. The slot may no longer be available.";
                 return;
             }
 
+            Snackbar.Add("Booking created successfully.", Severity.Success);
+            MudDialog.Close(DialogResult.Ok(response.Id));
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void GoToWaitlistStep()
+    {
+        _isJoiningWaitlist = true;
+        _currentStep = 3;
+        _formError = null;
+    }
+
+    private void GoBackToStep2()
+    {
+        _currentStep = 2;
+        _isJoiningWaitlist = false;
+    }
+
+    private async Task JoinWaitlistAsync()
+    {
+        if (_selectedClient is null || _salonId is null)
+        {
+            _formError = "Please select a client to join the waitlist.";
+            return;
+        }
+
+        _isSaving = true;
+        _formError = null;
+
+        try
+        {
+            var response = await Api.CreateWaitlistEntryAsync(new BooknovaApiClient.CreateWaitlistEntryRequest(
+                _salonId.Value,
+                _selectedEmployee?.Id,
+                _selectedService?.Id,
+                _selectedClient.Id,
+                DateOnly.FromDateTime(DateTime.Today)));
+
+            if (response is null)
+            {
+                _formError = Api.LastError ?? "Could not join the waitlist. You may already be on it for this day.";
+                return;
+            }
+
+            Snackbar.Add("Added to waitlist. We'll notify you when a slot opens up.", Severity.Success);
             MudDialog.Close(DialogResult.Ok(response.Id));
         }
         finally
@@ -750,6 +931,14 @@
     {
         var diff = (7 + (d.DayOfWeek - DayOfWeek.Monday)) % 7;
         return d.Date.AddDays(-diff);
+    }
+
+    private static DateTime StartOfBookingWeek(DateTime date)
+    {
+        var weekStart = StartOfWeek(date);
+        return date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday
+            ? weekStart.AddDays(7)
+            : weekStart;
     }
 
     private static string EmployeeInitials(string fullName)
@@ -784,44 +973,48 @@
         return Math.Min(configuredAmount, _selectedService.Price);
     }
 
-    // ── Style helpers (avoid complex expressions inside Style= attribute) ──────
+    // ── Aura style helpers ────────────────────────────────────────────────────
 
-    private string StepDotStyle(int step)
+    private string AuraStepDotStyle(int step)
     {
         var filled = _currentStep >= step;
-        var size = "width: 10px; height: 10px; border-radius: 50%;";
+        var size = "width:10px; height:10px; border-radius:50%;";
         return filled
-            ? $"{size} background: linear-gradient(135deg, #1E1B4B, #7C3AED);"
-            : $"{size} background: #E5E7EB; border: 1px solid #D1D5DB;";
+            ? $"{size} background:#B89968;"
+            : $"{size} background:rgba(232,214,172,0.25); border:1px solid rgba(232,214,172,0.4);";
     }
 
     private static string EmployeeCardStyle(bool selected) =>
         selected
-            ? "display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px; border-radius: 14px; border: 0; cursor: pointer; background: linear-gradient(135deg, #1E1B4B 0%, #6D28D9 70%, #F59E8B 140%); box-shadow: 0 8px 20px rgba(109,40,217,0.28);"
-            : "display: flex; flex-direction: column; align-items: center; text-align: center; padding: 14px; border-radius: 14px; border: 1px solid #E5E7EB; cursor: pointer; background: #FFFFFF;";
+            ? "display:flex; flex-direction:column; align-items:center; text-align:center; padding:14px; border-radius:14px; border:1px solid #0E3D2C; cursor:pointer; background:linear-gradient(135deg,#072418,#0E3D2C); box-shadow:0 8px 18px rgba(7,36,24,0.3);"
+            : "display:flex; flex-direction:column; align-items:center; text-align:center; padding:14px; border-radius:14px; border:1px solid #EDE8DC; cursor:pointer; background:#FFFFFF;";
 
     private static string AvatarStyle(bool selected) =>
         selected
-            ? "width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #FFFFFF; flex-shrink: 0;"
-            : "width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #1E1B4B, #7C3AED); display: flex; align-items: center; justify-content: center; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #FFFFFF; flex-shrink: 0;";
+            ? "width:48px; height:48px; border-radius:50%; background:rgba(232,214,172,0.2); border:2px solid #B89968; display:flex; align-items:center; justify-content:center; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:16px; font-weight:800; color:#E8D6AC; flex-shrink:0;"
+            : "width:48px; height:48px; border-radius:50%; background:rgba(14,61,44,0.1); display:flex; align-items:center; justify-content:center; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:16px; font-weight:800; color:#0E3D2C; flex-shrink:0;";
 
     private static string ServicePillStyle(bool selected) =>
         selected
-            ? "display: flex; align-items: center; padding: 12px 16px; border-radius: 12px; border: 0; cursor: pointer; background: linear-gradient(135deg, #1E1B4B 0%, #6D28D9 70%, #F59E8B 140%); box-shadow: 0 6px 16px rgba(109,40,217,0.22); width: 100%; text-align: left;"
-            : "display: flex; align-items: center; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(124,58,237,0.12); cursor: pointer; background: #FAF7FF; width: 100%; text-align: left;";
+            ? "display:flex; align-items:center; padding:12px 16px; border-radius:12px; border:0; cursor:pointer; background:linear-gradient(135deg,#072418,#0E3D2C); box-shadow:0 4px 12px rgba(7,36,24,0.2); width:100%; text-align:left;"
+            : "display:flex; align-items:center; padding:12px 16px; border-radius:12px; border:1px solid #EDE8DC; cursor:pointer; background:#FAFAFB; width:100%; text-align:left;";
 
     private static string SlotPillStyle(bool selected) =>
         selected
-            ? "padding: 4px 12px; border-radius: 20px; border: 0; font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 700; color: #FFFFFF; background: linear-gradient(135deg, #1E1B4B, #7C3AED); cursor: pointer;"
-            : "padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(124,58,237,0.18); font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 600; color: #7C3AED; background: #FAF7FF; cursor: pointer;";
+            ? "padding:4px 12px; border-radius:20px; border:0; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:700; color:#E8D6AC; background:linear-gradient(135deg,#072418,#0E3D2C); cursor:pointer;"
+            : "padding:4px 12px; border-radius:20px; border:1.5px solid rgba(184,153,104,0.3); font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; color:#B89968; background:#FAFAFB; cursor:pointer;";
 
-    private static string ContinueButtonStyle(bool disabled) =>
+    private static string AuraContinueButtonStyle(bool disabled) =>
         disabled
-            ? "flex: 2; height: 44px; border: 0; border-radius: 12px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 700; color: #FFFFFF; background: #D1D5DB; cursor: default; opacity: 0.7;"
-            : "flex: 2; height: 44px; border: 0; border-radius: 12px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 700; color: #FFFFFF; background: linear-gradient(135deg, #1E1B4B 0%, #6D28D9 70%, #F59E8B 140%); cursor: pointer; box-shadow: 0 6px 16px rgba(109,40,217,0.28);";
+            ? "flex:2; height:44px; border:0; border-radius:10px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:700; color:#A09886; background:#F3F4F6; cursor:default; opacity:0.7;"
+            : "flex:2; height:44px; border:0; border-radius:10px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:700; color:#E8D6AC; background:linear-gradient(135deg,#072418,#0E3D2C); cursor:pointer; box-shadow:0 6px 16px rgba(7,36,24,0.25);";
 
-    private static string CreateButtonStyle(bool disabled) =>
+    private static string AuraCreateButtonStyle(bool disabled) =>
         disabled
-            ? "flex: 2; height: 44px; border: 0; border-radius: 12px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 700; color: #FFFFFF; background: #D1D5DB; cursor: default; opacity: 0.7;"
-            : "flex: 2; height: 44px; border: 0; border-radius: 12px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; font-weight: 700; color: #FFFFFF; background: linear-gradient(135deg, #1E1B4B 0%, #6D28D9 70%, #F59E8B 140%); cursor: pointer; box-shadow: 0 6px 16px rgba(109,40,217,0.28);";
+            ? "flex:2; height:44px; border:0; border-radius:10px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:700; color:#A09886; background:#F3F4F6; cursor:default; opacity:0.7;"
+            : "flex:2; height:44px; border:0; border-radius:10px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; font-weight:700; color:#E8D6AC; background:linear-gradient(135deg,#072418,#0E3D2C); cursor:pointer; box-shadow:0 6px 16px rgba(7,36,24,0.25);";
+
+    private static string StepDotStyle(int step) => "";
+    private static string ContinueButtonStyle(bool disabled) => "";
+    private static string CreateButtonStyle(bool disabled) => "";
 }

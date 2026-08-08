@@ -1,38 +1,43 @@
 @inject BooknovaApiClient Api
 
-<MudDialog Class="bn-dialog-shell">
+<MudDialog Class="aura-modal" Style="border-radius:20px; overflow:hidden; border:1px solid #EDE8DC; background:#FFFFFF;">
     <TitleContent>
-        <div class="bn-dialog-title">
-            <div class="bn-dialog-icon">
-                <MudIcon Icon="@Icons.Material.Outlined.GroupAdd" />
+        <div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); padding:20px 24px; color:#fff; display:flex; align-items:center; gap:14px; margin:-4px -24px 0 -24px;">
+            <div style="width:40px; height:40px; border-radius:50%; background:rgba(232,214,172,0.15); border:1.5px solid rgba(232,214,172,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <MudIcon Icon="@Icons.Material.Outlined.GroupAdd" Style="color:#E8D6AC; font-size:18px;" />
             </div>
             <div>
-                <div class="bn-dialog-heading">New employee</div>
-                <div class="bn-dialog-subtitle">Add a staff member with a usable weekday schedule.</div>
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:18px; font-weight:800; color:#fff; line-height:1.2;">New employee</div>
+                <div style="font-size:12px; color:rgba(232,214,172,0.8); margin-top:2px;">Add a staff member and choose schedule/invite options.</div>
             </div>
         </div>
     </TitleContent>
     <DialogContent>
-        <MudStack Spacing="3">
+        <div style="padding:20px 0 4px 0;">
             @if (_error is not null)
             {
-                <MudAlert Severity="Severity.Warning" Dense="true">@_error</MudAlert>
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
             }
 
-            <div class="bn-form-panel">
-                <div class="bn-section-label mb-3">Profile</div>
+            <!-- Personal info section -->
+            <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:0 0 10px;">Personal info</div>
+            <div style="background:#fff; border:1px solid #EDE8DC; border-radius:12px; padding:16px; margin-bottom:16px;">
                 <MudGrid Spacing="2">
                     <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_firstName" Label="First name" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true" />
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">First name <span style="color:#DC2626;">*</span></div>
+                        <MudTextField @bind-Value="_firstName" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true" Style="border-radius:10px;" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_lastName" Label="Last name" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true" />
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Last name <span style="color:#DC2626;">*</span></div>
+                        <MudTextField @bind-Value="_lastName" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true" Style="border-radius:10px;" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_phone" Label="Phone" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" />
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Phone</div>
+                        <MudTextField @bind-Value="_phone" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Style="border-radius:10px;" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
-                        <MudSelect T="string" @bind-Value="_specialty" Label="Specialty" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Specialty <span style="color:#DC2626;">*</span></div>
+                        <MudSelect T="string" @bind-Value="_specialty" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true" Style="border-radius:10px;">
                             @foreach (var specialty in Specialties)
                             {
                                 <MudSelectItem Value="@specialty">@specialty</MudSelectItem>
@@ -42,19 +47,55 @@
                 </MudGrid>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #F9FAFB; border: 1px solid #EEF0F3;">
-                <MudIcon Icon="@Icons.Material.Outlined.EventAvailable" Style="color: #7C3AED;" />
-                <div>
-                    <div style="font-size: 13px; font-weight: 700; color: #111827;">Default availability</div>
-                    <div style="font-size: 12px; color: #6B7280;">Monday to Friday, 09:00 to 17:00. Edit it from employee details.</div>
-                </div>
+            <!-- Role & employment section -->
+            <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:16px 0 10px;">Role &amp; employment</div>
+            <div style="background:#fff; border:1px solid #EDE8DC; border-radius:12px; padding:16px; margin-bottom:16px;">
+                <MudGrid Spacing="2">
+                    <MudItem xs="12">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Employee type <span style="color:#DC2626;">*</span></div>
+                        <MudSelect T="string" @bind-Value="_employeeType" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_isSaving" Required="true" Style="border-radius:10px;">
+                            <MudSelectItem Value="@("Employed")">Employed (Salon staff)</MudSelectItem>
+                            <MudSelectItem Value="@("RoomRenter")">Room renter (Independent)</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
             </div>
-        </MudStack>
+
+            <!-- Setup section -->
+            <div style="font-size:10px; font-weight:800; color:#B89968; text-transform:uppercase; letter-spacing:0.6px; margin:16px 0 10px;">Setup</div>
+            <div style="background:#fff; border:1px solid #EDE8DC; border-radius:12px; padding:16px;">
+                <MudCheckBox @bind-Value="_createDefaultSchedule"
+                             Label="Create default schedule (Mon-Fri, 09:00-18:00)"
+                             Disabled="@_isSaving"
+                             Dense="true" />
+                <MudCheckBox @bind-Value="_sendInviteEmail"
+                             Label="Send onboarding email invite"
+                             Disabled="@_isSaving"
+                             Dense="true" />
+                @if (_sendInviteEmail)
+                {
+                    <div style="margin-top:10px;">
+                        <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Employee email</div>
+                        <MudTextField @bind-Value="_inviteEmail"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Disabled="@_isSaving"
+                                      Required="true"
+                                      Style="border-radius:10px;" />
+                        <div style="font-size:12px; color:#6B7567; margin-top:6px; font-family:'Inter',system-ui,sans-serif;">Invite email asks employee to log in and configure services, pricing, and schedule.</div>
+                    </div>
+                }
+            </div>
+        </div>
     </DialogContent>
     <DialogActions>
-        <div class="bn-dialog-actions">
-            <MudButton Variant="Variant.Text" Disabled="@_isSaving" OnClick="Cancel" Style="color: #6B7280; flex: 1;">Cancel</MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanCreate || _isSaving)" OnClick="CreateAsync" Style="flex: 2;">
+        <div style="padding:14px 24px; border-top:1px solid #F0EADB; display:flex; justify-content:flex-end; gap:10px; background:#FAFAFB; width:100%;">
+            <MudButton Variant="Variant.Text" Disabled="@_isSaving" OnClick="Cancel"
+                       Style="border:1.5px solid #E5DECC; border-radius:10px; text-transform:none; font-weight:600; color:#6B7567; padding:8px 20px;">
+                Cancel
+            </MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanCreate || _isSaving)" OnClick="CreateAsync"
+                       Style="background:linear-gradient(135deg,#072418,#0E3D2C); color:#E8D6AC; border-radius:10px; text-transform:none; font-weight:700; padding:8px 24px; border:0;">
                 @(_isSaving ? "Creating..." : "Create employee")
             </MudButton>
         </div>
@@ -69,6 +110,10 @@
     private string _lastName = "";
     private string? _phone;
     private string _specialty = "General Staff";
+    private string _employeeType = "Employed";
+    private bool _createDefaultSchedule = true;
+    private bool _sendInviteEmail;
+    private string? _inviteEmail;
     private string? _error;
     private bool _isSaving;
 
@@ -86,7 +131,9 @@
         SalonId != Guid.Empty &&
         !string.IsNullOrWhiteSpace(_firstName) &&
         !string.IsNullOrWhiteSpace(_lastName) &&
-        !string.IsNullOrWhiteSpace(_specialty);
+        !string.IsNullOrWhiteSpace(_employeeType) &&
+        !string.IsNullOrWhiteSpace(_specialty) &&
+        (!_sendInviteEmail || !string.IsNullOrWhiteSpace(_inviteEmail));
 
     private async Task CreateAsync()
     {
@@ -101,11 +148,15 @@
                 _firstName.Trim(),
                 _lastName.Trim(),
                 string.IsNullOrWhiteSpace(_phone) ? null : _phone.Trim(),
-                _specialty));
+                _specialty,
+                _employeeType,
+                _createDefaultSchedule,
+                _sendInviteEmail,
+                string.IsNullOrWhiteSpace(_inviteEmail) ? null : _inviteEmail.Trim()));
 
             if (employee is null)
             {
-                _error = "Employee could not be created. Check the API and validation rules.";
+                _error = Api.LastError ?? "Employee could not be created. Check the API and validation rules.";
                 return;
             }
             MudDialog.Close(DialogResult.Ok(employee));
@@ -115,3 +166,4 @@
 
     private void Cancel() => MudDialog.Cancel();
 }
+

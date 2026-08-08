@@ -1,4 +1,15 @@
 @page "/calendar"
+@page "/salon/calendar"
+@page "/employee/calendar"
+@page "/receptionist/calendar"
+@page "/manager/calendar"
+@page "/owner/calendar"
+@page "/superadmin/calendar"
+@page "/employee/{SalonSlug}/calendar"
+@page "/receptionist/{SalonSlug}/calendar"
+@page "/manager/{SalonSlug}/calendar"
+@page "/owner/{SalonSlug}/calendar"
+@page "/superadmin/{SalonSlug}/calendar"
 @layout AppLayout
 @inject BooknovaApiClient Api
 @inject IDialogService DialogService
@@ -6,213 +17,1249 @@
 @inject IAuthStateService AuthState
 @implements IAsyncDisposable
 
-<PageTitle>Calendar — Booknova</PageTitle>
+<PageTitle>Calendar - Aura</PageTitle>
 
-<div class="bn-page-header">
+<style>
+    .aura-cal-header-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .aura-cal-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        background: #fff;
+        border: 1px solid #EDE8DC;
+        border-radius: 14px;
+        padding: 12px 18px;
+        margin-bottom: 14px;
+    }
+
+    @@media (max-width: 900px) {
+        .aura-cal-header-actions {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .aura-cal-toolbar > div:last-child {
+            width: 100%;
+            justify-content: center;
+            display: flex;
+        }
+    }
+
+    /* View toggle */
+    .aura-view-toggle {
+        display: inline-flex;
+        align-items: center;
+        background: #F6F3ED;
+        border: 1px solid #E5DECC;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .aura-view-btn {
+        border: none;
+        background: transparent;
+        border-radius: 8px;
+        padding: 6px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #6B7567;
+        cursor: pointer;
+        font-family: 'Inter', system-ui, sans-serif;
+        transition: background 0.15s, color 0.15s;
+    }
+
+    .aura-view-btn.active {
+        background: #fff;
+        color: #0E3D2C;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Team toggle */
+    .aura-team-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 14px;
+        border-radius: 10px;
+        border: 1px solid #E5DECC;
+        background: #FAFAFB;
+        color: #6B7567;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Inter', system-ui, sans-serif;
+        transition: all 0.15s;
+    }
+
+    .aura-team-toggle.active {
+        background: #F0F7F4;
+        border-color: rgba(14,61,44,0.25);
+        color: #0E3D2C;
+    }
+
+    /* Calendar shell */
+    .aura-cal-shell {
+        background: #fff;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    /* Calendar grid */
+    .aura-cal-grid {
+        display: grid;
+        grid-template-columns: 64px repeat(7, 1fr);
+    }
+
+    .aura-cal-header-cell {
+        padding: 12px 6px;
+        text-align: center;
+        border-left: 1px solid #F0EADB;
+        cursor: pointer;
+        background: #FAFAFB;
+        transition: background 0.12s;
+    }
+
+    .aura-cal-header-cell:hover { background: #F6F3ED; }
+
+    .aura-cal-header-today {
+        background: #F0F7F4;
+    }
+
+    .aura-cal-hour {
+        padding: 12px 10px 0;
+        font-size: 11px;
+        font-weight: 700;
+        color: #A09886;
+        text-align: right;
+        background: #FAFAFB;
+        border-top: 1px solid #F0EADB;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .aura-cal-cell {
+        min-height: 56px;
+        padding: 4px 5px;
+        border-left: 1px solid #F0EADB;
+        border-top: 1px solid #F0EADB;
+        cursor: pointer;
+        position: relative;
+        transition: background 0.12s;
+    }
+
+    .aura-cal-cell:hover { background: #FDFBF8; }
+
+    .aura-cal-cell-today {
+        background: rgba(14,61,44,0.025);
+    }
+
+    .aura-cell-drag-over {
+        background: rgba(184,153,104,0.12) !important;
+        outline: 2px dashed rgba(184,153,104,0.5);
+    }
+
+    /* Booking blocks */
+    .aura-cal-booking {
+        border-radius: 8px;
+        padding: 4px 7px;
+        margin-bottom: 3px;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 700;
+        transition: opacity 0.12s;
+        overflow: hidden;
+    }
+
+    .aura-cal-booking:hover { opacity: 0.85; }
+
+    .aura-booking-confirmed {
+        background: linear-gradient(135deg, #0E3D2C 0%, #14573F 100%);
+        color: #E8D6AC;
+    }
+
+    .aura-booking-pending {
+        background: linear-gradient(135deg, #7A6030 0%, #B89968 100%);
+        color: #fff;
+    }
+
+    .aura-booking-completed {
+        background: linear-gradient(135deg, #0D6B52 0%, #107A5E 100%);
+        color: #E8F5F0;
+    }
+
+    .aura-booking-cancelled {
+        background: #FEF2F2;
+        color: #DC2626;
+        border: 1px solid rgba(220,38,38,0.2);
+    }
+
+    .aura-booking-noshow {
+        background: #F3F4F6;
+        color: #6B7280;
+        border: 1px solid #E5E7EB;
+    }
+
+    .aura-booking-inprogress {
+        background: linear-gradient(135deg, #5B21B6 0%, #7C3AED 100%);
+        color: #EDE9FE;
+    }
+
+    /* Blocked slot */
+    .aura-blocked-slot {
+        background: repeating-linear-gradient(45deg, #F6F3ED, #F6F3ED 4px, #FAFAFB 4px, #FAFAFB 8px);
+        border: 1px solid #E5DECC;
+        border-radius: 6px;
+        height: 20px;
+        margin-bottom: 3px;
+        opacity: 0.7;
+    }
+
+    /* Skeleton */
+    .aura-cal-skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .aura-skeleton-row {
+        display: grid;
+        grid-template-columns: 64px repeat(7, 1fr);
+        border-top: 1px solid #F0EADB;
+    }
+
+    .aura-skeleton-hour {
+        background: #FAFAFB;
+        border-right: 1px solid #F0EADB;
+        min-height: 56px;
+    }
+
+    .aura-skeleton-cell {
+        min-height: 56px;
+        padding: 8px 6px;
+        border-right: 1px solid #F0EADB;
+    }
+
+    .aura-skeleton-block {
+        height: 36px;
+        background: linear-gradient(90deg, #F0EADB 25%, #EDE8DC 50%, #F0EADB 75%);
+        background-size: 200% 100%;
+        border-radius: 8px;
+        animation: aura-shimmer 1.4s infinite;
+    }
+
+    @@keyframes aura-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* Month view */
+    .aura-month-container {
+        overflow: hidden;
+    }
+
+    .aura-month-header-row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        border-bottom: 1px solid #F0EADB;
+        background: #FAFAFB;
+    }
+
+    .aura-month-header-cell {
+        padding: 10px 6px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 700;
+        color: #6B7567;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .aura-month-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+    }
+
+    .aura-month-cell {
+        min-height: 80px;
+        padding: 8px 10px;
+        border-right: 1px solid #F0EADB;
+        border-bottom: 1px solid #F0EADB;
+        cursor: pointer;
+        transition: background 0.12s;
+    }
+
+    .aura-month-cell:hover { background: #FDFBF8; }
+    .aura-month-cell:nth-child(7n) { border-right: none; }
+
+    .aura-month-cell-faded { opacity: 0.4; }
+
+    .aura-month-cell-today {
+        background: rgba(14,61,44,0.04);
+    }
+
+    .aura-month-cell-today .aura-month-day-num {
+        background: #0E3D2C;
+        color: #E8D6AC;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+    }
+
+    .aura-month-day-num {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+        margin-bottom: 4px;
+    }
+
+    .aura-month-dots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        align-items: center;
+    }
+
+    .aura-month-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .aura-dot-confirmed   { background: #0E3D2C; }
+    .aura-dot-pending     { background: #B89968; }
+    .aura-dot-completed   { background: #14573F; }
+    .aura-dot-cancelled   { background: #DC2626; }
+    .aura-dot-noshow      { background: #9CA3AF; }
+    .aura-dot-inprogress  { background: #7C3AED; }
+
+    .aura-month-overflow {
+        font-size: 10px;
+        font-weight: 700;
+        color: #A09886;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Day view */
+    .aura-day-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 24px;
+        border-bottom: 1px solid #F0EADB;
+        background: #FAFAFB;
+    }
+
+    .aura-day-row {
+        display: grid;
+        grid-template-columns: 64px 1fr;
+        border-top: 1px solid #F0EADB;
+        cursor: pointer;
+        transition: background 0.12s;
+    }
+
+    .aura-day-row:hover { background: #FDFBF8; }
+
+    .aura-day-hour {
+        padding: 12px 10px 0;
+        font-size: 11px;
+        font-weight: 700;
+        color: #A09886;
+        text-align: right;
+        background: #FAFAFB;
+        border-right: 1px solid #F0EADB;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .aura-day-slots {
+        padding: 6px 10px;
+        min-height: 56px;
+    }
+
+    .aura-day-booking {
+        border-radius: 12px;
+        padding: 10px 14px;
+        margin-bottom: 4px;
+        cursor: pointer;
+        transition: opacity 0.12s, transform 0.12s;
+    }
+
+    .aura-day-booking:hover { opacity: 0.9; transform: translateX(2px); }
+
+    .aura-booking-resizing { opacity: 0.7; outline: 2px dashed #B89968; }
+
+    .aura-blocked-slot-day {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #F6F3ED;
+        border: 1px solid #E5DECC;
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-size: 12px;
+        color: #6B7567;
+        font-weight: 600;
+        margin-bottom: 4px;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Status pills (day view) */
+    .aura-status-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .aura-pill-confirmed   { background: rgba(232,214,172,0.25); color: #E8D6AC; }
+    .aura-pill-pending     { background: rgba(255,255,255,0.2); color: #fff; }
+    .aura-pill-completed   { background: rgba(232,245,240,0.2); color: #E8F5F0; }
+    .aura-pill-cancelled   { background: rgba(239,68,68,0.15); color: #FCA5A5; }
+    .aura-pill-noshow      { background: rgba(156,163,175,0.2); color: #D1D5DB; }
+    .aura-pill-inprogress  { background: rgba(196,181,253,0.25); color: #C4B5FD; }
+
+    /* Empty slot hint */
+    .aura-empty-slot-hint {
+        font-size: 11px;
+        color: #C4BDB0;
+        font-weight: 600;
+        padding: 12px 2px;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Resize handle */
+    .aura-resize-handle {
+        display: flex;
+        justify-content: center;
+        margin-top: 8px;
+        cursor: s-resize;
+        color: rgba(255,255,255,0.4);
+        padding: 2px;
+        border-radius: 4px;
+        transition: color 0.12s;
+    }
+
+    .aura-resize-handle:hover { color: rgba(255,255,255,0.8); }
+
+    /* Team view */
+    .aura-team-header-row {
+        display: flex;
+        border-bottom: 1px solid #F0EADB;
+        background: #FAFAFB;
+    }
+
+    .aura-team-hour-stub {
+        width: 64px;
+        flex-shrink: 0;
+        border-right: 1px solid #F0EADB;
+    }
+
+    .aura-team-emp-header {
+        flex: 1;
+        min-width: 160px;
+        padding: 12px 8px;
+        text-align: center;
+        border-left: 1px solid #F0EADB;
+    }
+
+    .aura-team-emp-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #0E3D2C 0%, #14573F 100%);
+        color: #E8D6AC;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 800;
+        margin: 0 auto;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .aura-team-row {
+        display: flex;
+        border-top: 1px solid #F0EADB;
+    }
+
+    .aura-team-hour {
+        width: 64px;
+        flex-shrink: 0;
+        padding: 12px 10px 0;
+        font-size: 11px;
+        font-weight: 700;
+        color: #A09886;
+        text-align: right;
+        background: #FAFAFB;
+        border-right: 1px solid #F0EADB;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .aura-team-cell {
+        flex: 1;
+        min-width: 160px;
+        min-height: 56px;
+        padding: 4px 6px;
+        border-left: 1px solid #F0EADB;
+        cursor: pointer;
+        transition: background 0.12s;
+    }
+
+    .aura-team-cell:hover { background: #FDFBF8; }
+</style>
+
+<!-- Hero Banner -->
+<div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%);border-radius:18px;padding:26px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px;overflow:hidden;position:relative;">
+    <div style="position:absolute;top:-40px;right:60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(184,153,104,0.15) 0%,transparent 70%);pointer-events:none;"></div>
     <div>
-        <div class="bn-eyebrow">Schedule</div>
-        <div class="bn-page-title">Calendar</div>
-        <div class="bn-page-subtitle">@_currentWeekLabel · @_bookingSlots.Count booking@(_bookingSlots.Count == 1 ? "" : "s") this week</div>
+        <div style="font-size:11px;font-weight:700;color:rgba(232,214,172,0.7);letter-spacing:0.07em;text-transform:uppercase;margin-bottom:5px;">Schedule</div>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:26px;font-weight:800;color:#fff;margin-bottom:4px;">Calendar</div>
+        <div style="font-size:13px;color:rgba(232,214,172,0.8);">@_currentRangeLabel &mdash; @BookingCountLabel</div>
     </div>
-    <MudButton Variant="Variant.Filled"
-               Color="Color.Primary"
-               StartIcon="@Icons.Material.Filled.Add"
-               OnClick="OpenNewBookingDialogAsync"
-               Style="border-radius: 14px; text-transform: none; font-weight: 700; height: 44px;">
-        New booking
-    </MudButton>
+    <div class="aura-cal-header-actions">
+        <div class="aura-view-toggle">
+            <button class="aura-view-btn @(_viewMode == "day"   ? "active" : "")" @onclick='() => SetView("day")'>Day</button>
+            <button class="aura-view-btn @(_viewMode == "week"  ? "active" : "")" @onclick='() => SetView("week")'>Week</button>
+            <button class="aura-view-btn @(_viewMode == "month" ? "active" : "")" @onclick='() => SetView("month")'>Month</button>
+        </div>
+        <button @onclick="OpenNewBookingDialogAsync"
+                style="padding:10px 18px;border-radius:10px;border:none;background:#B89968;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',system-ui,sans-serif;display:flex;align-items:center;gap:6px;white-space:nowrap;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="bn-hidden-xs">New booking</span>
+            <span class="bn-visible-xs">New</span>
+        </button>
+    </div>
 </div>
+
+@if (_isHubReconnecting)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-3" Dense="true" Icon="@Icons.Material.Filled.WifiOff">
+        Reconnecting to live updates…
+    </MudAlert>
+}
 
 @if (_errorMessage is not null)
 {
     <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4" Dense="true">@_errorMessage</MudAlert>
 }
 
-<div class="bn-calendar-shell">
-    @if (_isLoading)
-    {
-        <div style="position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #7C3AED 0%, #F59E8B 100%); z-index: 2;"></div>
-    }
-
-    <div class="bn-calendar-toolbar">
+<!-- Toolbar -->
+<div class="aura-cal-toolbar">
+    <div style="display:flex;align-items:center;gap:12px;">
         <div>
-            <div style="font-size: 13px; font-weight: 800; color: #111827;">Week view</div>
-            <div style="font-size: 12px; color: #6B7280; margin-top: 2px;">Click a booking to update, cancel, or reschedule.</div>
-        </div>
-        <div style="display: flex; align-items: center; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 18px rgba(17,24,39,0.05);">
-            <button @onclick="PrevWeekAsync" style="padding: 10px 13px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <button @onclick="GoTodayAsync" style="padding: 10px 16px; border: none; border-left: 1px solid #E5E7EB; border-right: 1px solid #E5E7EB; background: #FFFFFF; cursor: pointer; font-size: 12px; font-weight: 800; color: #374151; font-family: 'Inter', system-ui, sans-serif;">
-                Today
-            </button>
-            <button @onclick="NextWeekAsync" style="padding: 10px 13px; border: none; background: transparent; cursor: pointer; color: #6B7280; display: flex; align-items: center;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-        </div>
-    </div>
-
-    <div style="overflow-x: auto;">
-    <div class="bn-calendar-grid" style="border-bottom: 1px solid #EEF0F3;">
-        <div style="background: #FAFAFB;"></div>
-        @foreach (var day in _weekDays)
-        {
-            <div class="bn-calendar-header-cell" style="background: @(day.IsToday ? "linear-gradient(180deg, rgba(124,58,237,0.12), rgba(245,158,139,0.08))" : "rgba(255,255,255,0.8)");">
-                <div style="font-size: 10px; color: #9CA3AF; text-transform: uppercase; font-weight: 600; letter-spacing: 0.6px;">@day.DayName</div>
-                <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 20px; font-weight: 700; margin-top: 2px; color: @(day.IsToday ? "#7C3AED" : "#111827");">@day.DayNum</div>
-                @if (day.IsToday)
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:14px;font-weight:800;color:#14201A;">@ViewModeLabel</div>
+            <div style="font-size:11px;color:#6B7567;margin-top:2px;" class="bn-hidden-xs">
+                @if (_dragging)
                 {
-                    <div style="width: 5px; height: 5px; border-radius: 50%; background: #7C3AED; margin: 3px auto 0;"></div>
+                    <span style="color:#B89968;font-weight:600;">Drop on a slot to reschedule</span>
+                }
+                else
+                {
+                    <span>Tap a booking to manage &middot; tap a slot to create &middot; drag to reschedule</span>
                 }
             </div>
+        </div>
+        @if (_viewMode == "day")
+        {
+            <button class="aura-team-toggle @(_teamMode ? "active" : "")" @onclick="ToggleTeamModeAsync">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><circle cx="19" cy="7" r="3"/><path d="M21 21v-2a3 3 0 0 0-3-3h-1"/></svg>
+                Team
+            </button>
         }
     </div>
+    <div style="display:flex;align-items:center;background:#FAFAFB;border:1px solid #E5DECC;border-radius:12px;overflow:hidden;">
+        <button @onclick="PrevAsync"
+                style="padding:9px 13px;border:none;background:transparent;cursor:pointer;color:#6B7567;display:flex;align-items:center;transition:background 0.12s;"
+                onmouseover="this.style.background='#F0EADB'" onmouseout="this.style.background='transparent'">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button @onclick="GoTodayAsync"
+                style="padding:9px 16px;border:none;border-left:1px solid #E5DECC;border-right:1px solid #E5DECC;background:#fff;cursor:pointer;font-size:12px;font-weight:800;color:#0E3D2C;font-family:'Inter',system-ui,sans-serif;transition:background 0.12s;"
+                onmouseover="this.style.background='#F0F7F4'" onmouseout="this.style.background='#fff'">
+            Today
+        </button>
+        <button @onclick="NextAsync"
+                style="padding:9px 13px;border:none;background:transparent;cursor:pointer;color:#6B7567;display:flex;align-items:center;transition:background 0.12s;"
+                onmouseover="this.style.background='#F0EADB'" onmouseout="this.style.background='transparent'">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+    </div>
+</div>
 
-    <div style="max-height: 620px; overflow-y: auto; min-width: 980px;">
-        @for (var hour = 8; hour <= 19; hour++)
-        {
-            var h = hour;
-            <div class="bn-calendar-grid">
-                <div class="bn-calendar-hour">@($"{h:D2}:00")</div>
-                @foreach (var day in _weekDays)
+<!-- Calendar body -->
+<div class="aura-cal-shell">
+    @if (_isLoading)
+    {
+        <div class="aura-cal-skeleton">
+            @for (int r = 0; r < 8; r++)
+            {
+                <div class="aura-skeleton-row">
+                    <div class="aura-skeleton-hour"></div>
+                    @for (int c = 0; c < (_viewMode == "week" ? 7 : 1); c++)
+                    {
+                        <div class="aura-skeleton-cell">
+                            @if ((r + c) % 3 == 0)
+                            {
+                                <div class="aura-skeleton-block"></div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+    else if (_viewMode == "month")
+    {
+        <!-- Month view -->
+        <div class="aura-month-container">
+            <div class="aura-month-header-row">
+                @foreach (var dn in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
                 {
-                    var slots = _bookingSlots
-                        .Where(b => DateOnly.FromDateTime(b.StartsAt) == day.Date && b.StartsAt.Hour == h)
-                        .ToList();
-
-                    <div class="bn-calendar-cell @(day.IsToday ? "bn-calendar-cell-today" : "")">
-                        @foreach (var booking in slots)
+                    <div class="aura-month-header-cell">@dn</div>
+                }
+            </div>
+            <div class="aura-month-grid">
+                @foreach (var cell in _monthCells)
+                {
+                    var c = cell;
+                    var cellBookings = _monthBookings.TryGetValue(c.Date, out var bl) ? bl : [];
+                    <div class="aura-month-cell @(!c.IsCurrentMonth ? "aura-month-cell-faded" : "") @(c.IsToday ? "aura-month-cell-today" : "")"
+                         @onclick="() => SwitchToDay(c.Date)">
+                        <div class="aura-month-day-num">@c.Date.Day</div>
+                        @if (cellBookings.Count > 0)
                         {
-                            <div class="bn-calendar-booking"
-                                 style="@BookingCardStyle(booking)"
-                                 @onclick="() => OpenBookingDetailsAsync(booking)">
-                                <div style="font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@booking.ClientName</div>
-                                <div style="font-size: 10px; color: rgba(255,255,255,0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">@booking.StartsAt.ToString("HH:mm") · @booking.ServiceName</div>
+                            <div class="aura-month-dots">
+                                @foreach (var grp in cellBookings.GroupBy(b => b.Status).Take(3))
+                                {
+                                    <span class="aura-month-dot @StatusDotClass(grp.Key)"></span>
+                                }
+                                @if (cellBookings.Count > 3)
+                                {
+                                    <span class="aura-month-overflow">+@(cellBookings.Count - 3)</span>
+                                }
                             </div>
                         }
                     </div>
                 }
             </div>
-        }
-    </div>
-    </div>
+        </div>
+    }
+    else if (_viewMode == "week")
+    {
+        <!-- Week view -->
+        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+            <div class="aura-cal-grid" style="border-bottom:1px solid #F0EADB;">
+                <div style="background:#FAFAFB;border-right:1px solid #F0EADB;"></div>
+                @foreach (var day in _weekDays)
+                {
+                    <div class="aura-cal-header-cell @(day.IsToday ? "aura-cal-header-today" : "")"
+                         @onclick="() => SwitchToDay(day.Date)">
+                        <div style="font-size:10px;color:#A09886;text-transform:uppercase;font-weight:700;letter-spacing:0.6px;font-family:'Inter',system-ui,sans-serif;">@day.DayName</div>
+                        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:20px;font-weight:800;margin-top:3px;color:@(day.IsToday ? "#0E3D2C" : "#14201A");">@day.DayNum</div>
+                        @if (day.IsToday)
+                        {
+                            <div style="width:5px;height:5px;border-radius:50%;background:#B89968;margin:4px auto 0;"></div>
+                        }
+                    </div>
+                }
+            </div>
+            <div style="max-height:620px;overflow-y:auto;">
+                @for (var hour = 8; hour <= 19; hour++)
+                {
+                    var h = hour;
+                    <div class="aura-cal-grid">
+                        <div class="aura-cal-hour">@($"{h:D2}:00")</div>
+                        @foreach (var day in _weekDays)
+                        {
+                            var slots   = _bookingSlots.Where(b => DateOnly.FromDateTime(b.StartsAt) == day.Date && b.StartsAt.Hour == h).ToList();
+                            var blocked = _blockedSlots.Where(bs => DateOnly.FromDateTime(bs.StartsAt) == day.Date && bs.StartsAt.Hour <= h && bs.EndsAt.Hour > h).ToList();
+                            var cellDate = day.Date;
+                            var cellHour = h;
+                            <div class="aura-cal-cell @(day.IsToday ? "aura-cal-cell-today" : "") @(IsDropTarget(cellDate, cellHour) ? "aura-cell-drag-over" : "")"
+                                 @ondrop="() => OnDrop(cellDate, cellHour)"
+                                 @ondragover:preventDefault="true"
+                                 @ondragenter="() => _dropTarget = (cellDate, cellHour, null)"
+                                 @onclick="() => OnEmptyCellClick(cellDate, cellHour)">
+                                @foreach (var bs in blocked)
+                                {
+                                    <div class="aura-blocked-slot" title="@(bs.Reason ?? "Blocked")"></div>
+                                }
+                                @foreach (var booking in slots)
+                                {
+                                    var b = booking;
+                                    <div class="aura-cal-booking @StatusClass(b.Status)"
+                                         draggable="@CanDragBooking(b)"
+                                         @ondragstart="() => OnDragStart(b)"
+                                         @ondragend="OnDragEnd"
+                                         @onclick:stopPropagation="true"
+                                         @onclick="() => OpenBookingDetailsAsync(b)">
+                                        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@b.ClientName</div>
+                                        <div style="font-size:10px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-weight:400;">@b.StartsAt.ToString("HH:mm") &mdash; @b.ServiceName</div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Day view (single or team/multi-employee) -->
+        <div>
+            <div class="aura-day-header">
+                <div>
+                    <div style="font-size:10px;color:#A09886;text-transform:uppercase;font-weight:700;letter-spacing:0.8px;font-family:'Inter',system-ui,sans-serif;">@_selectedDay.ToString("dddd")</div>
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:28px;font-weight:800;color:#14201A;line-height:1;margin-top:2px;">@_selectedDay.Day</div>
+                    <div style="font-size:12px;color:#6B7567;margin-top:3px;font-family:'Inter',system-ui,sans-serif;">@_selectedDay.ToString("MMMM yyyy")</div>
+                </div>
+                <div style="font-size:12px;font-weight:700;color:#0E3D2C;background:#F0F7F4;padding:6px 14px;border-radius:999px;border:1px solid rgba(14,61,44,0.15);font-family:'Inter',system-ui,sans-serif;">
+                    @_bookingSlots.Count(b => DateOnly.FromDateTime(b.StartsAt) == _selectedDay) bookings
+                </div>
+            </div>
+
+            @if (_teamMode && _employees.Count > 0)
+            {
+                <!-- Multi-employee column view -->
+                <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+                    <div class="aura-team-header-row" style="min-width:@(64 + _employees.Count * 164)px;">
+                        <div class="aura-team-hour-stub"></div>
+                        @foreach (var emp in _employees)
+                        {
+                            <div class="aura-team-emp-header">
+                                <div class="aura-team-emp-avatar">@emp.FullName[0]</div>
+                                <div style="font-size:12px;font-weight:700;color:#14201A;margin-top:5px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@emp.FullName.Split(' ')[0]</div>
+                                <div style="font-size:10px;color:#6B7567;font-family:'Inter',system-ui,sans-serif;">@emp.Role</div>
+                            </div>
+                        }
+                    </div>
+                    <div style="max-height:calc(100vh - 320px);overflow-y:auto;min-width:@(64 + _employees.Count * 164)px;">
+                        @for (var hour = 8; hour <= 19; hour++)
+                        {
+                            var h = hour;
+                            <div class="aura-team-row">
+                                <div class="aura-team-hour">@($"{h:D2}:00")</div>
+                                @foreach (var emp in _employees)
+                                {
+                                    var e = emp;
+                                    var empSlots   = _bookingSlots.Where(b => DateOnly.FromDateTime(b.StartsAt) == _selectedDay && b.StartsAt.Hour == h && b.EmployeeId == e.Id).ToList();
+                                    var empBlocked = _blockedSlots.Where(bs => (bs.EmployeeId == null || bs.EmployeeId == e.Id) && DateOnly.FromDateTime(bs.StartsAt) == _selectedDay && bs.StartsAt.Hour <= h && bs.EndsAt.Hour > h).ToList();
+                                    var cellHour = h;
+                                    <div class="aura-team-cell @(IsDropTarget(_selectedDay, cellHour, e.Id) ? "aura-cell-drag-over" : "")"
+                                         @ondrop="() => OnDropTeam(_selectedDay, cellHour, e.Id)"
+                                         @ondragover:preventDefault="true"
+                                         @ondragenter="() => _dropTarget = (_selectedDay, cellHour, e.Id)"
+                                         @onclick="() => OnEmptyCellClick(_selectedDay, cellHour)">
+                                        @foreach (var bs in empBlocked)
+                                        {
+                                            <div class="aura-blocked-slot" title="@(bs.Reason ?? "Blocked")"></div>
+                                        }
+                                        @foreach (var booking in empSlots)
+                                        {
+                                            var b = booking;
+                                            <div class="aura-day-booking @StatusClass(b.Status)"
+                                                 draggable="@CanDragBooking(b)"
+                                                 @ondragstart="() => OnDragStart(b)"
+                                                 @ondragend="OnDragEnd"
+                                                 @onclick:stopPropagation="true"
+                                                 @onclick="() => OpenBookingDetailsAsync(b)">
+                                                <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@b.ClientName</div>
+                                                <div style="font-size:10px;opacity:0.75;margin-top:2px;font-weight:400;">@b.StartsAt.ToString("HH:mm") &middot; @b.ServiceName</div>
+                                            </div>
+                                        }
+                                        @if (!empSlots.Any() && !empBlocked.Any())
+                                        {
+                                            <div class="aura-empty-slot-hint">+</div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <!-- Standard single-column day view -->
+                <div style="max-height:calc(100vh - 280px);overflow-y:auto;">
+                    @for (var hour = 8; hour <= 19; hour++)
+                    {
+                        var h = hour;
+                        var daySlots   = _bookingSlots.Where(b => DateOnly.FromDateTime(b.StartsAt) == _selectedDay && b.StartsAt.Hour == h).ToList();
+                        var dayBlocked = _blockedSlots.Where(bs => DateOnly.FromDateTime(bs.StartsAt) == _selectedDay && bs.StartsAt.Hour <= h && bs.EndsAt.Hour > h).ToList();
+                        <div class="aura-day-row @(IsDropTarget(_selectedDay, h) ? "aura-cell-drag-over" : "")"
+                             @ondrop="() => OnDrop(_selectedDay, h)"
+                             @ondragover:preventDefault="true"
+                             @ondragenter="() => { if (_resizingBooking is not null) _resizeEndHour = h; else _dropTarget = (_selectedDay, h, null); }"
+                             @onclick="() => OnEmptyCellClick(_selectedDay, h)">
+                            <div class="aura-day-hour">@($"{h:D2}:00")</div>
+                            <div class="aura-day-slots">
+                                @foreach (var bs in dayBlocked)
+                                {
+                                    <div class="aura-blocked-slot-day" title="@(bs.Reason ?? "Blocked")">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                        @(bs.Reason ?? "Blocked")
+                                    </div>
+                                }
+                                @foreach (var booking in daySlots)
+                                {
+                                    var b = booking;
+                                    <div class="aura-day-booking @StatusClass(b.Status) @(_resizingBooking?.Id == b.Id ? "aura-booking-resizing" : "")"
+                                         draggable="@CanDragBooking(b)"
+                                         @ondragstart="() => OnDragStart(b)"
+                                         @ondragend="OnDragEnd"
+                                         @onclick:stopPropagation="true"
+                                         @onclick="() => OpenBookingDetailsAsync(b)">
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                            <div>
+                                                <div style="font-size:13px;font-weight:700;">@b.ClientName</div>
+                                                <div style="font-size:11px;opacity:0.75;margin-top:2px;font-weight:400;">@b.ServiceName &middot; with @b.EmployeeName</div>
+                                            </div>
+                                            <div style="text-align:right;flex-shrink:0;">
+                                                <div style="font-size:12px;font-weight:800;">@b.StartsAt.ToString("HH:mm")</div>
+                                                <div style="font-size:10px;opacity:0.6;">@(_resizingBooking?.Id == b.Id && _resizeEndHour.HasValue ? $"{_resizeEndHour:D2}:00" : b.EndsAt.ToString("HH:mm"))</div>
+                                            </div>
+                                        </div>
+                                        <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+                                            <span class="aura-status-pill @StatusPillClass(b.Status)">@b.Status</span>
+                                            <span style="font-size:11px;font-weight:700;opacity:0.8;">@b.TotalAmount.ToString("C0")</span>
+                                        </div>
+                                        <!-- Resize handle -->
+                                        <div class="aura-resize-handle"
+                                             draggable="@CanDragBooking(b)"
+                                             @ondragstart="() => OnResizeStart(b)"
+                                             @ondragend="OnResizeEnd"
+                                             @onclick:stopPropagation="true">
+                                            <svg width="14" height="6" viewBox="0 0 14 6" fill="none"><line x1="2" y1="1" x2="12" y2="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="5" x2="12" y2="5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                        </div>
+                                    </div>
+                                }
+                                @if (!daySlots.Any() && !dayBlocked.Any())
+                                {
+                                    <div class="aura-empty-slot-hint">+ Add booking</div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
 </div>
 
 @code {
-    private DateTime _weekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
-    private List<DayHeader> _weekDays = [];
-    private List<BooknovaApiClient.BookingDto> _bookingSlots = [];
-    private string _currentWeekLabel = "";
-    private bool _isLoading;
-    private string? _errorMessage;
-    private Guid? _salonId;
+    [Parameter] public string? SalonSlug { get; set; }
 
-    private static readonly string[] SlotGradients =
-    [
-        "linear-gradient(135deg, #312E81 0%, #7C3AED 100%)",
-        "linear-gradient(135deg, #F97316 0%, #EC4899 100%)",
-        "linear-gradient(135deg, #0891B2 0%, #10B981 100%)",
-        "linear-gradient(135deg, #2563EB 0%, #A855F7 100%)",
-        "linear-gradient(135deg, #111827 0%, #4F46E5 100%)"
-    ];
+    private string _viewMode = "week";
+    private bool _teamMode;
+
+    // Navigation state
+    private DateTime _weekStart  = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
+    private DateTime _monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateOnly _selectedDay = DateOnly.FromDateTime(DateTime.Today);
+
+    // Data
+    private List<DayHeader>                                         _weekDays      = [];
+    private List<MonthCell>                                         _monthCells    = [];
+    private List<BooknovaApiClient.BookingDto>                      _bookingSlots  = [];
+    private List<BooknovaApiClient.BlockedSlotDto>                  _blockedSlots  = [];
+    private List<BooknovaApiClient.EmployeeDto>                     _employees     = [];
+    private Dictionary<DateOnly, List<BooknovaApiClient.BookingDto>> _monthBookings = [];
+
+    private string  _currentRangeLabel = "";
+    private bool    _isLoading;
+    private bool    _isHubReconnecting;
+    private string? _errorMessage;
+    private Guid?   _salonId;
+
+    // Drag state
+    private bool                                              _dragging;
+    private BooknovaApiClient.BookingDto?                     _draggingBooking;
+    private (DateOnly Date, int Hour, Guid? EmployeeId)?      _dropTarget;
+
+    // Resize state
+    private BooknovaApiClient.BookingDto?                     _resizingBooking;
+    private int?                                              _resizeEndHour;
+
+    private string BookingCountLabel => _viewMode == "month"
+        ? $"{_monthBookings.Values.SelectMany(v => v).Count()} bookings"
+        : $"{_bookingSlots.Count} booking{(_bookingSlots.Count == 1 ? "" : "s")}";
+
+    private string ViewModeLabel => (_viewMode, _teamMode) switch
+    {
+        ("month", _)    => "Month view",
+        ("day",   true) => "Team view",
+        ("day",   _)    => "Day view",
+        _               => "Week view"
+    };
 
     protected override async Task OnInitializedAsync()
     {
         var salons = await Api.GetSalonsAsync();
         _salonId = salons?.FirstOrDefault()?.Id;
-        await BuildWeekAsync();
+
+        if (_salonId.HasValue)
+            _employees = (await Api.GetEmployeesAsync(_salonId.Value))?.ToList() ?? [];
+
+        await LoadDataAsync();
 
         if (AuthState.AccessToken is not null && _salonId is not null)
         {
-            Hub.OnBookingCreated  += OnHubBookingChanged;
+            Hub.OnBookingCreated   += OnHubBookingChanged;
             Hub.OnBookingCancelled += OnHubBookingChanged;
-            try { await Hub.StartAsync(AuthState.AccessToken, _salonId.Value.ToString()); }
-            catch { /* non-critical */ }
+            Hub.OnBookingRescheduled += OnHubBookingChanged;
+            Hub.OnReconnecting     += OnHubReconnecting;
+            Hub.OnReconnected      += OnHubReconnected;
+            try { await Hub.StartAsync(AuthState.AccessToken, _salonId.Value.ToString()); } catch { }
         }
     }
 
-    private void OnHubBookingChanged(Guid _) => InvokeAsync(BuildWeekAsync);
+    private void OnHubBookingChanged(Guid _) => InvokeAsync(LoadDataAsync);
 
-    private async Task BuildWeekAsync()
+    private void OnHubReconnecting() => InvokeAsync(() =>
     {
-        _weekDays = Enumerable.Range(0, 7)
-            .Select(i =>
-            {
-                var d = _weekStart.AddDays(i);
-                return new DayHeader(d.ToString("ddd"), d.Day.ToString(), d.Date == DateTime.Today, DateOnly.FromDateTime(d));
-            })
-            .ToList();
+        _isHubReconnecting = true;
+        StateHasChanged();
+    });
 
-        _currentWeekLabel = $"{_weekStart:MMM d} – {_weekStart.AddDays(6):MMM d, yyyy}";
+    private void OnHubReconnected() => InvokeAsync(async () =>
+    {
+        _isHubReconnecting = false;
+        await LoadDataAsync();
+    });
+
+    private async Task SetView(string mode)
+    {
+        _viewMode = mode;
+        if (mode == "day")   _selectedDay  = DateOnly.FromDateTime(DateTime.Today);
+        if (mode == "month") _monthStart   = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        await LoadDataAsync();
+    }
+
+    private async Task SwitchToDay(DateOnly date)
+    {
+        _selectedDay = date;
+        _viewMode    = "day";
+        await LoadDataAsync();
+    }
+
+    private async Task ToggleTeamModeAsync()
+    {
+        _teamMode = !_teamMode;
+        if (_teamMode && _employees.Count == 0 && _salonId.HasValue)
+            _employees = (await Api.GetEmployeesAsync(_salonId.Value))?.ToList() ?? [];
+        StateHasChanged();
+    }
+
+    private Task LoadDataAsync() => _viewMode switch
+    {
+        "month" => BuildMonthAsync(),
+        "week"  => BuildWeekAsync(),
+        _       => BuildDayAsync()
+    };
+
+    // ── Month ─────────────────────────────────────────────────────────────────
+
+    private async Task BuildMonthAsync()
+    {
+        _currentRangeLabel = _monthStart.ToString("MMMM yyyy");
+
+        // Build 6-week grid starting on the Monday that contains the 1st
+        var firstDay      = _monthStart;
+        var gridStart     = firstDay.AddDays(-(((int)firstDay.DayOfWeek + 6) % 7));
+
+        _monthCells = Enumerable.Range(0, 42).Select(i =>
+        {
+            var d = DateOnly.FromDateTime(gridStart.AddDays(i));
+            return new MonthCell(d, d.Month == _monthStart.Month, d == DateOnly.FromDateTime(DateTime.Today));
+        }).ToList();
 
         if (_salonId is null) return;
 
-        _isLoading = true;
-        _errorMessage = null;
-        _bookingSlots = [];
+        _isLoading     = true;
+        _errorMessage  = null;
+        _monthBookings = [];
         StateHasChanged();
 
         try
         {
-            var tasks   = _weekDays.Select(d => Api.GetBookingsAsync(_salonId.Value, d.Date));
-            var results = await Task.WhenAll(tasks);
-            _bookingSlots = results.Where(r => r is not null).SelectMany(r => r!).ToList();
+            var dates   = _monthCells.Select(c => c.Date).Distinct().ToList();
+            var results = await Task.WhenAll(dates.Select(async d =>
+            {
+                var bookings = await Api.GetBookingsAsync(_salonId.Value, d);
+                return (date: d, list: bookings?.Items.ToList() ?? []);
+            }));
+            _monthBookings = results.ToDictionary(r => r.date, r => r.list);
         }
-        catch { _errorMessage = "Could not load calendar data."; }
-        finally
-        {
-            _isLoading = false;
-            StateHasChanged();
-        }
+        catch { _errorMessage = Api.LastError ?? "Unable to load calendar data."; }
+        finally { _isLoading = false; StateHasChanged(); }
     }
 
-    private async Task PrevWeekAsync() { _weekStart = _weekStart.AddDays(-7); await BuildWeekAsync(); }
-    private async Task NextWeekAsync() { _weekStart = _weekStart.AddDays(7);  await BuildWeekAsync(); }
+    // ── Week ──────────────────────────────────────────────────────────────────
+
+    private async Task BuildWeekAsync()
+    {
+        _weekDays = Enumerable.Range(0, 7).Select(i =>
+        {
+            var d = _weekStart.AddDays(i);
+            return new DayHeader(d.ToString("ddd"), d.Day.ToString(), d.Date == DateTime.Today, DateOnly.FromDateTime(d));
+        }).ToList();
+
+        _currentRangeLabel = $"{_weekStart:MMM d} – {_weekStart.AddDays(6):MMM d, yyyy}";
+        if (_salonId is null) return;
+
+        _isLoading    = true;
+        _errorMessage = null;
+        _bookingSlots = [];
+        _blockedSlots = [];
+        StateHasChanged();
+
+        try
+        {
+            var bookingTask = Task.WhenAll(_weekDays.Select(d => Api.GetBookingsAsync(_salonId.Value, d.Date)));
+            var blockedTask = Task.WhenAll(_weekDays.Select(d => Api.GetBlockedSlotsAsync(_salonId.Value, d.Date)));
+            await Task.WhenAll(bookingTask, blockedTask);
+
+            _bookingSlots = bookingTask.Result.Where(r => r is not null).SelectMany(r => r!.Items).ToList();
+            _blockedSlots = blockedTask.Result.Where(r => r is not null).SelectMany(r => r!).ToList();
+        }
+        catch { _errorMessage = Api.LastError ?? "Unable to load calendar data."; }
+        finally { _isLoading = false; StateHasChanged(); }
+    }
+
+    // ── Day ───────────────────────────────────────────────────────────────────
+
+    private async Task BuildDayAsync()
+    {
+        _currentRangeLabel = _selectedDay.ToString("dddd, MMM d yyyy");
+        if (_salonId is null) return;
+
+        _isLoading    = true;
+        _errorMessage = null;
+        _bookingSlots = [];
+        _blockedSlots = [];
+        StateHasChanged();
+
+        try
+        {
+            var bookingsTask = Api.GetBookingsAsync(_salonId.Value, _selectedDay);
+            var blockedTask  = Api.GetBlockedSlotsAsync(_salonId.Value, _selectedDay);
+            await Task.WhenAll(bookingsTask, blockedTask);
+            _bookingSlots = bookingsTask.Result?.Items.ToList() ?? [];
+            _blockedSlots = blockedTask.Result?.ToList()  ?? [];
+        }
+        catch { _errorMessage = Api.LastError ?? "Unable to load calendar data."; }
+        finally { _isLoading = false; StateHasChanged(); }
+    }
+
+    // ── Navigation ────────────────────────────────────────────────────────────
+
+    private async Task PrevAsync()
+    {
+        if      (_viewMode == "month") { _monthStart  = _monthStart.AddMonths(-1); await BuildMonthAsync(); }
+        else if (_viewMode == "week")  { _weekStart   = _weekStart.AddDays(-7);    await BuildWeekAsync(); }
+        else                           { _selectedDay = _selectedDay.AddDays(-1);  await BuildDayAsync(); }
+    }
+
+    private async Task NextAsync()
+    {
+        if      (_viewMode == "month") { _monthStart  = _monthStart.AddMonths(1);  await BuildMonthAsync(); }
+        else if (_viewMode == "week")  { _weekStart   = _weekStart.AddDays(7);     await BuildWeekAsync(); }
+        else                           { _selectedDay = _selectedDay.AddDays(1);   await BuildDayAsync(); }
+    }
+
     private async Task GoTodayAsync()
     {
-        _weekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
-        await BuildWeekAsync();
+        _weekStart  = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
+        _selectedDay = DateOnly.FromDateTime(DateTime.Today);
+        _monthStart  = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        await LoadDataAsync();
+    }
+
+    // ── Drag-and-drop ─────────────────────────────────────────────────────────
+
+    private void OnDragStart(BooknovaApiClient.BookingDto booking)
+    {
+        if (!CanDragBooking(booking))
+            return;
+
+        _draggingBooking = booking;
+        _dragging        = true;
+    }
+
+    private void OnDragEnd()
+    {
+        _dragging        = false;
+        _draggingBooking = null;
+        _dropTarget      = null;
+    }
+
+    private bool IsDropTarget(DateOnly date, int hour, Guid? empId = null) =>
+        _dropTarget.HasValue &&
+        _dropTarget.Value.Date == date &&
+        _dropTarget.Value.Hour == hour &&
+        (empId is null || _dropTarget.Value.EmployeeId == empId);
+
+    private async Task OnDrop(DateOnly date, int hour)
+    {
+        var booking = _draggingBooking;
+        OnDragEnd();
+        if (booking is null) return;
+        await RescheduleAsync(booking, date, hour, booking.EmployeeId);
+    }
+
+    private async Task OnDropTeam(DateOnly date, int hour, Guid employeeId)
+    {
+        var booking = _draggingBooking;
+        OnDragEnd();
+        if (booking is null) return;
+        await RescheduleAsync(booking, date, hour, employeeId);
+    }
+
+    private async Task RescheduleAsync(BooknovaApiClient.BookingDto booking, DateOnly date, int hour, Guid employeeId)
+    {
+        var duration = booking.EndsAt - booking.StartsAt;
+        var minute = booking.StartsAt.Minute;
+        var newStart = DateTime.SpecifyKind(date.ToDateTime(new TimeOnly(hour, minute)), DateTimeKind.Utc);
+        var newEnd   = newStart.Add(duration);
+
+        var ok = await Api.RescheduleBookingAsync(booking.Id,
+            new BooknovaApiClient.RescheduleBookingRequest(employeeId, newStart, newEnd));
+
+        if (ok)
+        {
+            _errorMessage = null;
+            await LoadDataAsync();
+        }
+        else _errorMessage = Api.LastError ?? "Unable to reschedule: the slot may be unavailable.";
+    }
+
+    private void OnResizeStart(BooknovaApiClient.BookingDto booking)
+    {
+        if (!CanDragBooking(booking))
+            return;
+
+        _resizingBooking = booking;
+        _dragging        = true;
+    }
+
+    private async Task OnResizeEnd()
+    {
+        var booking = _resizingBooking;
+        _resizingBooking = null;
+        _dragging        = false;
+        if (booking is null || !_resizeEndHour.HasValue) { _resizeEndHour = null; return; }
+        var newEnd = DateOnly.FromDateTime(booking.StartsAt).ToDateTime(new TimeOnly(_resizeEndHour.Value, 0));
+        _resizeEndHour = null;
+        if (newEnd <= booking.StartsAt) return;
+        var ok = await Api.RescheduleBookingAsync(booking.Id,
+            new BooknovaApiClient.RescheduleBookingRequest(booking.EmployeeId, booking.StartsAt, newEnd));
+        if (ok)
+        {
+            _errorMessage = null;
+            await LoadDataAsync();
+        }
+        else _errorMessage = Api.LastError ?? "Unable to resize: the slot may be unavailable.";
+    }
+
+    // ── Cell click ────────────────────────────────────────────────────────────
+
+    private async Task OnEmptyCellClick(DateOnly date, int hour)
+    {
+        if (_dragging) return;
+        var initialDate = date.ToDateTime(new TimeOnly(hour, 0));
+        var parameters  = new DialogParameters
+        {
+            [nameof(NewBookingDialog.InitialSalonId)] = _salonId,
+            [nameof(NewBookingDialog.InitialDate)]    = initialDate
+        };
+        var options = new DialogOptions { CloseButton = true, CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
+        var dialog  = await DialogService.ShowAsync<NewBookingDialog>("New Booking", parameters, options);
+        var result  = await dialog.Result;
+        if (result is not null && !result.Canceled) await LoadDataAsync();
     }
 
     private async Task OpenBookingDetailsAsync(BooknovaApiClient.BookingDto booking)
     {
-        var parameters = new DialogParameters<BookingDetailsDialog>
-        {
-            { d => d.Booking, booking }
-        };
-        var options = new DialogOptions
-        {
-            CloseButton = true, CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Small
-        };
-        var dialog = await DialogService.ShowAsync<BookingDetailsDialog>("Booking Details", parameters, options);
-        var result = await dialog.Result;
-        if (result?.Canceled == false) await BuildWeekAsync();
+        var parameters = new DialogParameters<BookingDetailsDialog> { { d => d.Booking, booking } };
+        var options    = new DialogOptions { CloseButton = true, CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Small };
+        var dialog     = await DialogService.ShowAsync<BookingDetailsDialog>("Booking Details", parameters, options);
+        var result     = await dialog.Result;
+        if (result?.Canceled == false) await LoadDataAsync();
     }
 
     private async Task OpenNewBookingDialogAsync()
     {
-        var parameters = new DialogParameters
-        {
-            [nameof(NewBookingDialog.InitialSalonId)] = _salonId
-        };
-        var options = new DialogOptions
-        {
-            CloseButton = true, CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Medium
-        };
-        var dialog = await DialogService.ShowAsync<NewBookingDialog>("New Booking", parameters, options);
-        var result = await dialog.Result;
-        if (result is not null && !result.Canceled) await BuildWeekAsync();
+        var parameters = new DialogParameters { [nameof(NewBookingDialog.InitialSalonId)] = _salonId };
+        var options    = new DialogOptions { CloseButton = true, CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
+        var dialog     = await DialogService.ShowAsync<NewBookingDialog>("New Booking", parameters, options);
+        var result     = await dialog.Result;
+        if (result is not null && !result.Canceled) await LoadDataAsync();
     }
 
-    private static string BookingCardStyle(BooknovaApiClient.BookingDto booking) =>
-        $"background: {SlotGradients[Math.Abs(booking.Id.GetHashCode()) % SlotGradients.Length]};";
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private static string StatusClass(string status) => status switch
+    {
+        "Confirmed"  => "aura-booking-confirmed",
+        "Completed"  => "aura-booking-completed",
+        "Cancelled"  => "aura-booking-cancelled",
+        "NoShow"     => "aura-booking-noshow",
+        "InProgress" => "aura-booking-inprogress",
+        _            => "aura-booking-pending"
+    };
+
+    private static string StatusPillClass(string status) => status switch
+    {
+        "Confirmed"  => "aura-pill-confirmed",
+        "Completed"  => "aura-pill-completed",
+        "Cancelled"  => "aura-pill-cancelled",
+        "NoShow"     => "aura-pill-noshow",
+        "InProgress" => "aura-pill-inprogress",
+        _            => "aura-pill-pending"
+    };
+
+    private static string StatusDotClass(string status) => status switch
+    {
+        "Confirmed"  => "aura-dot-confirmed",
+        "Completed"  => "aura-dot-completed",
+        "Cancelled"  => "aura-dot-cancelled",
+        "NoShow"     => "aura-dot-noshow",
+        "InProgress" => "aura-dot-inprogress",
+        _            => "aura-dot-pending"
+    };
+
+    private static bool CanDragBooking(BooknovaApiClient.BookingDto booking) =>
+        booking.Status is "Pending" or "Confirmed";
 
     private record DayHeader(string DayName, string DayNum, bool IsToday, DateOnly Date);
+    private record MonthCell(DateOnly Date, bool IsCurrentMonth, bool IsToday);
 
     public async ValueTask DisposeAsync()
     {
-        Hub.OnBookingCreated  -= OnHubBookingChanged;
-        Hub.OnBookingCancelled -= OnHubBookingChanged;
+        Hub.OnBookingCreated     -= OnHubBookingChanged;
+        Hub.OnBookingCancelled   -= OnHubBookingChanged;
+        Hub.OnBookingRescheduled -= OnHubBookingChanged;
+        Hub.OnReconnecting       -= OnHubReconnecting;
+        Hub.OnReconnected        -= OnHubReconnected;
         await Hub.StopAsync();
     }
 }
+

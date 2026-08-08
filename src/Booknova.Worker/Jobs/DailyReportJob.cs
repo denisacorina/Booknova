@@ -12,49 +12,83 @@ public class DailyReportJob(
     IConfiguration config,
     ILogger<DailyReportJob> logger)
 {
-    // Runs daily at 23:55 UTC
+    // Runs daily at 23:55 UTC — reports on yesterday's activity
     public async Task RunAsync(CancellationToken ct = default)
     {
-        var today    = DateTime.UtcNow.Date;
-        var tomorrow = today.AddDays(1);
+        // Run at 23:55 — report on the calendar day that is about to end (yesterday from next midnight)
+        // Use "yesterday" so the report covers a fully elapsed day when triggered at 23:55
+        var yesterday      = DateTime.UtcNow.Date.AddDays(-1);
+        var yesterdayEnd   = yesterday.AddDays(1); // exclusive upper bound
 
-        var totalToday = await db.Bookings
-            .CountAsync(b => b.TimeSlot.Start >= today && b.TimeSlot.Start < tomorrow, ct);
+        // ── Bookings ─────────────────────────────────────────────────────────
 
-        var completedToday = await db.Bookings
-            .CountAsync(b => b.TimeSlot.Start >= today && b.TimeSlot.Start < tomorrow
+        var totalCreated = await db.Bookings
+            .IgnoreQueryFilters()
+            .CountAsync(b => b.CreatedAt >= yesterday && b.CreatedAt < yesterdayEnd, ct);
+
+        var totalCompleted = await db.Bookings
+            .IgnoreQueryFilters()
+            .CountAsync(b => b.TimeSlot.Start >= yesterday
+                          && b.TimeSlot.Start < yesterdayEnd
                           && b.Status == Domain.Bookings.Enums.BookingStatus.Completed, ct);
 
-        var cancelledToday = await db.Bookings
-            .CountAsync(b => b.TimeSlot.Start >= today && b.TimeSlot.Start < tomorrow
+        var totalCancelled = await db.Bookings
+            .IgnoreQueryFilters()
+            .CountAsync(b => b.TimeSlot.Start >= yesterday
+                          && b.TimeSlot.Start < yesterdayEnd
                           && b.Status == Domain.Bookings.Enums.BookingStatus.Cancelled, ct);
 
-        var noShowToday = await db.Bookings
-            .CountAsync(b => b.TimeSlot.Start >= today && b.TimeSlot.Start < tomorrow
+        var totalNoShows = await db.Bookings
+            .IgnoreQueryFilters()
+            .CountAsync(b => b.TimeSlot.Start >= yesterday
+                          && b.TimeSlot.Start < yesterdayEnd
                           && b.Status == Domain.Bookings.Enums.BookingStatus.NoShow, ct);
 
-        // Sum revenue from completed bookings
-        var revenue = await db.Bookings
-            .Where(b => b.TimeSlot.Start >= today && b.TimeSlot.Start < tomorrow
+        // ── Revenue ───────────────────────────────────────────────────────────
+
+        var revenueYesterday = await db.Bookings
+            .IgnoreQueryFilters()
+            .Where(b => b.TimeSlot.Start >= yesterday
+                     && b.TimeSlot.Start < yesterdayEnd
                      && b.Status == Domain.Bookings.Enums.BookingStatus.Completed)
-            .SumAsync(b => b.TotalPrice.Amount, ct);
+            .SumAsync(b => (decimal?)b.TotalPrice.Amount, ct) ?? 0m;
+
+        // ── New clients ───────────────────────────────────────────────────────
+
+        var newClients = await db.Clients
+            .IgnoreQueryFilters()
+            .CountAsync(c => c.CreatedAt >= yesterday && c.CreatedAt < yesterdayEnd, ct);
+
+        // ── Structured log ────────────────────────────────────────────────────
 
         logger.LogInformation(
-            "DAILY REPORT [{Date:yyyy-MM-dd}] Total: {Total}, Completed: {Completed}, " +
-            "Cancelled: {Cancelled}, NoShow: {NoShow}, Revenue: ${Revenue:N2}",
-            today, totalToday, completedToday, cancelledToday, noShowToday, revenue);
+            "DAILY REPORT [{Date:yyyy-MM-dd}] " +
+            "Created: {Created}, Completed: {Completed}, Cancelled: {Cancelled}, " +
+            "NoShows: {NoShows}, Revenue: {Revenue:N2}, NewClients: {NewClients}",
+            yesterday,
+            totalCreated,
+            totalCompleted,
+            totalCancelled,
+            totalNoShows,
+            revenueYesterday,
+            newClients);
+
+        // ── Optional report email ─────────────────────────────────────────────
 
         var reportEmail = config["Reports:DailyRecipientEmail"];
         if (!string.IsNullOrWhiteSpace(reportEmail))
         {
             await notifications.SendDailyReportAsync(new DailyReportNotification(
                 RecipientEmail: reportEmail,
-                Date: DateOnly.FromDateTime(today),
-                TotalBookings: totalToday,
-                Completed:     completedToday,
-                Cancelled:     cancelledToday,
-                NoShows:       noShowToday,
-                RevenueTotal:  revenue), ct);
+                Date:           DateOnly.FromDateTime(yesterday),
+                TotalBookings:  totalCreated,
+                Completed:      totalCompleted,
+                Cancelled:      totalCancelled,
+                NoShows:        totalNoShows,
+                RevenueTotal:   revenueYesterday), ct);
+
+            logger.LogInformation(
+                "DAILY REPORT: summary email dispatched to {Recipient}", reportEmail);
         }
     }
 }

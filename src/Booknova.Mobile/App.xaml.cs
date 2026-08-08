@@ -11,6 +11,6 @@ public partial class App : MauiApplication
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
-		return new Window(new MainPage()) { Title = "Booknova.Mobile" };
+		return new Window(new MainPage()) { Title = "Aura" };
 	}
 }

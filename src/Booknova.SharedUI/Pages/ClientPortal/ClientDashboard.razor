@@ -1,85 +1,1020 @@
-@page "/client-portal/dashboard"
+﻿@page "/client-portal/dashboard"
+@page "/client-portal/bookings"
 @layout ClientLayout
 @inject BooknovaApiClient Api
 @inject NavigationManager Nav
 @inject IAuthStateService AuthState
+@inject IJSRuntime JS
 
-<PageTitle>My Appointments — Booknova</PageTitle>
+<PageTitle>My Appointments — AURA</PageTitle>
 
-<div style="margin-bottom: 28px;">
-    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 26px; font-weight: 700; color: #111827;">My appointments</div>
-    <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">Your upcoming and past bookings</div>
-</div>
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    /* ── Hero editorial override ── */
+    .cp-greeting-hero {
+        background: linear-gradient(135deg, #072418 0%, #0e3d2c 55%, #14573f 100%);
+        border-radius: 22px;
+        padding: 28px 28px 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 24px 48px -20px rgba(7,36,24,.7);
+        position: relative;
+        overflow: hidden;
+    }
+    .cp-greeting-hero::before {
+        content: '';
+        position: absolute;
+        top: -40px; right: -40px;
+        width: 160px; height: 160px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.04);
+    }
+    .cp-greeting-eyebrow {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+        color: #b89968;
+        opacity: 1;
+    }
+    .cp-greeting-name {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 38px;
+        font-weight: 500;
+        font-style: italic;
+        line-height: 1.05;
+        margin-top: 4px;
+        color: #f8f4ea;
+        letter-spacing: -.01em;
+    }
+    .cp-next-booking-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 14px;
+        background: rgba(184,153,104,0.18);
+        border: 1px solid rgba(184,153,104,0.35);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        font-family: 'Inter', system-ui, sans-serif;
+        color: #e8d6ac;
+        backdrop-filter: none;
+    }
+    .cp-book-hero-btn {
+        background: rgba(232,214,172,0.15);
+        border: 1px solid rgba(232,214,172,0.35);
+        border-radius: 14px;
+        padding: 12px 20px;
+        color: #f8f4ea;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        backdrop-filter: none;
+        transition: background 0.15s;
+    }
+    .cp-book-hero-btn:hover { background: rgba(232,214,172,0.28); }
+
+    /* ── Stat cards ── */
+    .cp-stats-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-bottom: 22px;
+    }
+    .cp-stat-card {
+        background: #fff;
+        border: 1px solid #e5decc;
+        border-radius: 16px;
+        padding: 16px 12px;
+        text-align: center;
+    }
+    .cp-stat-value {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        color: #0e3d2c;
+        margin-top: 6px;
+        line-height: 1;
+    }
+    .cp-stat-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: #7a7263;
+    }
+
+    /* ── Section headers ── */
+    .cp-section-header {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .12em;
+        color: #7a7263;
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #ede6d7;
+    }
+
+    /* ── Booking cards ── */
+    .cp-booking-card {
+        background: #fff;
+        border: 1px solid #e5decc;
+        border-radius: 16px;
+        padding: 14px 16px;
+        transition: box-shadow .15s, border-color .15s, transform .12s;
+    }
+    .cp-booking-card:hover {
+        box-shadow: 0 6px 22px rgba(14,61,44,0.1);
+        border-color: rgba(14,61,44,0.18);
+        transform: translateY(-1px);
+    }
+    .cp-booking-upcoming { border-left: 3px solid #0e3d2c; }
+    .cp-booking-date-day {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 28px;
+        font-weight: 600;
+        color: #0e3d2c;
+    }
+    .cp-booking-date-month { color: #7a7263; }
+    .cp-booking-service {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201a;
+    }
+    .cp-booking-meta { font-size: 12px; color: #6b7567; margin-top: 2px; }
+    .cp-booking-time {
+        font-size: 11px;
+        font-weight: 600;
+        color: #0e3d2c;
+        margin-top: 3px;
+    }
+    .cp-booking-price {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 800;
+        color: #0e3d2c;
+    }
+
+    /* ── Shortcut card ── */
+    .cp-shortcut-card {
+        background: #e8f0eb;
+        border: 1px solid rgba(14,61,44,0.14);
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 16px 0 0;
+    }
+    .cp-shortcut-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 16px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #072418 0%, #0e3d2c 50%, #14573f 100%);
+        color: #f8f4ea;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        text-decoration: none;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(14,61,44,0.22);
+    }
+
+    /* ── Quick actions ── */
+    .cp-quick-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin: 18px 0 0;
+    }
+    .cp-quick-action {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 16px 8px;
+        background: #fff;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        text-decoration: none;
+        transition: box-shadow .15s, border-color .15s, transform .12s;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        color: #2f3d35;
+    }
+    .cp-quick-action:hover {
+        box-shadow: 0 6px 18px rgba(14,61,44,0.12);
+        border-color: rgba(14,61,44,0.2);
+        transform: translateY(-2px);
+        color: #0e3d2c;
+    }
+    .cp-quick-action-icon {
+        width: 44px; height: 44px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    /* ── Loyalty teaser ── */
+    .cp-loyalty-teaser {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        background: linear-gradient(135deg, rgba(184,153,104,0.08) 0%, rgba(250,243,224,0.9) 100%);
+        border: 1px solid rgba(184,153,104,0.25);
+        border-radius: 16px;
+        margin-top: 14px;
+        transition: border-color .15s;
+    }
+    .cp-loyalty-teaser:hover { border-color: rgba(184,153,104,0.5); }
+    .cp-loyalty-icon {
+        width: 44px; height: 44px;
+        border-radius: 12px;
+        background: rgba(184,153,104,0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* ── Recommended salons ── */
+    .cp-rec-salon-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px;
+        background: #fff;
+        border: 1px solid #e5decc;
+        border-radius: 16px;
+        transition: box-shadow .15s;
+    }
+    .cp-rec-salon-card:hover { box-shadow: 0 4px 14px rgba(14,61,44,0.08); }
+    .cp-rec-salon-img {
+        width: 54px; height: 54px;
+        border-radius: 12px;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: #ede6d7;
+    }
+
+    /* ── Empty state ── */
+    .cp-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 52px 20px;
+        text-align: center;
+    }
+    .cp-empty-icon {
+        width: 64px; height: 64px;
+        border-radius: 50%;
+        background: #e8f0eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .cp-empty-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        color: #14201a;
+    }
+    .cp-empty-subtitle { font-size: 13px; color: #6b7567; }
+    .cp-empty-cta {
+        display: inline-block;
+        padding: 10px 24px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #072418 0%, #0e3d2c 50%, #14573f 100%);
+        color: #f8f4ea;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        box-shadow: 0 6px 18px rgba(14,61,44,0.25);
+        margin-top: 4px;
+    }
+
+    /* ── Skeleton ── */
+    .cp-skeleton-hero {
+        height: 160px;
+        border-radius: 22px;
+        background: linear-gradient(90deg, #e8dfd0 25%, #e0d6c7 50%, #e8dfd0 75%);
+        background-size: 200% 100%;
+        animation: appt-shimmer 1.4s infinite;
+        margin-bottom: 20px;
+    }
+    .cp-skeleton-stat {
+        height: 72px;
+        border-radius: 16px;
+        background: linear-gradient(90deg, #f0eadb 25%, #e8dfd0 50%, #f0eadb 75%);
+        background-size: 200% 100%;
+        animation: appt-shimmer 1.4s infinite;
+    }
+    .cp-skeleton-booking {
+        height: 72px;
+        border-radius: 16px;
+        background: linear-gradient(90deg, #f0eadb 25%, #e8dfd0 50%, #f0eadb 75%);
+        background-size: 200% 100%;
+        animation: appt-shimmer 1.4s infinite;
+    }
+    @@keyframes appt-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* ── Modal ── */
+    .cp-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(7,36,24,0.5);
+        z-index: 1000;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+    }
+    .cp-modal {
+        background: #fffdf8;
+        border-radius: 24px 24px 0 0;
+        padding: 20px 20px 32px;
+        width: 100%;
+        max-width: 520px;
+        box-shadow: 0 -8px 40px rgba(7,36,24,0.18);
+    }
+    .cp-modal-handle {
+        width: 36px; height: 4px;
+        border-radius: 2px;
+        background: #e5decc;
+        margin: 0 auto 18px;
+    }
+    .cp-dashboard-loading-list {
+        margin-top: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .cp-draft-resume-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 12px;
+        padding: 12px 14px;
+        border: 1px solid rgba(184,153,104,0.35);
+        background: #FAF7ED;
+        border-radius: 12px;
+        text-decoration: none;
+    }
+    .cp-stats-grid-top {
+        margin-top: 16px;
+    }
+    .cp-next-booking-badge-muted {
+        opacity: 0.75;
+    }
+    .cp-draft-title {
+        font-size: 13px;
+        font-weight: 800;
+        color: #0E3D2C;
+    }
+    .cp-draft-sub {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 2px;
+    }
+    .cp-draft-resume-cta {
+        font-size: 12px;
+        font-weight: 800;
+        color: #B89968;
+    }
+    .cp-clickable {
+        cursor: pointer;
+    }
+    .cp-shortcut-kicker {
+        font-size: 12px;
+        color: #6B7567;
+        font-weight: 600;
+    }
+    .cp-shortcut-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        margin-top: 2px;
+    }
+    .cp-shortcut-sub {
+        font-size: 12px;
+        color: #6B7567;
+    }
+    .cp-quick-action-icon.green {
+        background: #E8F0EB;
+    }
+    .cp-quick-action-icon.warm {
+        background: #FAF3E0;
+    }
+    .cp-loyalty-link {
+        text-decoration: none;
+    }
+    .cp-loyalty-main {
+        flex: 1;
+        min-width: 0;
+    }
+    .cp-loyalty-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cp-loyalty-sub {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 1px;
+    }
+    .cp-section-header-top24 {
+        margin-top: 24px;
+    }
+    .cp-section-header-top28 {
+        margin-top: 28px;
+    }
+    .cp-rec-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+    .cp-rec-image-fit {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .cp-rec-main {
+        flex: 1;
+        min-width: 0;
+    }
+    .cp-rec-name {
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .cp-rec-meta {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 2px;
+    }
+    .cp-rec-tags {
+        display: flex;
+        gap: 4px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+    }
+    .cp-rec-tag {
+        font-size: 10px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(184,153,104,0.1);
+        color: #B89968;
+    }
+    .cp-rec-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex-shrink: 0;
+        align-items: flex-end;
+    }
+    .cp-rec-link-view {
+        font-size: 12px;
+        font-weight: 700;
+        color: #B89968;
+        text-decoration: none;
+    }
+    .cp-rec-link-book {
+        font-size: 12px;
+        font-weight: 700;
+        color: #14201A;
+        text-decoration: none;
+    }
+    .cp-rec-all-link {
+        display: block;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: #B89968;
+        padding: 10px;
+        text-decoration: none;
+    }
+    .cp-booking-date-badge-muted {
+        opacity: 0.6;
+    }
+    .cp-modal-actions {
+        display: flex;
+        gap: 10px;
+    }
+    .cp-modal-actions > * {
+        flex: 1;
+    }
+    .cp-modal-scroll {
+        max-height: 92vh;
+        overflow-y: auto;
+        padding-bottom: env(safe-area-inset-bottom,16px);
+    }
+    .cp-modal-toprow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+    }
+    .cp-modal-icon-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: #A09886;
+        padding: 4px;
+        line-height: 0;
+    }
+    .cp-modal-icon-btn.subtle {
+        color: #6B7567;
+    }
+    .cp-modal-service-name {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+        color: #14201A;
+        margin-bottom: 20px;
+        line-height: 1.2;
+    }
+    .cp-modal-info-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+    .cp-modal-info-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+    .cp-modal-info-row.start {
+        align-items: flex-start;
+    }
+    .cp-modal-info-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #E8F0EB;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .cp-modal-info-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+    }
+    .cp-modal-info-sub {
+        font-size: 12px;
+        color: #6B7567;
+    }
+    .cp-modal-info-sub.mt2 {
+        margin-top: 2px;
+    }
+    .cp-modal-info-sub.warn {
+        color: #D97706;
+    }
+    .cp-modal-action-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .cp-modal-btn-outline {
+        width: 100%;
+        padding: 14px;
+        border-radius: 14px;
+        border: 1.5px solid #0E3D2C;
+        background: #fff;
+        color: #0E3D2C;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+    }
+    .cp-modal-btn-danger-outline {
+        width: 100%;
+        padding: 14px;
+        border-radius: 14px;
+        border: 1.5px solid #FEE2E2;
+        background: #FEF2F2;
+        color: #DC2626;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+    }
+    .cp-modal-btn-primary-full {
+        width: 100%;
+        padding: 14px;
+        border-radius: 14px;
+        border: none;
+        background: linear-gradient(135deg,#072418,#0E3D2C,#14573F);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+    }
+    .cp-modal-link-primary-full {
+        display: block;
+        width: 100%;
+        padding: 14px;
+        border-radius: 14px;
+        border: none;
+        background: linear-gradient(135deg,#072418,#0E3D2C,#14573F);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        text-align: center;
+        text-decoration: none;
+        box-sizing: border-box;
+    }
+    .cp-modal-back-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .cp-modal-back-title {
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+        font-size: 18px;
+        font-weight: 800;
+        color: #14201A;
+    }
+    .cp-modal-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #2F3D35;
+        margin-bottom: 8px;
+    }
+    .cp-modal-date-input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 12px;
+        font-size: 14px;
+        color: #14201A;
+        background: #fff;
+        box-sizing: border-box;
+        margin-bottom: 20px;
+    }
+    .cp-modal-loading-state {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px;
+        gap: 10px;
+        color: #6B7567;
+        font-size: 13px;
+    }
+    .cp-modal-empty-state {
+        text-align: center;
+        padding: 28px 16px;
+        color: #6B7567;
+        font-size: 13px;
+    }
+    .cp-modal-slots-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #2F3D35;
+        margin-bottom: 10px;
+    }
+    .cp-modal-slots-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 24px;
+    }
+    .cp-modal-slot-btn {
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: 1.5px solid #E5DECC;
+        background: #fff;
+        color: #2F3D35;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .cp-modal-slot-btn.active {
+        border-color: #0E3D2C;
+        background: #0E3D2C;
+        color: #fff;
+    }
+    .cp-modal-confirm-btn {
+        width: 100%;
+        padding: 14px;
+        border-radius: 14px;
+        border: none;
+        background: linear-gradient(135deg,#072418,#0E3D2C,#14573F);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans',system-ui,sans-serif;
+    }
+    .cp-modal-confirm-btn.disabled {
+        background: #E5DECC;
+        color: #A09886;
+        cursor: default;
+    }
+
+    @@media (min-width: 480px) {
+        .cp-modal-overlay { align-items: center; padding: 20px; }
+        .cp-modal { border-radius: 24px; }
+    }
+    @@media (min-width: 700px) {
+        .cp-stats-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .cp-quick-actions {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    @@media (max-width: 699px) {
+        .cp-greeting-hero {
+            border-radius: 16px;
+            padding: 18px 14px 16px;
+        }
+        .cp-greeting-name {
+            font-size: 32px;
+        }
+        .cp-booking-card {
+            padding: 12px;
+        }
+        .cp-shortcut-card,
+        .cp-loyalty-teaser,
+        .cp-rec-salon-card,
+        .cp-draft-resume-card {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .cp-shortcut-btn {
+            width: 100%;
+            justify-content: center;
+        }
+        .cp-modal-actions {
+            flex-direction: column;
+        }
+    }
+
+    .cp-error-box {
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        font-size: 13px;
+    }
+
+    /* Status pills */
+    .bn-status-pill { display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700; }
+    .bn-pill-confirmed { background:rgba(14,61,44,0.08);color:#0e3d2c;border:1px solid rgba(14,61,44,0.12); }
+    .bn-pill-completed { background:rgba(14,93,70,0.1);color:#0E5D46;border:1px solid rgba(14,93,70,0.15); }
+    .bn-pill-pending { background:rgba(217,119,6,0.1);color:#92400E;border:1px solid rgba(217,119,6,0.15); }
+    .bn-pill-cancelled { background:rgba(185,28,28,0.08);color:#b91c1c;border:1px solid rgba(185,28,28,0.12); }
+    .bn-pill-noshow { background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb; }
+</style>
 
 @if (_isLoading)
 {
-    <div style="display: flex; flex-direction: column; gap: 12px;">
-        @for (var i = 0; i < 4; i++)
-        {
-            <MudSkeleton Height="88px" Style="border-radius: 14px;" />
-        }
+    <!-- Skeleton loading -->
+    <div class="cp-skeleton-hero"></div>
+    <div class="cp-stats-grid cp-stats-grid-top">
+        @for (var i = 0; i < 3; i++) { <div class="cp-skeleton-stat"></div> }
+    </div>
+    <div class="cp-dashboard-loading-list">
+        @for (var i = 0; i < 3; i++) { <div class="cp-skeleton-booking"></div> }
     </div>
 }
 else if (_error is not null)
 {
-    <div style="padding: 32px; text-align: center; background: #FEF2F2; border-radius: 16px; color: #EF4444;">@_error</div>
-}
-else if (_bookings.Count == 0)
-{
-    <div style="padding: 48px; text-align: center; background: #FFFFFF; border-radius: 16px; border: 1px solid #E5E7EB;">
-        <div style="font-size: 40px; margin-bottom: 12px;">&#128197;</div>
-        <div style="font-size: 16px; font-weight: 600; color: #374151; margin-bottom: 6px;">No appointments yet</div>
-        <div style="font-size: 14px; color: #9CA3AF; margin-bottom: 24px;">Book your first appointment below.</div>
-        <a href="/client-portal/book" style="padding: 11px 24px; border-radius: 12px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); color: #fff; font-size: 14px; font-weight: 700; text-decoration: none;">
-            Book appointment
-        </a>
-    </div>
+    <div class="cp-error-box">@_error</div>
 }
 else
 {
+    <!-- Greeting hero -->
+    <div class="cp-greeting-hero">
+        <div class="cp-greeting-content">
+            <div class="cp-greeting-eyebrow">@GreetingLabel</div>
+            <div class="cp-greeting-name">@_firstName</div>
+            @if (NextBooking is not null)
+            {
+                <div class="cp-next-booking-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+                    Next: @NextBooking.StartsAt.ToString("ddd d MMM · HH:mm")
+                </div>
+            }
+            else
+            {
+                <div class="cp-next-booking-badge cp-next-booking-badge-muted">No upcoming appointments</div>
+            }
+        </div>
+        <a href="/client-portal/book" class="cp-book-hero-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Book
+        </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_draftResumeUrl))
+    {
+        <a href="@_draftResumeUrl" class="cp-draft-resume-card">
+            <div>
+                <div class="cp-draft-title">Continue incomplete booking</div>
+                <div class="cp-draft-sub">Saved @(_draftSavedAt?.ToLocalTime().ToString("ddd HH:mm") ?? "recently")</div>
+            </div>
+            <div class="cp-draft-resume-cta">Resume →</div>
+        </a>
+    }
+
+    <!-- Stats -->
+    <div class="cp-stats-grid">
+        <div class="cp-stat-card">
+            <div class="cp-stat-label">Upcoming</div>
+            <div class="cp-stat-value">@Upcoming.Count</div>
+        </div>
+        <div class="cp-stat-card">
+            <div class="cp-stat-label">Completed</div>
+            <div class="cp-stat-value">@Past.Count(x => x.Status == "Completed")</div>
+        </div>
+        <div class="cp-stat-card">
+            <div class="cp-stat-label">Total spent</div>
+            <div class="cp-stat-value">@Past.Sum(x => x.TotalAmount).ToString("C0")</div>
+        </div>
+    </div>
+
+    <!-- Upcoming appointments -->
     @if (Upcoming.Count > 0)
     {
-        <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px;">Upcoming</div>
-        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px;">
+        <div class="cp-section-header">Upcoming</div>
+        <div class="cp-booking-list">
             @foreach (var b in Upcoming)
             {
-                <div style="background: linear-gradient(145deg, #FFFFFF 0%, #FAF7FF 100%); border: 1px solid rgba(124,58,237,0.14); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; gap: 16px;">
-                    <div style="width: 50px; height: 50px; border-radius: 14px; background: linear-gradient(135deg, #1E1B4B, #7C3AED); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; color: #fff;">
-                        <div style="font-size: 16px; font-weight: 800;">@b.StartsAt.Day</div>
-                        <div style="font-size: 9px; font-weight: 600; text-transform: uppercase; opacity: 0.8;">@b.StartsAt.ToString("MMM")</div>
+                var bLocal = b;
+                <div class="cp-booking-card cp-booking-upcoming cp-clickable" @onclick="() => OpenDetail(bLocal)">
+                    <div class="cp-booking-date-badge">
+                        <div class="cp-booking-date-day">@b.StartsAt.Day</div>
+                        <div class="cp-booking-date-month">@b.StartsAt.ToString("MMM")</div>
                     </div>
-                    <div style="flex: 1; min-width: 0;">
-                        <div style="font-size: 15px; font-weight: 700; color: #111827;">@b.ServiceName</div>
-                        @if (b.AdvancePaymentRequired)
-                        {
-                            <div style="font-size: 11px; color: #92400E; font-weight: 700; margin-top: 6px;">Advance requested: @b.AdvancePaymentAmount.ToString("C0")</div>
-                        }
-                        <div style="font-size: 13px; color: #6B7280; margin-top: 2px;">@b.EmployeeName · @b.SalonName</div>
-                        <div style="font-size: 12px; color: #9CA3AF; margin-top: 2px;">@b.StartsAt.ToString("HH:mm") – @b.EndsAt.ToString("HH:mm")</div>
+                    <div class="cp-booking-info">
+                        <div class="cp-booking-service">@b.ServiceName</div>
+                        <div class="cp-booking-meta">@b.SalonName &middot; @b.EmployeeName</div>
+                        <div class="cp-booking-time">@b.StartsAt.ToString("HH:mm") &ndash; @b.EndsAt.ToString("HH:mm")</div>
                     </div>
-                    <div style="text-align: right; flex-shrink: 0;">
-                        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 700; color: #111827;">@b.TotalAmount.ToString("C0")</div>
-                        <span style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669;">@b.Status</span>
+                    <div class="cp-booking-actions">
+                        <div class="cp-booking-price">@b.TotalAmount.ToString("C0")</div>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                     </div>
                 </div>
             }
         </div>
     }
+    else if (_bookings.Count == 0)
+    {
+        <!-- Empty state -->
+        <div class="cp-empty-state">
+            <div class="cp-empty-icon">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+            </div>
+            <div class="cp-empty-title">No appointments yet</div>
+            <div class="cp-empty-subtitle">Book your first appointment at a salon near you.</div>
+            <a href="/client-portal/book" class="cp-empty-cta">Book appointment</a>
+        </div>
+    }
 
+    <!-- Quick shortcuts -->
+    @if (Past.Any(b => b.Status == "Completed"))
+    {
+        var lastCompleted = Past.First(b => b.Status == "Completed");
+        <div class="cp-shortcut-card">
+            <div>
+                <div class="cp-shortcut-kicker">Quick rebook</div>
+                <div class="cp-shortcut-title">@lastCompleted.ServiceName</div>
+                <div class="cp-shortcut-sub">with @lastCompleted.EmployeeName</div>
+            </div>
+            <a href="@BuildRebookUrl(lastCompleted)" class="cp-shortcut-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                Rebook
+            </a>
+        </div>
+    }
+
+    <!-- Quick actions row -->
+    <div class="cp-quick-actions">
+        <a href="/client-portal/book" class="cp-quick-action">
+            <div class="cp-quick-action-icon green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><line x1="12" y1="13" x2="12" y2="17"/><line x1="10" y1="15" x2="14" y2="15"/></svg>
+            </div>
+            <span>Book now</span>
+        </a>
+        <a href="/client-portal/bookings" class="cp-quick-action">
+            <div class="cp-quick-action-icon green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+            </div>
+            <span>My bookings</span>
+        </a>
+        <a href="/client-portal/profile" class="cp-quick-action">
+            <div class="cp-quick-action-icon warm">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            </div>
+            <span>My profile</span>
+        </a>
+        <a href="/client-portal/qr" class="cp-quick-action">
+            <div class="cp-quick-action-icon warm">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="5" y="5" width="3" height="3" fill="#B89968"/><rect x="16" y="5" width="3" height="3" fill="#B89968"/><rect x="5" y="16" width="3" height="3" fill="#B89968"/><path d="M14 14h3v3m0 4v-4h3m-3 0h3"/></svg>
+            </div>
+            <span>QR check-in</span>
+        </a>
+    </div>
+
+    <!-- Loyalty points teaser -->
+    <a href="/client-portal/loyalty" class="cp-loyalty-teaser cp-loyalty-link">
+        <div class="cp-loyalty-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.8 5.7L21 9.6l-4.5 4.4L17.6 21 12 18l-5.6 3 1.1-7L3 9.6l6.2-.9L12 3z"/></svg>
+        </div>
+        <div class="cp-loyalty-main">
+            <div class="cp-loyalty-title">Loyalty wallet</div>
+            <div class="cp-loyalty-sub">Earn points on every booking &middot; @_loyaltyPoints pts available</div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </a>
+
+    <!-- Recommended salons -->
+    @if (_recommendedSalons.Count > 0)
+    {
+        <div class="cp-section-header cp-section-header-top24">@(_favoriteSalons.Count > 0 ? "Favourite salons" : "Recommended salons")</div>
+        <div class="cp-rec-list">
+            @foreach (var s in (_favoriteSalons.Count > 0 ? _favoriteSalons : _recommendedSalons))
+            {
+                <div class="cp-rec-salon-card">
+                    <div class="cp-rec-salon-img">
+                        <img src="@(string.IsNullOrWhiteSpace(s.ImageUrl) ? $"https://picsum.photos/seed/{s.Id:N}/200/200" : s.ImageUrl)"
+                             alt="@s.Name" class="cp-rec-image-fit" />
+                    </div>
+                    <div class="cp-rec-main">
+                        <div class="cp-rec-name">@s.Name</div>
+                        <div class="cp-rec-meta">
+                            ★ @s.AverageRating.ToString("0.0") &middot; @s.ReviewCount reviews
+                        </div>
+                        <div class="cp-rec-tags">
+                            @foreach (var svc in s.Services.Take(2))
+                            {
+                                <span class="cp-rec-tag">@svc.Name</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="cp-rec-actions">
+                        <a href="/client-portal/salon/@Slugify(s.Name)" class="cp-rec-link-view">View</a>
+                        <a href="/client-portal/book?salon=@Slugify(s.Name)" class="cp-rec-link-book">Book</a>
+                    </div>
+                </div>
+            }
+        </div>
+        <a href="/client-portal/salons" class="cp-rec-all-link">
+            View all salons →
+        </a>
+    }
+
+    <!-- Past appointments -->
     @if (Past.Count > 0)
     {
-        <div style="font-size: 12px; font-weight: 700; color: #6B7280; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px;">Past</div>
-        <div style="display: flex; flex-direction: column; gap: 8px;">
-            @foreach (var b in Past.Take(10))
+        <div class="cp-section-header cp-section-header-top28">History</div>
+        <div class="cp-booking-list">
+            @foreach (var b in Past.Take(20))
             {
-                <div style="background: #FFFFFF; border: 1px solid #EEF0F3; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px;">
-                    <div style="flex: 1; min-width: 0;">
-                        <div style="font-size: 14px; font-weight: 600; color: #374151;">@b.ServiceName</div>
-                        <div style="font-size: 12px; color: #9CA3AF;">@b.StartsAt.ToString("d MMM yyyy") · @b.EmployeeName</div>
+                var bLocal = b;
+                <div class="cp-booking-card cp-clickable" @onclick="() => OpenDetail(bLocal)">
+                    <div class="cp-booking-date-badge cp-booking-date-badge-muted">
+                        <div class="cp-booking-date-day">@b.StartsAt.Day</div>
+                        <div class="cp-booking-date-month">@b.StartsAt.ToString("MMM")</div>
                     </div>
-                    <div style="text-align: right; flex-shrink: 0;">
-                        <div style="font-size: 14px; font-weight: 700; color: #6B7280;">@b.TotalAmount.ToString("C0")</div>
-                        <div style="font-size: 11px; color: #9CA3AF;">@b.Status</div>
+                    <div class="cp-booking-info">
+                        <div class="cp-booking-service">@b.ServiceName</div>
+                        <div class="cp-booking-meta">@b.EmployeeName &middot; @b.StartsAt.Year</div>
+                    </div>
+                    <div class="cp-booking-actions">
+                        <span class="bn-status-pill @StatusPillClass(b.Status)">@b.Status</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                     </div>
                 </div>
             }
@@ -87,54 +1022,528 @@ else
     }
 }
 
+<!-- ── Booking detail bottom-sheet ── -->
+@if (_detailBooking is not null)
+{
+    <div class="cp-modal-overlay" @onclick="CloseDetail">
+        <div class="cp-modal cp-modal-scroll" @onclick:stopPropagation="true">
+            <div class="cp-modal-handle"></div>
+
+            @if (!_rescheduleMode)
+            {
+                <!-- Header row -->
+                <div class="cp-modal-toprow">
+                    <span class="bn-status-pill @StatusPillClass(_detailBooking.Status)">@_detailBooking.Status</span>
+                    <button @onclick="CloseDetail" class="cp-modal-icon-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+
+                <!-- Service title -->
+                <div class="cp-modal-service-name">
+                    @_detailBooking.ServiceName
+                </div>
+
+                <!-- Info rows -->
+                <div class="cp-modal-info-list">
+                    <!-- Date & time -->
+                    <div class="cp-modal-info-row start">
+                        <div class="cp-modal-info-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+                        </div>
+                        <div>
+                            <div class="cp-modal-info-title">@_detailBooking.StartsAt.ToString("dddd, d MMMM yyyy")</div>
+                            <div class="cp-modal-info-sub mt2">
+                                @_detailBooking.StartsAt.ToString("HH:mm") &ndash; @_detailBooking.EndsAt.ToString("HH:mm")
+                                &middot; @GetDurationLabel(_detailBooking.StartsAt, _detailBooking.EndsAt)
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Specialist -->
+                    <div class="cp-modal-info-row">
+                        <div class="cp-modal-info-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                        </div>
+                        <div>
+                            <div class="cp-modal-info-title">@_detailBooking.EmployeeName</div>
+                            <div class="cp-modal-info-sub">Specialist</div>
+                        </div>
+                    </div>
+
+                    <!-- Salon & location -->
+                    <div class="cp-modal-info-row">
+                        <div class="cp-modal-info-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                        </div>
+                        <div>
+                            <div class="cp-modal-info-title">@_detailBooking.SalonName</div>
+                            @if (!string.IsNullOrWhiteSpace(_detailBooking.LocationCity))
+                            {
+                                <div class="cp-modal-info-sub">@_detailBooking.LocationCity</div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Price -->
+                    <div class="cp-modal-info-row">
+                        <div class="cp-modal-info-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        </div>
+                        <div>
+                            <div class="cp-modal-info-title">@_detailBooking.TotalAmount.ToString("C2")</div>
+                            @if (_detailBooking.AdvancePaymentRequired)
+                            {
+                                <div class="cp-modal-info-sub warn">Advance payment: @_detailBooking.AdvancePaymentAmount.ToString("C2")</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                @if (IsUpcoming(_detailBooking))
+                {
+                    <div class="cp-modal-action-list">
+                        @if (_detailBooking.EmployeeId.HasValue && _detailBooking.ServiceIds is { Count: > 0 })
+                        {
+                            <button @onclick="StartRescheduleAsync"
+                                    class="cp-modal-btn-outline">
+                                Reschedule
+                            </button>
+                        }
+                        <button @onclick="AskCancelFromDetail"
+                                class="cp-modal-btn-danger-outline">
+                            Cancel appointment
+                        </button>
+                    </div>
+                }
+                else if (_detailBooking.Status == "Completed" && !_reviewedBookingIds.Contains(_detailBooking.Id))
+                {
+                    <button @onclick="() => { OpenReviewFor(_detailBooking.Id); CloseDetail(); }"
+                            class="cp-modal-btn-primary-full">
+                        Leave a review
+                    </button>
+                }
+                else
+                {
+                    <a href="@BuildRebookUrl(_detailBooking)" @onclick="CloseDetail"
+                       class="cp-modal-link-primary-full">
+                        Book again
+                    </a>
+                }
+            }
+            else
+            {
+                <!-- Reschedule sub-view -->
+                <div class="cp-modal-back-row">
+                    <button @onclick="() => _rescheduleMode = false"
+                            class="cp-modal-icon-btn subtle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <div class="cp-modal-back-title">
+                        Pick a new time
+                    </div>
+                </div>
+
+                <div class="cp-modal-label">Select date</div>
+                <input type="date"
+                       value="@_rescheduleDate.ToString("yyyy-MM-dd")"
+                       min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")"
+                       @onchange="OnRescheduleDateChangedAsync"
+                       class="cp-modal-date-input" />
+
+                @if (_rescheduleLoading)
+                {
+                    <div class="cp-modal-loading-state">
+                        <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Small" />
+                        Loading slots…
+                    </div>
+                }
+                else if (_rescheduleSlots.Count == 0)
+                {
+                    <div class="cp-modal-empty-state">
+                        No available slots on this day. Try another date.
+                    </div>
+                }
+                else
+                {
+                    <div class="cp-modal-slots-label">Available slots</div>
+                    <div class="cp-modal-slots-wrap">
+                        @foreach (var slot in _rescheduleSlots)
+                        {
+                            var s = slot;
+                            var isSelected = _rescheduleSelectedSlot == s;
+                            <button @onclick="() => _rescheduleSelectedSlot = s"
+                                    class="cp-modal-slot-btn @(isSelected ? "active" : "")">
+                                @s.Start.ToString("HH:mm")
+                            </button>
+                        }
+                    </div>
+                }
+
+                @if (_rescheduleError is not null)
+                {
+                    <div class="cp-modal-error">@_rescheduleError</div>
+                }
+
+                <button @onclick="ConfirmRescheduleAsync"
+                        disabled="@(_rescheduleSelectedSlot is null || _rescheduleConfirming)"
+                        class="cp-modal-confirm-btn @(_rescheduleSelectedSlot is null ? "disabled" : "")">
+                    @(_rescheduleConfirming ? "Rescheduling…" : "Confirm reschedule")
+                </button>
+            }
+        </div>
+    </div>
+}
+
+<!-- Cancel modal -->
+@if (_cancelBookingId is not null)
+{
+    <div class="cp-modal-overlay" @onclick="CloseCancel">
+        <div class="cp-modal" @onclick:stopPropagation="true">
+            <div class="cp-modal-handle"></div>
+            <div class="cp-modal-title">Cancel booking</div>
+            <textarea @bind="_cancelReason" rows="3" placeholder="Reason (min 3 characters)"
+                      class="cp-modal-textarea"></textarea>
+            @if (_cancelError is not null)
+            {
+                <div class="cp-modal-error">@_cancelError</div>
+            }
+            <div class="cp-modal-actions">
+                <button @onclick="CloseCancel" class="cp-modal-btn-ghost">Keep it</button>
+                <button @onclick="ConfirmCancelAsync" class="cp-modal-btn-danger">Confirm cancel</button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Review modal -->
+@if (_reviewBookingId is not null)
+{
+    <div class="cp-modal-overlay" @onclick="CloseReview">
+        <div class="cp-modal" @onclick:stopPropagation="true">
+            <div class="cp-modal-handle"></div>
+            <div class="cp-modal-title">Leave a review</div>
+            <div class="cp-star-row">
+                @for (int s = 1; s <= 5; s++)
+                {
+                    var star = s;
+                    <button @onclick="() => _reviewRating = star"
+                            class="cp-star @(_reviewRating >= star ? "active" : "")">
+                        &#9733;
+                    </button>
+                }
+            </div>
+            <textarea @bind="_reviewComment" rows="4" maxlength="1000" placeholder="Tell others about your experience..."
+                      class="cp-modal-textarea"></textarea>
+            @if (_reviewError is not null)
+            {
+                <div class="cp-modal-error">@_reviewError</div>
+            }
+            <div class="cp-modal-actions">
+                <button @onclick="CloseReview" class="cp-modal-btn-ghost">Cancel</button>
+                <button @onclick="SubmitReviewAsync" class="cp-modal-btn-primary">Submit review</button>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
+    private static string Slugify(string name)
+    {
+        var slug = name.ToLowerInvariant();
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"[^a-z0-9\s-]", "");
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"\s+", "-");
+        return slug.Trim('-');
+    }
+
     private bool _isLoading = true;
     private string? _error;
+    private string _firstName = "there";
     private List<MyBookingItem> _bookings = [];
+    private HashSet<Guid> _reviewedBookingIds = [];
+    private List<BooknovaApiClient.ClientDiscoverySalonDto> _recommendedSalons = [];
+    private List<BooknovaApiClient.ClientDiscoverySalonDto> _favoriteSalons = [];
+    private int _loyaltyPoints;
+    private string? _draftResumeUrl;
+    private DateTime? _draftSavedAt;
+
+    // Review
+    private Guid? _reviewBookingId;
+    private int _reviewRating = 5;
+    private string _reviewComment = "";
+    private string? _reviewError;
+
+    // Cancel
+    private Guid? _cancelBookingId;
+    private string _cancelReason = "";
+    private string? _cancelError;
+
+    // Detail modal
+    private MyBookingItem? _detailBooking;
+
+    // Reschedule
+    private bool _rescheduleMode;
+    private DateOnly _rescheduleDate = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+    private List<BooknovaApiClient.TimeSlotDto> _rescheduleSlots = [];
+    private BooknovaApiClient.TimeSlotDto? _rescheduleSelectedSlot;
+    private bool _rescheduleLoading;
+    private bool _rescheduleConfirming;
+    private string? _rescheduleError;
+
+    private string GreetingLabel
+    {
+        get
+        {
+            var h = DateTime.Now.Hour;
+            return h < 12 ? "Good morning," : h < 17 ? "Good afternoon," : "Good evening,";
+        }
+    }
 
     private List<MyBookingItem> Upcoming => _bookings
-        .Where(b => b.StartsAt >= DateTime.Now && (b.Status == "Pending" || b.Status == "Confirmed"))
-        .OrderBy(b => b.StartsAt)
-        .ToList();
+        .Where(b => b.StartsAt >= DateTime.Now && b.Status is "Pending" or "Confirmed")
+        .OrderBy(b => b.StartsAt).ToList();
 
     private List<MyBookingItem> Past => _bookings
-        .Where(b => !(b.StartsAt >= DateTime.Now && (b.Status == "Pending" || b.Status == "Confirmed")))
-        .OrderByDescending(b => b.StartsAt)
-        .ToList();
+        .Where(b => !(b.StartsAt >= DateTime.Now && b.Status is "Pending" or "Confirmed"))
+        .OrderByDescending(b => b.StartsAt).ToList();
+
+    private MyBookingItem? NextBooking => Upcoming.FirstOrDefault();
+
+    private static bool IsUpcoming(MyBookingItem b) =>
+        b.StartsAt >= DateTime.Now && b.Status is "Pending" or "Confirmed";
+
+    private static string GetDurationLabel(DateTime start, DateTime end)
+    {
+        var minutes = (int)(end - start).TotalMinutes;
+        return minutes >= 60 ? $"{minutes / 60}h{(minutes % 60 > 0 ? $" {minutes % 60}m" : "")}" : $"{minutes}m";
+    }
 
     protected override async Task OnInitializedAsync()
     {
         await AuthState.InitializeAsync();
         if (!AuthState.IsAuthenticated)
         {
-            Nav.NavigateTo("/client-portal/login", replace: true);
+            Nav.NavigateTo("/login", replace: true);
             return;
         }
 
+        var given = AuthState.User?.FindFirst("given_name")?.Value;
+        _firstName = string.IsNullOrWhiteSpace(given) ? "there" : given;
+
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _isLoading = true;
+        _error = null;
+
         try
         {
-            var result = await Api.GetMyBookingsAsync();
-            if (result is null)
-            {
-                _error = "Could not load your bookings.";
-                return;
-            }
+            var bookingsTask = Api.GetMyBookingsAsync();
+            var reviewsTask = Api.GetReviewedBookingIdsAsync();
+            var salonsTask = Api.GetClientDiscoveryAsync();
+            await Task.WhenAll(bookingsTask, reviewsTask, salonsTask);
+
+            var result = bookingsTask.Result;
+            if (result is null) { _error = Api.LastError ?? "Could not load your bookings."; return; }
             _bookings = result
-                .Select(b => new MyBookingItem(b.Id, b.ServiceName, b.EmployeeName, b.SalonName, b.StartsAt, b.EndsAt, b.Status, b.TotalAmount, b.AdvancePaymentRequired, b.AdvancePaymentAmount))
+                .Select(b => new MyBookingItem(
+                    b.Id, b.ServiceName, b.EmployeeName, b.SalonName,
+                    b.StartsAt, b.EndsAt, b.Status, b.TotalAmount,
+                    b.AdvancePaymentRequired, b.AdvancePaymentAmount,
+                    b.EmployeeId, b.LocationId, b.ServiceIds, b.LocationCity))
                 .ToList();
+            _reviewedBookingIds = [.. (reviewsTask.Result ?? [])];
+            var discovered = salonsTask.Result ?? [];
+            _recommendedSalons = discovered
+                .OrderByDescending(s => s.AverageRating)
+                .ThenByDescending(s => s.ReviewCount)
+                .Take(3)
+                .ToList();
+
+            var favRaw = await JS.InvokeAsync<string?>("localStorage.getItem", "bn_client_favorites") ?? string.Empty;
+            var favIds = favRaw.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty)
+                .Where(x => x != Guid.Empty)
+                .ToHashSet();
+            _favoriteSalons = discovered.Where(x => favIds.Contains(x.Id))
+                .OrderByDescending(x => x.AverageRating)
+                .Take(3)
+                .ToList();
+
+            var profile = await Api.GetClientProfileAsync();
+            if (profile?.ClientId is Guid clientId)
+            {
+                var wallet = await Api.GetLoyaltyWalletByClientAsync(clientId);
+                _loyaltyPoints = wallet?.Points ?? 0;
+            }
+
+            var draftRaw = await JS.InvokeAsync<string?>("localStorage.getItem", "bn_client_booking_draft_v1");
+            if (!string.IsNullOrWhiteSpace(draftRaw))
+            {
+                var d = System.Text.Json.JsonDocument.Parse(draftRaw).RootElement;
+                var hasSalon = d.TryGetProperty("SalonId", out var salonEl) && salonEl.ValueKind == System.Text.Json.JsonValueKind.String;
+                if (hasSalon && Guid.TryParse(salonEl.GetString(), out var salonId))
+                {
+                    var location = d.TryGetProperty("LocationId", out var locEl) && locEl.ValueKind == System.Text.Json.JsonValueKind.String && Guid.TryParse(locEl.GetString(), out var lid)
+                        ? lid
+                        : (Guid?)null;
+                    var draftSalon = discovered.FirstOrDefault(s => s.Id == salonId);
+                    _draftResumeUrl = draftSalon is null
+                        ? "/client-portal/book"
+                        : $"/client-portal/book?salon={Uri.EscapeDataString(Slugify(draftSalon.Name))}";
+                }
+                if (d.TryGetProperty("UpdatedAtUtc", out var updatedEl) && updatedEl.ValueKind == System.Text.Json.JsonValueKind.String
+                    && DateTime.TryParse(updatedEl.GetString(), out var updated))
+                {
+                    _draftSavedAt = updated;
+                }
+            }
         }
-        catch
-        {
-            _error = "Could not load your bookings. Please sign in again.";
-        }
-        finally
-        {
-            _isLoading = false;
-        }
+        catch { _error = Api.LastError ?? "Could not load your bookings. Please sign in again."; }
+        finally { _isLoading = false; }
+    }
+
+    private static string StatusPillClass(string status) => status switch
+    {
+        "Confirmed"  => "bn-pill-confirmed",
+        "Completed"  => "bn-pill-completed",
+        "Cancelled"  => "bn-pill-cancelled",
+        "NoShow"     => "bn-pill-noshow",
+        _            => "bn-pill-pending"
+    };
+
+    private static string BuildRebookUrl(MyBookingItem? booking)
+    {
+        if (booking is null)
+            return "/client-portal/book";
+
+        return "/client-portal/book";
     }
 
     private sealed record MyBookingItem(
         Guid Id, string ServiceName, string EmployeeName, string SalonName,
         DateTime StartsAt, DateTime EndsAt, string Status, decimal TotalAmount,
-        bool AdvancePaymentRequired, decimal AdvancePaymentAmount);
+        bool AdvancePaymentRequired = false, decimal AdvancePaymentAmount = 0,
+        Guid? EmployeeId = null, Guid? LocationId = null,
+        IList<Guid>? ServiceIds = null, string? LocationCity = null);
+
+    // ── Detail modal ──────────────────────────────────────────────
+
+    private void OpenDetail(MyBookingItem b)
+    {
+        _detailBooking = b;
+        _rescheduleMode = false;
+        _rescheduleError = null;
+        _rescheduleSlots = [];
+        _rescheduleSelectedSlot = null;
+    }
+
+    private void CloseDetail()
+    {
+        _detailBooking = null;
+        _rescheduleMode = false;
+        _rescheduleError = null;
+    }
+
+    // ── Reschedule ────────────────────────────────────────────────
+
+    private async Task StartRescheduleAsync()
+    {
+        _rescheduleMode = true;
+        _rescheduleDate = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+        _rescheduleSlots = [];
+        _rescheduleSelectedSlot = null;
+        _rescheduleError = null;
+        await LoadRescheduleSlotsAsync();
+    }
+
+    private async Task LoadRescheduleSlotsAsync()
+    {
+        if (_detailBooking?.EmployeeId is null || _detailBooking.ServiceIds is not { Count: > 0 }) return;
+        _rescheduleLoading = true;
+        _rescheduleSlots = [];
+        _rescheduleSelectedSlot = null;
+        try
+        {
+            var slots = await Api.GetAvailableSlotsAsync(
+                _detailBooking.EmployeeId.Value,
+                _detailBooking.ServiceIds,
+                _rescheduleDate,
+                _detailBooking.LocationId);
+            _rescheduleSlots = slots?.ToList() ?? [];
+        }
+        catch { _rescheduleError = Api.LastError ?? "Could not load available reschedule slots."; }
+        finally { _rescheduleLoading = false; }
+    }
+
+    private async Task OnRescheduleDateChangedAsync(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParse(e.Value?.ToString(), out var d))
+        {
+            _rescheduleDate = d;
+            await LoadRescheduleSlotsAsync();
+        }
+    }
+
+    private async Task ConfirmRescheduleAsync()
+    {
+        if (_detailBooking is null || _rescheduleSelectedSlot is null || !_detailBooking.EmployeeId.HasValue) return;
+        _rescheduleConfirming = true;
+        _rescheduleError = null;
+        try
+        {
+            var ok = await Api.RescheduleBookingAsync(_detailBooking.Id, new(
+                _detailBooking.EmployeeId.Value,
+                _rescheduleSelectedSlot.Start,
+                _rescheduleSelectedSlot.End));
+            if (!ok) { _rescheduleError = Api.LastError ?? "Reschedule failed. The slot may no longer be available."; return; }
+            CloseDetail();
+            await ReloadAsync();
+        }
+        finally { _rescheduleConfirming = false; }
+    }
+
+    // ── Review ────────────────────────────────────────────────────
+
+    private void OpenReviewFor(Guid id) { _reviewBookingId = id; _reviewRating = 5; _reviewComment = ""; _reviewError = null; }
+    private void CloseReview() { _reviewBookingId = null; _reviewError = null; }
+
+    private async Task SubmitReviewAsync()
+    {
+        if (_reviewBookingId is null || string.IsNullOrWhiteSpace(_reviewComment)) { _reviewError = "Please add a comment."; return; }
+        if (_reviewRating < 1 || _reviewRating > 5) { _reviewError = "Rating must be 1–5."; return; }
+        var created = await Api.CreateReviewAsync(new(_reviewBookingId.Value, _reviewRating, _reviewComment.Trim()));
+        if (created is null) { _reviewError = Api.LastError ?? "Could not submit review. Ensure it's completed and not already reviewed."; return; }
+        _reviewedBookingIds.Add(_reviewBookingId.Value);
+        CloseReview();
+    }
+
+    // ── Cancel ────────────────────────────────────────────────────
+
+    private void AskCancel(Guid id) { _cancelBookingId = id; _cancelReason = ""; _cancelError = null; }
+    private void CloseCancel() { _cancelBookingId = null; _cancelReason = ""; _cancelError = null; }
+
+    private void AskCancelFromDetail()
+    {
+        if (_detailBooking is null) return;
+        var id = _detailBooking.Id;
+        CloseDetail();
+        AskCancel(id);
+    }
+
+    private async Task ConfirmCancelAsync()
+    {
+        if (_cancelBookingId is null) return;
+        _cancelReason = _cancelReason.Trim();
+        if (_cancelReason.Length < 3) { _cancelError = "Please provide a short reason."; return; }
+        var ok = await Api.CancelBookingAsync(_cancelBookingId.Value, _cancelReason);
+        if (!ok) { _cancelError = Api.LastError ?? "Cancellation failed. Try again."; return; }
+        CloseCancel();
+        await ReloadAsync();
+    }
 }
+
+

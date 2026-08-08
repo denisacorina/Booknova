@@ -13,6 +13,7 @@ public class ClientNoteConfiguration : IEntityTypeConfiguration<ClientNote>
 
         builder.Property(n => n.Content).HasMaxLength(2000).IsRequired();
         builder.HasIndex(n => n.ClientId);
+        builder.HasIndex(n => n.TenantId);
     }
 }
 
@@ -26,5 +27,6 @@ public class ClientPreferenceConfiguration : IEntityTypeConfiguration<ClientPref
         builder.Property(p => p.Key).HasMaxLength(100).IsRequired();
         builder.Property(p => p.Value).HasMaxLength(500).IsRequired();
         builder.HasIndex(p => new { p.ClientId, p.Key }).IsUnique();
+        builder.HasIndex(p => p.TenantId);
     }
 }

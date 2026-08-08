@@ -1,0 +1,263 @@
+﻿@using System.Globalization
+@inject BooknovaApiClient Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="cp-disc-map-panel">
+    <div class="cp-disc-map-panel-head">
+        Map view for current filters
+        @if (!string.IsNullOrWhiteSpace(ServiceQuery))
+        {
+            <span style="margin-left:8px;font-size:11px;color:#B89968;font-weight:700;">for "@ServiceQuery"</span>
+        }
+    </div>
+    <div id="client-salons-map" class="cp-disc-map-canvas"></div>
+</div>
+
+@if (VisibleSalons.Count > 0)
+{
+    <div class="cp-map-preview-wrap">
+        @if (_isLoadingOffers)
+        {
+            <div style="padding:14px 16px;font-size:12px;color:#6B7567;">Loading salon details...</div>
+        }
+                else if (_selectedSalon is not null)
+        {
+            <div style="display:flex;flex-direction:column;gap:12px;padding:0 0 8px 0;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+                    <div>
+                        <div style="font-size:14px;font-weight:800;color:#14201A;">@_selectedSalon.Name</div>
+                        <div style="font-size:11px;color:#6B7567;margin-top:2px;">@SelectedLocationLabel · ★ @_selectedSalon.AverageRating.ToString("0.0", CultureInfo.InvariantCulture)</div>
+                    </div>
+                    <a href="@BuildSalonUrl(_selectedSalon)" style="font-size:12px;font-weight:700;color:#0E3D2C;text-decoration:none;">View salon</a>
+                </div>
+
+                @if (MatchingServices.Count > 0)
+                {
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                        @foreach (var svc in MatchingServices.Take(4))
+                        {
+                            <span class="cp-disc-service-pill">@svc.Name · @svc.Price.ToString("C0")</span>
+                        }
+                    </div>
+                }
+
+                @if (SelectedOffers.Count == 0)
+                {
+                    <div style="padding:16px;border-radius:14px;background:#FAFAFB;border:1px solid #E5DECC;font-size:12px;color:#6B7567;">
+                        No employee offers were found for this salon and filter.
+                    </div>
+                }
+                else
+                {
+                    <div class="cp-map-preview-list">
+                        @foreach (var offer in SelectedOffers)
+                        {
+                            <div class="cp-map-preview-card @(offer.Id == _selectedOfferId ? "active" : string.Empty)" @onclick="() => SelectOfferAsync(offer.Id)">
+                                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                                    <div>
+                                        <div style="font-size:13px;font-weight:800;color:#14201A;">@offer.EmployeeName</div>
+                                        <div style="font-size:11px;color:#6B7567;margin-top:2px;">@offer.ServiceName · @offer.DurationMinutes min</div>
+                                    </div>
+                                    <div style="text-align:right;">
+                                        <div style="font-size:12px;color:#6B7567;text-decoration:line-through;">@offer.BasePrice.ToString("C0")</div>
+                                        <div style="font-size:14px;font-weight:800;color:#0E3D2C;">@offer.EffectivePrice.ToString("C0")</div>
+                                    </div>
+                                </div>
+
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;">
+                                    <div style="font-size:11px;color:#6B7567;">Tap to inspect or book</div>
+                                    <a href="@BuildBookUrl(offer)" style="font-size:12px;font-weight:700;color:#B89968;text-decoration:none;">Book</a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<BooknovaApiClient.ClientDiscoverySalonDto> Salons { get; set; } = [];
+    [Parameter] public string ServiceQuery { get; set; } = string.Empty;
+    [Parameter] public EventCallback<Guid> OnSalonSelected { get; set; }
+
+    private IJSObjectReference? _mapModule;
+    private DotNetObjectReference<MapWithPreview>? _mapRef;
+    private Guid? _selectedSalonId;
+    private Guid? _selectedOfferId;
+    private bool _isLoadingOffers;
+    private List<BooknovaApiClient.SalonOfferDto> _allOffers = [];
+
+    private List<BooknovaApiClient.ClientDiscoverySalonDto> VisibleSalons => Salons
+        .Where(s => string.IsNullOrWhiteSpace(ServiceQuery) || MatchesServiceQuery(s, ServiceQuery))
+        .ToList();
+
+    private BooknovaApiClient.ClientDiscoverySalonDto? _selectedSalon =>
+        VisibleSalons.FirstOrDefault(s => s.Id == _selectedSalonId) ?? VisibleSalons.FirstOrDefault();
+
+    private string SelectedLocationLabel
+    {
+        get
+        {
+            var location = _selectedSalon?.Locations.FirstOrDefault();
+            if (location is null) return "Location";
+            var pieces = new[] { location.Name, location.City, location.Country }
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .ToArray();
+            return string.Join(" · ", pieces);
+        }
+    }
+
+    private List<BooknovaApiClient.ClientDiscoveryServiceDto> MatchingServices =>
+        _selectedSalon is null
+            ? []
+            : _selectedSalon.Services.Where(s => MatchesServiceQuery(s, ServiceQuery)).ToList();
+
+    private List<BooknovaApiClient.SalonOfferDto> SelectedOffers
+    {
+        get
+        {
+            var offers = _allOffers.Where(o => o.Active);
+            if (MatchingServices.Count > 0)
+            {
+                var matchingIds = MatchingServices.Select(s => s.Id).ToHashSet();
+                offers = offers.Where(o => matchingIds.Contains(o.ServiceId));
+            }
+
+            return offers
+                .OrderBy(o => o.EffectivePrice)
+                .ThenBy(o => o.EmployeeName)
+                .ToList();
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_selectedSalonId is null && VisibleSalons.Count > 0)
+        {
+            _selectedSalonId = VisibleSalons[0].Id;
+            await LoadOffersAsync(_selectedSalonId.Value);
+            if (OnSalonSelected.HasDelegate)
+                await OnSalonSelected.InvokeAsync(_selectedSalonId.Value);
+        }
+        else if (_selectedSalonId.HasValue && !VisibleSalons.Any(s => s.Id == _selectedSalonId.Value) && VisibleSalons.Count > 0)
+        {
+            _selectedSalonId = VisibleSalons[0].Id;
+            await LoadOffersAsync(_selectedSalonId.Value);
+            if (OnSalonSelected.HasDelegate)
+                await OnSalonSelected.InvokeAsync(_selectedSalonId.Value);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (VisibleSalons.Count == 0) return;
+
+        _mapModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Booknova.SharedUI/js/clientSalonsMap.js");
+        if (firstRender)
+        {
+            _mapRef = DotNetObjectReference.Create(this);
+            await _mapModule.InvokeVoidAsync("initMapInterop", _mapRef);
+        }
+
+        await _mapModule.InvokeVoidAsync("syncMap", BuildMapPoints(), _selectedSalonId?.ToString());
+    }
+
+    [JSInvokable]
+    public async Task OnMapSalonSelected(string salonId)
+    {
+        if (Guid.TryParse(salonId, out var parsed))
+            await SelectSalonAsync(parsed);
+    }
+
+    private async Task SelectSalonAsync(Guid salonId)
+    {
+        if (_selectedSalonId == salonId) return;
+
+        _selectedSalonId = salonId;
+        _selectedOfferId = null;
+        await LoadOffersAsync(salonId);
+        if (OnSalonSelected.HasDelegate)
+            await OnSalonSelected.InvokeAsync(salonId);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SelectOfferAsync(Guid offerId)
+    {
+        _selectedOfferId = offerId;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadOffersAsync(Guid salonId)
+    {
+        _isLoadingOffers = true;
+        _allOffers = [.. (await Api.GetSalonOffersAsync(salonId) ?? [])];
+        _selectedOfferId = SelectedOffers.FirstOrDefault()?.Id;
+        _isLoadingOffers = false;
+    }
+
+    private static bool MatchesServiceQuery(BooknovaApiClient.ClientDiscoveryServiceDto service, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return true;
+
+        return service.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+               || service.Category.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool MatchesServiceQuery(BooknovaApiClient.ClientDiscoverySalonDto salon, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return true;
+        return salon.Services.Any(service => MatchesServiceQuery(service, query));
+    }
+
+    private List<MapSalonPoint> BuildMapPoints() => VisibleSalons
+        .Select(s =>
+        {
+            var location = s.Locations.FirstOrDefault();
+            var fromPrice = s.Services.Count == 0 ? 0 : s.Services.Min(x => x.Price);
+            var query = location is null ? s.Name : $"{s.Name} {location.Name} {location.City} {location.Country}";
+            return new MapSalonPoint(
+                s.Id.ToString(),
+                s.Name,
+                fromPrice.ToString("0"),
+                s.AverageRating.ToString("0.0"),
+                query,
+                location?.Latitude,
+                location?.Longitude);
+        })
+        .ToList();
+
+    private static string Slugify(string name)
+    {
+        var slug = name.ToLowerInvariant();
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"[^a-z0-9\s-]", "");
+        slug = System.Text.RegularExpressions.Regex.Replace(slug, @"\s+", "-");
+        return slug.Trim('-');
+    }
+
+    private string BuildSalonUrl(BooknovaApiClient.ClientDiscoverySalonDto salon)
+        => $"/client-portal/salon/{Slugify(salon.Name)}";
+
+    private string BuildBookUrl(BooknovaApiClient.SalonOfferDto offer)
+    {
+        var salon = _selectedSalon;
+        var slug = salon is null ? string.Empty : Uri.EscapeDataString(Slugify(salon.Name));
+        return string.IsNullOrWhiteSpace(slug) ? "/client-portal/book" : $"/client-portal/book?salon={slug}";
+    }
+
+    private sealed record MapSalonPoint(string Id, string Name, string Price, string Rating, string Query, decimal? Latitude, decimal? Longitude);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_mapModule is not null)
+        {
+            await _mapModule.InvokeVoidAsync("disposeMap");
+            await _mapModule.DisposeAsync();
+        }
+
+        _mapRef?.Dispose();
+    }
+}

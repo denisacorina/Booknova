@@ -8,15 +8,37 @@ public sealed class GetBookingsQueryHandler(
     IBookingRepository bookingRepository,
     IClientRepository clientRepository,
     IEmployeeRepository employeeRepository,
-    IServiceRepository serviceRepository)
-    : IRequestHandler<GetBookingsQuery, Result<IList<BookingDto>>>
+    IServiceRepository serviceRepository,
+    ICurrentUserService currentUser)
+    : IRequestHandler<GetBookingsQuery, Result<PagedBookingsResult>>
 {
-    public async Task<Result<IList<BookingDto>>> Handle(GetBookingsQuery request, CancellationToken ct)
+    public async Task<Result<PagedBookingsResult>> Handle(GetBookingsQuery request, CancellationToken ct)
     {
-        var bookings = await bookingRepository.GetBySalonAndDateAsync(request.SalonId, request.Date, ct);
-        var items = new List<BookingDto>(bookings.Count);
+        IList<Domain.Bookings.Booking> bookings;
 
-        foreach (var booking in bookings)
+        if (currentUser.Roles.Contains("Employee") && currentUser.UserId.HasValue)
+        {
+            var employee = await employeeRepository.GetByUserIdAsync(currentUser.UserId.Value, ct);
+            bookings = employee is null
+                ? []
+                : await bookingRepository.GetByEmployeeAndDateAsync(employee.Id, request.Date, ct);
+        }
+        else
+        {
+            bookings = await bookingRepository.GetBySalonAndDateAsync(request.SalonId, request.Date, ct);
+        }
+
+        var totalCount = bookings.Count;
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var paged = bookings
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+
+        var items = new List<BookingDto>(paged.Count);
+
+        foreach (var booking in paged)
         {
             var client = await clientRepository.GetByIdAsync(booking.ClientId, ct);
             var employee = await employeeRepository.GetByIdAsync(booking.EmployeeId, ct);
@@ -40,9 +62,10 @@ public sealed class GetBookingsQueryHandler(
                 booking.Status.ToString(),
                 booking.TotalPrice.Amount,
                 booking.AdvancePaymentRequired,
-                booking.AdvancePaymentAmount));
+                booking.AdvancePaymentAmount,
+                booking.AdvancePaymentStatus.ToString()));
         }
 
-        return Result.Success<IList<BookingDto>>(items);
+        return Result.Success(new PagedBookingsResult(items, totalCount, page, pageSize));
     }
 }

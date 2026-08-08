@@ -8,4 +8,5 @@ public sealed record GetAvailableSlotsQuery(
     Guid EmployeeId,
     Guid? ServiceId,
     IList<Guid>? ServiceIds,
+    Guid? LocationId,
     DateOnly Date) : IRequest<Result<IList<TimeSlot>>>;

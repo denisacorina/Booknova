@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using Booknova.Application.Common.Interfaces;
+using Booknova.Domain.Bookings.Enums;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -8,6 +9,7 @@ namespace Booknova.Application.Bookings.Commands.UpdateBookingStatus;
 public sealed class UpdateBookingStatusCommandHandler(
     IBookingRepository bookingRepository,
     IClientRepository clientRepository,
+    IClientPackageRepository clientPackageRepository,
     ILogger<UpdateBookingStatusCommandHandler> logger,
     IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateBookingStatusCommand, Result>
@@ -23,13 +25,17 @@ public sealed class UpdateBookingStatusCommandHandler(
             switch (request.Status.Trim().ToLowerInvariant())
             {
                 case "confirmed":
+                    if (booking.AdvancePaymentRequired && booking.AdvancePaymentStatus == PaymentStatus.Pending)
+                        return Result.Conflict("Advance payment has not been received. Mark the booking as paid before confirming.");
                     booking.Confirm();
                     break;
                 case "completed":
                     booking.Complete();
+                    await ConsumePackageReservationIfNeededAsync(booking, ct);
                     break;
                 case "noshow":
                     booking.MarkNoShow();
+                    await ConsumePackageReservationIfNeededAsync(booking, ct);
                     var client = await clientRepository.GetByIdAsync(booking.ClientId, ct);
                     if (client is null)
                         logger.LogWarning("Could not record no-show count because client {ClientId} was not found", booking.ClientId);
@@ -48,5 +54,15 @@ public sealed class UpdateBookingStatusCommandHandler(
         bookingRepository.Update(booking);
         await unitOfWork.SaveChangesAsync(ct);
         return Result.Success();
+    }
+
+    private async Task ConsumePackageReservationIfNeededAsync(Domain.Bookings.Booking booking, CancellationToken ct)
+    {
+        if (!booking.ClientPackageId.HasValue) return;
+        var package = await clientPackageRepository.GetWithDetailsAsync(booking.ClientPackageId.Value, ct);
+        if (package is null) return;
+        if (!package.HasReservationForBooking(booking.Id)) return;
+        package.ConsumeReservation(booking.Id);
+        clientPackageRepository.Update(package);
     }
 }

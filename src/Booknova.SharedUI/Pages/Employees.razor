@@ -1,21 +1,43 @@
-@page "/employees"
+﻿@page "/employees"
+@page "/salon/employees"
+@page "/manager/employees"
+@page "/owner/employees"
+@page "/superadmin/employees"
+@page "/manager/{SalonSlug}/employees"
+@page "/owner/{SalonSlug}/employees"
+@page "/superadmin/{SalonSlug}/employees"
 @layout AppLayout
+@attribute [Authorize(Roles = "SalonManager,TenantAdmin,SuperAdmin")]
 @inject BooknovaApiClient Api
 @inject IDialogService DialogService
+@inject ISnackbar Snackbar
 
-<PageTitle>Employees — Booknova</PageTitle>
+<PageTitle>Employees â€” Aura</PageTitle>
 
-<div class="d-flex justify-space-between align-center mb-5">
+
+<style>
+    @@media (max-width: 900px) {
+        .emp-hero { padding: 18px 14px !important; margin-bottom: 16px !important; }
+        .emp-hero-title { font-size: 24px !important; }
+        .emp-filter { padding: 12px !important; }
+        .emp-empty { padding: 28px 16px !important; }
+    }
+</style>
+
+<!-- Hero banner -->
+<div class="emp-hero" style="background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%); border-radius: 18px; padding: 32px 36px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; overflow: hidden; position: relative;">
+    <div style="position: absolute; top: -40px; right: -40px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,0.04); pointer-events: none;"></div>
+    <div style="position: absolute; bottom: -60px; right: 120px; width: 160px; height: 160px; border-radius: 50%; background: rgba(184,153,104,0.07); pointer-events: none;"></div>
     <div>
-        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -0.8px; color: #111827;">Employees</div>
-        <div style="font-size: 14px; color: #6B7280; margin-top: 4px;">@_employees.Count team member@(_employees.Count == 1 ? "" : "s") · @_activeCount active</div>
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #B89968; margin-bottom: 6px; font-family: 'Inter', system-ui, sans-serif;">Team</div>
+        <div class="emp-hero-title" style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.8px; color: #FFFFFF; line-height: 1.15;">Employees</div>
+        <div style="font-size: 14px; color: rgba(255,255,255,0.6); margin-top: 6px; font-family: 'Inter', system-ui, sans-serif;">@_employees.Count team member@(_employees.Count == 1 ? "" : "s") Â· @_activeCount active</div>
     </div>
     <MudButton Variant="Variant.Filled"
-               Color="Color.Primary"
                StartIcon="@Icons.Material.Filled.PersonAdd"
                Disabled="@(_selectedSalonId is null || _isLoading)"
                OnClick="OpenNewEmployeeDialogAsync"
-               Style="border-radius: 10px; text-transform: none; font-weight: 600;">
+               Style="border-radius: 10px; text-transform: none; font-weight: 700; height: 42px; background: #B89968; color: #072418; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; box-shadow: 0 2px 12px rgba(184,153,104,0.35);">
         Add employee
     </MudButton>
 </div>
@@ -26,27 +48,27 @@
 }
 
 <!-- Search + filter bar -->
-<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 14px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+<div class="emp-filter" style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; padding: 14px 20px; margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; overflow: hidden;">
     <div style="flex: 1; min-width: 180px; max-width: 320px; position: relative;">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A09886" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
              style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none;">
             <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
         </svg>
         <input value="@_search" @oninput="OnSearchInput"
-               placeholder="Search by name…"
-               style="width: 100%; padding: 8px 12px 8px 34px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 13px; color: #111827; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
+               placeholder="Search by nameâ€¦"
+               style="width: 100%; padding: 8px 12px 8px 34px; border: 1px solid #E5DECC; border-radius: 10px; font-size: 13px; color: #14201A; background: #FAFAFB; outline: none; font-family: 'Inter', system-ui, sans-serif;" />
     </div>
     <div style="display: flex; gap: 4px;">
         @foreach (var f in new[] { "All", "Active", "Inactive" })
         {
             var isActive = _statusFilter == f;
             <button @onclick="() => SetFilter(f)"
-                    style="padding: 7px 14px; border-radius: 8px; border: 1px solid @(isActive ? "rgba(124,58,237,0.3)" : "#E5E7EB"); background: @(isActive ? "#F5F3FF" : "#FFFFFF"); color: @(isActive ? "#7C3AED" : "#6B7280"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
+                    style="padding: 7px 14px; border-radius: 999px; border: 1px solid @(isActive ? "rgba(184,153,104,0.5)" : "#E5DECC"); background: @(isActive ? "rgba(14,61,44,0.07)" : "#FFFFFF"); color: @(isActive ? "#0E3D2C" : "#6B7567"); font-size: 12px; font-weight: @(isActive ? "700" : "500"); cursor: pointer; font-family: 'Inter', system-ui, sans-serif;">
                 @f
             </button>
         }
     </div>
-    <span style="font-size: 12px; color: #9CA3AF; margin-left: auto;">@_visibleEmployees.Count employee@(_visibleEmployees.Count == 1 ? "" : "s")</span>
+    <span style="font-size: 12px; color: #A09886; margin-left: auto; font-family: 'Inter', system-ui, sans-serif;">@_visibleEmployees.Count employee@(_visibleEmployees.Count == 1 ? "" : "s")</span>
 </div>
 
 @if (_isLoading)
@@ -55,16 +77,19 @@
         @for (var i = 0; i < 6; i++)
         {
             <MudItem xs="12" sm="6" md="4">
-                <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px;">
-                    <div class="d-flex align-center gap-3 mb-4">
-                        <MudSkeleton SkeletonType="SkeletonType.Circle" Width="48px" Height="48px" />
-                        <div style="flex: 1;">
-                            <MudSkeleton Width="60%" Class="mb-1" />
-                            <MudSkeleton Width="40%" />
+                <div style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; overflow: hidden;">
+                    <div style="height: 72px; background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%);"></div>
+                    <div style="padding: 20px;">
+                        <div class="d-flex align-center gap-3 mb-4">
+                            <MudSkeleton SkeletonType="SkeletonType.Circle" Width="48px" Height="48px" />
+                            <div style="flex: 1;">
+                                <MudSkeleton Width="60%" Class="mb-1" Style="border-radius:14px;" />
+                                <MudSkeleton Width="40%" Style="border-radius:14px;" />
+                            </div>
                         </div>
+                        <MudSkeleton Width="50%" Class="mb-3" Style="border-radius:14px;" />
+                        <MudSkeleton Width="80%" Style="border-radius:14px;" />
                     </div>
-                    <MudSkeleton Width="50%" Class="mb-3" />
-                    <MudSkeleton Width="80%" />
                 </div>
             </MudItem>
         }
@@ -72,77 +97,92 @@
 }
 else if (_employees.Count == 0)
 {
-    <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 48px; text-align: center;">
-        <MudIcon Icon="@Icons.Material.Outlined.People" Size="Size.Large" Style="color: #D1D5DB; margin-bottom: 12px;" />
-        <div style="font-size: 15px; font-weight: 600; color: #374151; margin-bottom: 4px;">No employees yet</div>
-        <div style="font-size: 13px; color: #9CA3AF;">Add staff members to start accepting bookings.</div>
+    <div class="emp-empty" style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; padding: 56px 48px; text-align: center; overflow: hidden;">
+        <div style="width: 44px; height: 44px; border-radius: 14px; background: rgba(14,61,44,0.07); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;">
+            <MudIcon Icon="@Icons.Material.Outlined.People" Style="color: #0E3D2C; font-size: 22px;" />
+        </div>
+        <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 16px; font-weight: 800; color: #14201A; margin-bottom: 6px;">No employees yet</div>
+        <div style="font-size: 13px; color: #6B7567; margin-bottom: 20px; font-family: 'Inter', system-ui, sans-serif;">Add staff members to start accepting bookings.</div>
+        <MudButton Variant="Variant.Filled"
+                   StartIcon="@Icons.Material.Filled.PersonAdd"
+                   Disabled="@(_selectedSalonId is null)"
+                   OnClick="OpenNewEmployeeDialogAsync"
+                   Style="border-radius: 10px; text-transform: none; font-weight: 700; background: #0E3D2C; color: #FFFFFF;">
+            Add your first employee
+        </MudButton>
     </div>
 }
 else
 {
     @if (_visibleEmployees.Count == 0)
     {
-        <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 48px; text-align: center;">
-            <MudIcon Icon="@Icons.Material.Outlined.SearchOff" Size="Size.Large" Style="color: #D1D5DB; margin-bottom: 12px;" />
-            <div style="font-size: 15px; font-weight: 600; color: #374151; margin-bottom: 4px;">No employees found</div>
-            <div style="font-size: 13px; color: #9CA3AF;">Try a different name or filter.</div>
+        <div style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; padding: 48px; text-align: center; overflow: hidden;">
+            <div style="width: 44px; height: 44px; border-radius: 14px; background: rgba(14,61,44,0.07); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;">
+                <MudIcon Icon="@Icons.Material.Outlined.SearchOff" Style="color: #0E3D2C; font-size: 22px;" />
+            </div>
+            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; font-weight: 800; color: #14201A; margin-bottom: 4px;">No employees found</div>
+            <div style="font-size: 13px; color: #6B7567; font-family: 'Inter', system-ui, sans-serif;">Try a different name or filter.</div>
         </div>
     }
     else
     {
-    <MudGrid Spacing="3">
-        @foreach (var emp in _visibleEmployees)
-        {
-            <MudItem xs="12" sm="6" md="4">
-                <div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 16px; padding: 20px; cursor: pointer; transition: box-shadow 0.15s;"
-                     @onclick="() => OpenEmployeeDetailAsync(emp)"
-                     @onmouseenter="@(() => { })"
-                     @onmouseleave="@(() => { })">
+        <MudGrid Spacing="3">
+            @foreach (var emp in _visibleEmployees)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <div style="background: #FFFFFF; border: 1px solid #EDE8DC; border-radius: 18px; overflow: hidden; cursor: pointer; transition: box-shadow 0.18s, border-color 0.18s;"
+                         @onclick="() => OpenEmployeeDetailAsync(emp)"
+                         onmouseover="this.style.boxShadow='0 8px 32px rgba(14,61,44,0.12)'; this.style.borderColor='rgba(184,153,104,0.45)';"
+                         onmouseout="this.style.boxShadow='none'; this.style.borderColor='#EDE8DC';">
 
-                    <div class="d-flex align-center gap-3 mb-3">
-                        <div style="width: 48px; height: 48px; border-radius: 50%; background: @emp.AvatarBg; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex-shrink: 0;">
-                            @emp.Initials
-                        </div>
-                        <div style="flex: 1; min-width: 0;">
-                            <div style="font-size: 14px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@emp.FullName</div>
-                            <div style="font-size: 12px; color: #6B7280; margin-top: 1px;">@emp.Role</div>
-                        </div>
-                        <span style="@(emp.IsActive ? "padding: 3px 8px; border-radius: 999px; background: rgba(16,185,129,0.1); color: #059669; font-size: 11px; font-weight: 600; flex-shrink: 0;" : "padding: 3px 8px; border-radius: 999px; background: #F3F4F6; color: #6B7280; font-size: 11px; font-weight: 600; flex-shrink: 0;")">
-                            @(emp.IsActive ? "Active" : "Inactive")
-                        </span>
-                    </div>
-
-                    <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 14px;">
-                        @if (!string.IsNullOrWhiteSpace(emp.Phone))
-                        {
-                            <div style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: #6B7280;">
-                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z"/>
-                                </svg>
-                                @emp.Phone
+                        <!-- Card top strip -->
+                        <div style="background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%); padding: 20px 20px 0; display: flex; align-items: flex-end; justify-content: space-between; min-height: 76px;">
+                            <div style="width: 52px; height: 52px; border-radius: 50%; background: @emp.AvatarBg; border: 3px solid rgba(255,255,255,0.18); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; flex-shrink: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; transform: translateY(26px);">
+                                @emp.Initials
                             </div>
-                        }
-                    </div>
-
-                    <div style="border-top: 1px solid #EEF0F3; padding-top: 12px; display: flex; align-items: center; justify-content: space-between;">
-                        <div style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: #6B7280;">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                            </svg>
-                            @emp.ScheduleSummary
+                            <span style="@(emp.IsActive ? "padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.18); color: #FFFFFF; margin-bottom: 8px;" : "padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.5); margin-bottom: 8px;")">
+                                @(emp.IsActive ? "Active" : "Inactive")
+                            </span>
                         </div>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9 6l6 6-6 6"/>
-                        </svg>
+
+                        <!-- Card body -->
+                        <div style="padding: 32px 20px 16px;">
+                            <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; font-weight: 700; color: #14201A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;">@emp.FullName</div>
+                            <div style="font-size: 12px; color: #6B7567; font-family: 'Inter', system-ui, sans-serif; margin-bottom: 14px;">@emp.Role</div>
+
+                            @if (!string.IsNullOrWhiteSpace(emp.Phone))
+                            {
+                                <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6B7567; font-family: 'Inter', system-ui, sans-serif; margin-bottom: 10px;">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z"/>
+                                    </svg>
+                                    @emp.Phone
+                                </div>
+                            }
+
+                            <!-- Footer -->
+                            <div style="border-top: 1px solid #F0EADB; padding-top: 12px; display: flex; align-items: center; justify-content: space-between;">
+                                <div style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: #6B7567; font-family: 'Inter', system-ui, sans-serif;">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                                    </svg>
+                                    @emp.ScheduleSummary
+                                </div>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M9 6l6 6-6 6"/>
+                                </svg>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </MudItem>
-        }
-    </MudGrid>
+                </MudItem>
+            }
+        </MudGrid>
     }
 }
 
 @code {
+    [Parameter] public string? SalonSlug { get; set; }
+
     private bool _isLoading = true;
     private Guid? _selectedSalonId;
     private List<EmployeeCard> _employees = [];
@@ -186,7 +226,7 @@ else
             var employees = await Api.GetEmployeesAsync(salon.Id);
             if (employees is null)
             {
-                _errorMessage = "Could not load employees.";
+                _errorMessage = Api.LastError ?? "Unable to load employees.";
                 return;
             }
 
@@ -194,6 +234,10 @@ else
             _employees = _rawEmployees.Select(ToEmployeeCard).ToList();
             _activeCount = _employees.Count(e => e.IsActive);
             ApplyFilter();
+        }
+        catch
+        {
+            _errorMessage = Api.LastError ?? "Unable to load employees.";
         }
         finally
         {
@@ -204,7 +248,11 @@ else
     private async Task OpenEmployeeDetailAsync(EmployeeCard card)
     {
         var dto = _rawEmployees.FirstOrDefault(e => e.Id == card.Id);
-        if (dto is null) return;
+        if (dto is null)
+        {
+            Snackbar.Add("Employee record was not found. Please refresh and try again.", Severity.Warning);
+            return;
+        }
 
         var parameters = new DialogParameters<EmployeeDetailDialog>
         {
@@ -232,7 +280,11 @@ else
 
     private async Task OpenNewEmployeeDialogAsync()
     {
-        if (_selectedSalonId is null) return;
+        if (_selectedSalonId is null)
+        {
+            Snackbar.Add("Please select a salon first.", Severity.Warning);
+            return;
+        }
 
         var parameters = new DialogParameters<NewEmployeeDialog>
         {
@@ -252,14 +304,19 @@ else
 
         if (result?.Canceled != false || result.Data is not BooknovaApiClient.EmployeeDto employee)
             return;
-
-        _rawEmployees.Insert(0, employee);
-        _employees.Insert(0, ToEmployeeCard(employee));
+        var employees = await Api.GetEmployeesAsync(_selectedSalonId.Value);
+        if (employees is null)
+        {
+            Snackbar.Add(Api.LastError ?? "Employee was created, but the list could not be refreshed.", Severity.Warning);
+            return;
+        }
+        _rawEmployees = employees.ToList();
+        _employees = _rawEmployees.Select(ToEmployeeCard).ToList();
         _activeCount = _employees.Count(e => e.IsActive);
         ApplyFilter();
     }
 
-    private static readonly string[] AvatarColors = ["#1E1B4B", "#7C3AED", "#F59E8B", "#10B981", "#3B82F6", "#EF4444"];
+    private static readonly string[] AvatarColors = ["#0E3D2C", "#B89968", "#B89968", "#10B981", "#14573F", "#EF4444"];
 
     private static EmployeeCard ToEmployeeCard(BooknovaApiClient.EmployeeDto emp) =>
         new(emp.Id,
@@ -277,7 +334,7 @@ else
         if (schedules.Count == 0) return "No schedule set";
 
         var first = schedules.OrderBy(s => DayOrder(s.Day)).First();
-        return $"{schedules.Count} working day{(schedules.Count == 1 ? "" : "s")} · {first.StartsAt} – {first.EndsAt}";
+        return $"{schedules.Count} working day{(schedules.Count == 1 ? "" : "s")} Â· {first.StartsAt} â€“ {first.EndsAt}";
     }
 
     private static int DayOrder(string day) =>
@@ -297,3 +354,4 @@ else
     private sealed record EmployeeCard(Guid Id, string Initials, string AvatarBg, string FullName,
                                         string Role, string? Phone, bool IsActive, string ScheduleSummary);
 }
+

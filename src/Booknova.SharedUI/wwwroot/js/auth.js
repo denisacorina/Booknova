@@ -15,3 +15,17 @@ window.booknova.removeToken = (key) => {
 window.booknova.getLocationHash = () => {
     try { return window.location.hash || ""; } catch { return ""; }
 };
+
+window.booknova.downloadTextFile = (fileName, contentType, content) => {
+    try {
+        const blob = new Blob([content], { type: contentType || "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName || "download.txt";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    } catch { }
+};

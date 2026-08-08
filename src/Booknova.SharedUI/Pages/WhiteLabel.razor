@@ -1,0 +1,682 @@
+@page "/white-label"
+@page "/owner/white-label"
+@page "/superadmin/white-label"
+@page "/owner/{SalonSlug}/white-label"
+@page "/superadmin/{SalonSlug}/white-label"
+@layout AppLayout
+@attribute [Authorize(Roles = "TenantAdmin,SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>White Label - Aura</PageTitle>
+
+<div class="wl-page">
+    <section class="wl-hero">
+        <div class="wl-hero-glow"></div>
+        <div class="wl-hero-content">
+            <div>
+                <div class="wl-hero-overline">Brand Platform</div>
+                <h1 class="wl-hero-title">White Label</h1>
+                <p class="wl-hero-subtitle">Customize your brand experience</p>
+            </div>
+            <MudButton Variant="Variant.Filled" OnClick="SaveAsync" Disabled="@_saving" Class="wl-btn-save">
+                @(_saving ? "Publishing..." : "Save Branding")
+            </MudButton>
+        </div>
+    </section>
+
+    <div class="wl-layout">
+        <div class="wl-main-stack">
+            <section class="wl-card">
+                <header class="wl-card-head">
+                    <div>
+                        <div class="wl-title">Brand Identity</div>
+                        <div class="wl-sub">Upload logo and define your Aura palette</div>
+                    </div>
+                </header>
+                <div class="wl-card-body">
+                    <div class="wl-upload-zone">
+                        <div class="wl-upload-title">Logo Upload</div>
+                        <div class="wl-upload-sub">Paste your logo URL for instant preview</div>
+                        <MudTextField @bind-Value="_logoUrl" Placeholder="https://yoursalon.com/logo.png" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Image" />
+                        @if (!string.IsNullOrWhiteSpace(_logoUrl))
+                        {
+                            <div class="wl-logo-preview-row">
+                                <img src="@_logoUrl" alt="logo preview" class="wl-logo-preview" />
+                                <span>Logo preview ready</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="wl-color-grid">
+                        <div class="wl-field">
+                            <label class="wl-label">Primary Color</label>
+                            <div class="wl-color-row">
+                                <div class="wl-color-swatch" style="background:@_primaryColor;"></div>
+                                <MudTextField @bind-Value="_primaryColor" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                            </div>
+                        </div>
+                        <div class="wl-field">
+                            <label class="wl-label">Accent Color</label>
+                            <div class="wl-color-row">
+                                <div class="wl-color-swatch" style="background:@_secondaryColor;"></div>
+                                <MudTextField @bind-Value="_secondaryColor" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="wl-card">
+                <header class="wl-card-head">
+                    <div>
+                        <div class="wl-title">Custom Domain</div>
+                        <div class="wl-sub">Route bookings through your branded address</div>
+                    </div>
+                </header>
+                <div class="wl-card-body wl-stack-gap">
+                    <div class="wl-field">
+                        <label class="wl-label">Domain Name</label>
+                        <MudTextField @bind-Value="_customDomain" Placeholder="bookings.yoursalon.com" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:100%;" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Link" />
+                    </div>
+                    <div class="wl-toggle-row">
+                        <div>
+                            <div class="wl-toggle-title">Sync Marketplace Bookings</div>
+                            <div class="wl-toggle-sub">Mirror external bookings inside your branded flow.</div>
+                        </div>
+                        <MudSwitch @bind-Value="_syncMarketplace" Color="Color.Primary" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="wl-card">
+                <header class="wl-card-head">
+                    <div>
+                        <div class="wl-title">Email Templates</div>
+                        <div class="wl-sub">Control locales and campaign-ready communication</div>
+                    </div>
+                </header>
+                <div class="wl-card-body wl-stack-gap">
+                    <div class="wl-field">
+                        <label class="wl-label">Supported Languages</label>
+                        <MudSelect T="string"
+                                   MultiSelection="true"
+                                   MultiSelectionTextFunc="@(values => values is null ? string.Empty : string.Join(", ", values))"
+                                   SelectedValues="_selectedLanguageCodes"
+                                   SelectedValuesChanged="OnLanguagesChanged"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Dense="true"
+                                   Style="width:100%;">
+                            @foreach (var l in _languageOptions)
+                            {
+                                <MudSelectItem T="string" Value="@l.Code">@l.Name (@l.Code)</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                    <div class="wl-country-grid">
+                        <div class="wl-field">
+                            <label class="wl-label">Default Country</label>
+                            <select class="wl-select" @bind="_defaultCountryCode">
+                                @foreach (var c in _countryOptions)
+                                {
+                                    <option value="@c.Code">@c.Name (@c.Code)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="wl-field">
+                            <label class="wl-label">Default Currency</label>
+                            <select class="wl-select" @bind="_defaultCurrencyCode">
+                                @foreach (var c in _currencyOptions)
+                                {
+                                    <option value="@c.Code">@c.Name (@c.Code)</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="wl-card">
+                <header class="wl-card-head">
+                    <div>
+                        <div class="wl-title">Booking Widget</div>
+                        <div class="wl-sub">Tune brand visibility for embedded booking experiences</div>
+                    </div>
+                </header>
+                <div class="wl-card-body wl-stack-gap">
+                    <div class="wl-toggle-row">
+                        <div>
+                            <div class="wl-toggle-title">Hide Aura Footer Branding</div>
+                            <div class="wl-toggle-sub">Remove "Powered by Aura" from client booking surfaces.</div>
+                        </div>
+                        <MudSwitch @bind-Value="_hideBranding" Color="Color.Primary" />
+                    </div>
+                    <div class="wl-widget-note">
+                        Widget token and embed controls are inherited automatically when this profile is saved.
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="wl-preview-col">
+            <div class="wl-preview-label">Live Brand Preview</div>
+            <div class="wl-preview-card">
+                <div class="wl-browser-bar">
+                    <span></span><span></span><span></span>
+                    <div class="wl-browser-url">@(_customDomain ?? "bookings.yoursalon.com")</div>
+                </div>
+                <div class="wl-phone-frame">
+                    <div class="wl-preview-head" style="background:@_primaryColor;">
+                        @if (!string.IsNullOrWhiteSpace(_logoUrl))
+                        {
+                            <img src="@_logoUrl" alt="logo" class="wl-preview-logo" />
+                        }
+                        else
+                        {
+                            <div class="wl-preview-fallback">B</div>
+                        }
+                        <div>
+                            <div class="wl-preview-brand">Your Salon</div>
+                            <div class="wl-preview-domain">@(_customDomain ?? "bookings.yoursalon.com")</div>
+                        </div>
+                    </div>
+                    <div class="wl-preview-body">
+                        <div class="wl-preview-service">
+                            <span>Haircut & Styling</span>
+                            <b style="background:@_secondaryColor;">Book</b>
+                        </div>
+                        <div class="wl-preview-service">
+                            <span>Color Refresh</span>
+                            <b style="background:@_secondaryColor;">Book</b>
+                        </div>
+                        <div class="wl-preview-service">
+                            <span>Glow Facial</span>
+                            <b style="background:@_secondaryColor;">Book</b>
+                        </div>
+                        @if (!_hideBranding)
+                        {
+                            <div class="wl-preview-powered">Powered by Aura</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<style>
+    .wl-page {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .wl-hero {
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 60%, #14573F 100%);
+        border-radius: 20px;
+        padding: 28px 20px;
+        margin-bottom: 4px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .wl-hero-glow {
+        position: absolute;
+        width: 220px;
+        height: 220px;
+        right: -90px;
+        top: -90px;
+        border-radius: 999px;
+        background: rgba(232, 214, 172, 0.11);
+    }
+
+    .wl-hero-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .wl-hero-overline {
+        color: #B89968;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        margin-bottom: 6px;
+    }
+
+    .wl-hero-title {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 30px;
+        font-weight: 800;
+        color: #E8D6AC;
+        line-height: 1.1;
+    }
+
+    .wl-hero-subtitle {
+        margin: 8px 0 0;
+        font-size: 13px;
+        color: rgba(232, 214, 172, 0.78);
+    }
+
+    .wl-btn-save {
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+        color: #E8D6AC;
+        border-radius: 10px;
+        text-transform: none;
+        font-weight: 700;
+        width: 100%;
+        max-width: 220px;
+    }
+
+    .wl-layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        align-items: start;
+    }
+
+    .wl-main-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .wl-card {
+        background: #FFFFFF;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .wl-card-head {
+        padding: 20px 24px;
+        border-bottom: 1px solid #F0EADB;
+    }
+
+    .wl-card-body {
+        padding: 20px 24px 24px;
+    }
+
+    .wl-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 800;
+        color: #14201A;
+    }
+
+    .wl-sub {
+        font-size: 12px;
+        color: #A09886;
+        margin-top: 3px;
+    }
+
+    .wl-field {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .wl-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2F3D35;
+        margin-bottom: 6px;
+    }
+
+    .wl-stack-gap {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .wl-upload-zone {
+        border: 2px dashed #E5DECC;
+        border-radius: 14px;
+        padding: 16px;
+        background: #FCFBF8;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .wl-upload-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .wl-upload-sub {
+        font-size: 12px;
+        color: #6B7567;
+    }
+
+    .wl-logo-preview-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: #6B7567;
+    }
+
+    .wl-logo-preview {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        border: 1px solid #E5DECC;
+        object-fit: cover;
+        background: #FFFFFF;
+    }
+
+    .wl-color-grid,
+    .wl-country-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-top: 14px;
+    }
+
+    .wl-color-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .wl-color-swatch {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid #E5DECC;
+        flex-shrink: 0;
+    }
+
+    .wl-select {
+        width: 100%;
+        border: 1px solid #EDE8DC;
+        border-radius: 10px;
+        background: #FAFAFB;
+        color: #14201A;
+        font-size: 13px;
+        padding: 9px 11px;
+        outline: none;
+    }
+
+    .wl-select:focus {
+        border-color: #B89968;
+        background: #FFFFFF;
+    }
+
+    .wl-toggle-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid #F0EADB;
+        border-radius: 12px;
+        background: #FAFAFB;
+    }
+
+    .wl-toggle-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+    }
+
+    .wl-toggle-sub {
+        margin-top: 3px;
+        font-size: 12px;
+        color: #6B7567;
+    }
+
+    .wl-widget-note {
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid #F0EADB;
+        background: #FFFCF5;
+        color: #6B7567;
+        font-size: 12px;
+    }
+
+    .wl-preview-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .wl-preview-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #A09886;
+    }
+
+    .wl-preview-card {
+        background: #FFFFFF;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .wl-browser-bar {
+        padding: 10px 12px;
+        border-bottom: 1px solid #F0EADB;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        background: #FAFAFB;
+    }
+
+    .wl-browser-bar span {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #D7D1C3;
+    }
+
+    .wl-browser-url {
+        margin-left: 4px;
+        font-size: 11px;
+        color: #6B7567;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .wl-phone-frame {
+        margin: 16px;
+        border: 1px solid #EDE8DC;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #FFFFFF;
+    }
+
+    .wl-preview-head {
+        padding: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .wl-preview-logo,
+    .wl-preview-fallback {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #FFFFFF;
+        font-weight: 800;
+        object-fit: cover;
+    }
+
+    .wl-preview-brand {
+        font-size: 14px;
+        font-weight: 700;
+        color: #FFFFFF;
+    }
+
+    .wl-preview-domain {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.76);
+    }
+
+    .wl-preview-body {
+        padding: 14px;
+        background: #FAFAFB;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .wl-preview-service {
+        border: 1px solid #EDE8DC;
+        border-radius: 10px;
+        background: #FFFFFF;
+        padding: 9px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+        color: #14201A;
+    }
+
+    .wl-preview-service b {
+        color: #FFFFFF;
+        font-size: 10px;
+        border-radius: 8px;
+        padding: 4px 10px;
+    }
+
+    .wl-preview-powered {
+        margin-top: 6px;
+        text-align: center;
+        font-size: 11px;
+        color: #A09886;
+    }
+
+    @@media (min-width: 760px) {
+        .wl-page {
+            padding: 16px;
+        }
+
+        .wl-hero {
+            padding: 28px 32px;
+        }
+
+        .wl-hero-content {
+            flex-direction: row;
+            align-items: flex-end;
+            justify-content: space-between;
+        }
+
+        .wl-btn-save {
+            width: auto;
+        }
+
+        .wl-color-grid,
+        .wl-country-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (min-width: 1100px) {
+        .wl-layout {
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 20px;
+        }
+
+        .wl-preview-col {
+            position: sticky;
+            top: 80px;
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private string? _logoUrl;
+    private string _primaryColor = "#0E3D2C";
+    private string _secondaryColor = "#B89968";
+    private string? _customDomain;
+    private bool _hideBranding;
+    private bool _syncMarketplace = true;
+    private string _defaultCountryCode = "US";
+    private string _defaultCurrencyCode = "USD";
+    private HashSet<string> _selectedLanguageCodes = ["en"];
+    private bool _saving;
+    private List<BooknovaApiClient.CountryOptionDto> _countryOptions = [];
+    private List<BooknovaApiClient.CurrencyOptionDto> _currencyOptions = [];
+    private List<BooknovaApiClient.LanguageOptionDto> _languageOptions = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var options = await Api.GetWhiteLabelSettingsOptionsAsync();
+        _countryOptions = [.. (options?.Countries ?? [])];
+        _currencyOptions = [.. (options?.Currencies ?? [])];
+        _languageOptions = [.. (options?.Languages ?? [])];
+
+        var s = await Api.GetWhiteLabelSettingsAsync();
+        if (s is null) return;
+        _logoUrl = s.LogoUrl;
+        _primaryColor = s.PrimaryColor;
+        _secondaryColor = s.SecondaryColor;
+        _customDomain = s.CustomDomain;
+        _hideBranding = s.HideBooknovaBranding;
+        _syncMarketplace = s.SyncMarketplaceBookings;
+        _defaultCountryCode = string.IsNullOrWhiteSpace(s.DefaultCountryCode) ? "US" : s.DefaultCountryCode;
+        _defaultCurrencyCode = string.IsNullOrWhiteSpace(s.DefaultCurrencyCode) ? "USD" : s.DefaultCurrencyCode;
+        var parsed = string.IsNullOrWhiteSpace(s.SupportedLanguagesCsv)
+            ? []
+            : s.SupportedLanguagesCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => x.Trim().ToLowerInvariant())
+                .ToHashSet();
+        _selectedLanguageCodes = [.. parsed.Where(code => _languageOptions.Any(l => l.Code.Equals(code, StringComparison.OrdinalIgnoreCase)))];
+        if (_selectedLanguageCodes.Count == 0)
+            _selectedLanguageCodes = ["en"];
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_selectedLanguageCodes.Count == 0)
+        {
+            Snackbar.Add("Select at least one supported language.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await Api.UpdateWhiteLabelSettingsAsync(new(
+                _logoUrl,
+                _primaryColor,
+                _secondaryColor,
+                _customDomain,
+                _hideBranding,
+                _syncMarketplace,
+                _defaultCountryCode,
+                _defaultCurrencyCode,
+                string.Join(',', _selectedLanguageCodes.OrderBy(x => x))));
+            if (result is not null)
+                Snackbar.Add("White-label settings published.", Severity.Success);
+            else
+                Snackbar.Add(Api.LastError ?? "Unable to publish white-label settings. Please try again.", Severity.Error);
+        }
+        finally { _saving = false; }
+    }
+
+    private void OnLanguagesChanged(IEnumerable<string> values)
+    {
+        _selectedLanguageCodes = [.. values.Select(v => v.ToLowerInvariant()).Distinct()];
+    }
+}
+
+

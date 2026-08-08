@@ -1,0 +1,439 @@
+@page "/"
+@layout Booknova.SharedUI.Layout.ClientLayout
+@using Booknova.SharedUI.Services
+@inject IAuthStateService AuthState
+@inject BooknovaApiClient Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Home — Aura</PageTitle>
+
+<div class="mobile-home">
+    <header class="mobile-home-header">
+        <div>
+            <div class="mobile-home-greeting">@GetGreeting()</div>
+            <div class="mobile-home-name">@_displayName</div>
+        </div>
+        <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);display:flex;align-items:center;justify-content:center;">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none"><path d="M8 10h10a4 4 0 0 1 0 8H8V10z" fill="#B89968"/><path d="M8 18h12a4 4 0 0 1 0 8H8V18z" fill="#E8D6AC" fill-opacity=".6"/></svg>
+        </div>
+    </header>
+
+    @if (_isLoading)
+    {
+        <div style="display:flex;justify-content:center;padding:48px 0;">
+            <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Medium" />
+        </div>
+    }
+    else
+    {
+        <!-- Loyalty strip -->
+        @if (_loyaltyPoints > 0)
+        {
+            <div class="mobile-loyalty-strip">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#B89968"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                <span><strong>@_loyaltyPoints pts</strong> — Redeem on your next booking</span>
+                <a href="/client-portal/loyalty" style="margin-left:auto;font-size:11px;font-weight:700;color:#B89968;text-decoration:none;">View →</a>
+            </div>
+        }
+
+        <!-- Quick actions -->
+        <section class="mobile-section">
+            <div class="mobile-section-title">Quick Actions</div>
+            <div class="mobile-action-grid">
+                <a href="/client-portal/salons" class="mobile-action-card" style="text-decoration:none;">
+                    <div class="mobile-action-icon" style="background:#E6F2EC;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3M16 2v3M3.5 9.09h17M21 8.5V17c0 3-1.5 5-5 5H8c-3.5 0-5-2-5-5V8.5c0-3 1.5-5 5-5h8c3.5 0 5 2 5 5z"/><path d="M15.7 13.7h.01M15.7 16.7h.01M12 13.7h.01M12 16.7h.01M8.3 13.7h.01M8.3 16.7h.01" stroke-width="2"/></svg>
+                    </div>
+                    <span class="mobile-action-label">Book Now</span>
+                </a>
+
+                <a href="/client-portal/dashboard" class="mobile-action-card" style="text-decoration:none;">
+                    <div class="mobile-action-icon" style="background:#FEF3C7;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    </div>
+                    <span class="mobile-action-label">My Bookings</span>
+                </a>
+
+                <a href="/client-portal/loyalty" class="mobile-action-card" style="text-decoration:none;">
+                    <div class="mobile-action-icon" style="background:#FCE7F3;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DB2777" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    </div>
+                    <span class="mobile-action-label">Rewards</span>
+                </a>
+
+                <a href="/mobile-qr" class="mobile-action-card" style="text-decoration:none;">
+                    <div class="mobile-action-icon" style="background:#D1FAE5;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h2v2h-2zM18 14h3M14 18h3M20 18v3M14 21h3"/><rect x="5" y="5" width="3" height="3" fill="#059669" rx=".5"/><rect x="16" y="5" width="3" height="3" fill="#059669" rx=".5"/><rect x="5" y="16" width="3" height="3" fill="#059669" rx=".5"/></svg>
+                    </div>
+                    <span class="mobile-action-label">QR Check-In</span>
+                </a>
+
+                <a href="/mobile-settings" class="mobile-action-card" style="text-decoration:none;">
+                    <div class="mobile-action-icon" style="background:#F5F3FF;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </div>
+                    <span class="mobile-action-label">Settings</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Upcoming appointments -->
+        <section class="mobile-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <div class="mobile-section-title" style="margin:0;">Upcoming</div>
+                <a href="/client-portal/dashboard" style="font-size:12px;font-weight:700;color:#B89968;text-decoration:none;">See all →</a>
+            </div>
+
+            @if (_upcoming.Count == 0)
+            {
+                <div class="mobile-empty">
+                    <svg width="40" height="40" viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="32" rx="4" stroke="#D1D5DB" stroke-width="2"/><path d="M16 6v8M32 6v8M6 22h36" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round"/></svg>
+                    <p class="mobile-empty-title">No upcoming appointments</p>
+                    <p class="mobile-empty-sub">Tap <strong>Book Now</strong> to get started</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var b in _upcoming.Take(3))
+                {
+                    <div class="mobile-appt-card">
+                        <div class="mobile-appt-date">
+                            <div class="mobile-appt-day">@b.StartsAt.ToString("ddd").ToUpperInvariant()</div>
+                            <div class="mobile-appt-num">@b.StartsAt.Day</div>
+                        </div>
+                        <div class="mobile-appt-body">
+                            <div class="mobile-appt-service">@(b.ServiceName ?? "Appointment")</div>
+                            <div class="mobile-appt-meta">@b.StartsAt.ToString("h:mm tt") · @(b.SalonName ?? "Aura Salon")</div>
+                        </div>
+                        <span class="mobile-appt-status mobile-status-@b.Status.ToLowerInvariant()">@b.Status</span>
+                    </div>
+                }
+            }
+        </section>
+
+        <!-- Favourite salons -->
+        @if (_favoriteSalons.Count > 0)
+        {
+            <section class="mobile-section">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <div class="mobile-section-title" style="margin:0;">Saved Salons</div>
+                    <a href="/client-portal/salons" style="font-size:12px;font-weight:700;color:#B89968;text-decoration:none;">Browse →</a>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    @foreach (var s in _favoriteSalons.Take(3))
+                    {
+                        <a href="/client-portal/salon/@s.Id" class="mobile-salon-row" style="text-decoration:none;">
+                            <div class="mobile-salon-icon">@(s.Name.Length > 0 ? s.Name[0].ToString().ToUpperInvariant() : "?")</div>
+                            <div>
+                                <div class="mobile-salon-name">@s.Name</div>
+                                <div class="mobile-salon-city">@(s.Locations.FirstOrDefault()?.City ?? "")</div>
+                            </div>
+                            <svg style="margin-left:auto;flex-shrink:0;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+    }
+</div>
+
+<style>
+    .mobile-home {
+        padding: 0 0 16px 0;
+        background: #FAFAFB;
+        min-height: 100%;
+    }
+
+    .mobile-home-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 20px 20px;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 70%, #14573F 100%);
+    }
+
+    .mobile-home-greeting {
+        font-size: 12px;
+        color: #B89968;
+        font-weight: 600;
+        font-family: 'Inter', system-ui, sans-serif;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+    }
+
+    .mobile-home-name {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+        color: #fff;
+        line-height: 1.2;
+    }
+
+    .mobile-loyalty-strip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: #fff;
+        border-bottom: 1px solid #F0EADB;
+        font-size: 13px;
+        color: #3D4A3E;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .mobile-section {
+        padding: 20px 16px 4px;
+    }
+
+    .mobile-section-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        color: #0E3D2C;
+        margin-bottom: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .mobile-action-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .mobile-action-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 18px 12px;
+        background: #fff;
+        border: 1px solid #F0EADB;
+        border-radius: 16px;
+        box-shadow: 0 1px 4px rgba(14,61,44,0.06);
+        cursor: pointer;
+    }
+
+    .mobile-action-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mobile-action-label {
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        color: #14201A;
+        text-align: center;
+    }
+
+    .mobile-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 28px 16px;
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid #F0EADB;
+        text-align: center;
+    }
+
+    .mobile-empty-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #374151;
+        margin: 0;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .mobile-empty-sub {
+        font-size: 12px;
+        color: #9CA3AF;
+        margin: 0;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .mobile-appt-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        background: #fff;
+        border-radius: 14px;
+        border: 1px solid #F0EADB;
+        margin-bottom: 8px;
+    }
+
+    .mobile-appt-date {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 36px;
+        padding: 6px 4px;
+        background: #F0FAF4;
+        border-radius: 10px;
+    }
+
+    .mobile-appt-day {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #0E3D2C;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .mobile-appt-num {
+        font-size: 18px;
+        font-weight: 800;
+        color: #0E3D2C;
+        line-height: 1.1;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .mobile-appt-body { flex: 1; min-width: 0; }
+
+    .mobile-appt-service {
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .mobile-appt-meta {
+        font-size: 12px;
+        color: #6B7567;
+        margin-top: 2px;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .mobile-appt-status {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+        flex-shrink: 0;
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .mobile-status-confirmed { background: #D1FAE5; color: #065F46; }
+    .mobile-status-pending   { background: #FEF3C7; color: #92400E; }
+    .mobile-status-cancelled { background: #FEE2E2; color: #991B1B; }
+    .mobile-status-completed { background: #EDE9FE; color: #4C1D95; }
+
+    .mobile-salon-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        background: #fff;
+        border-radius: 12px;
+        border: 1px solid #F0EADB;
+    }
+
+    .mobile-salon-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #072418, #0E3D2C);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        font-weight: 800;
+        color: #E8D6AC;
+        flex-shrink: 0;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .mobile-salon-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #14201A;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .mobile-salon-city {
+        font-size: 11px;
+        color: #6B7567;
+        font-family: 'Inter', system-ui, sans-serif;
+        margin-top: 1px;
+    }
+</style>
+
+@code {
+    private bool _isLoading = true;
+    private string _displayName = "there";
+    private int _loyaltyPoints;
+    private List<UpcomingBooking> _upcoming = [];
+    private List<BooknovaApiClient.ClientDiscoverySalonDto> _favoriteSalons = [];
+
+    private record UpcomingBooking(DateTime StartsAt, string? ServiceName, string? SalonName, string Status);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/mobile-login", replace: true);
+            return;
+        }
+
+        var user = AuthState.User;
+        _displayName = user?.FindFirst("given_name")?.Value
+                    ?? user?.FindFirst("name")?.Value
+                    ?? user?.Identity?.Name
+                    ?? "there";
+
+        var bookingsTask  = Api.GetMyBookingsAsync();
+        var profileTask   = Api.GetClientProfileAsync();
+        var discoveryTask = Api.GetClientDiscoveryAsync();
+        await Task.WhenAll(bookingsTask, profileTask, discoveryTask);
+
+        var bookings  = bookingsTask.Result  ?? [];
+        var profile   = profileTask.Result;
+        var discovery = discoveryTask.Result ?? [];
+
+        if (profile?.ClientId is Guid cid)
+        {
+            var wallet = await Api.GetLoyaltyWalletByClientAsync(cid);
+            _loyaltyPoints = wallet?.Points ?? 0;
+        }
+
+        _upcoming = bookings
+            .Where(b => b.StartsAt >= DateTime.UtcNow
+                     && !string.Equals(b.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(b => b.StartsAt)
+            .Select(b => new UpcomingBooking(b.StartsAt.ToLocalTime(), b.ServiceName, b.SalonName, b.Status))
+            .ToList();
+
+        // Load favourites from localStorage (same key as web app)
+        string? favRaw = null;
+        try { favRaw = await JS.InvokeAsync<string?>("localStorage.getItem", "bn_client_favorites"); } catch { }
+        if (!string.IsNullOrWhiteSpace(favRaw))
+        {
+            var favIds = favRaw.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                               .Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty)
+                               .Where(g => g != Guid.Empty)
+                               .ToHashSet();
+            _favoriteSalons = [.. discovery.Where(s => favIds.Contains(s.Id))];
+        }
+
+        _isLoading = false;
+    }
+
+    private static string GetGreeting()
+    {
+        var h = DateTime.Now.Hour;
+        return h switch { < 12 => "Good morning", < 17 => "Good afternoon", _ => "Good evening" };
+    }
+}

@@ -1,0 +1,35 @@
+@page "/client-portal/qr"
+@layout ClientLayout
+@inject IAuthStateService AuthState
+@inject NavigationManager Nav
+
+<PageTitle>QR Check-in - AURA</PageTitle>
+
+<div style="max-width:720px;margin:0 auto;padding:24px 16px 88px;">
+    <div style="background:#fff;border:1px solid #EDE8DC;border-radius:16px;padding:20px;">
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:22px;font-weight:800;color:#14201A;">QR Check-in</div>
+        <div style="margin-top:8px;font-size:13px;color:#6B7567;line-height:1.6;">
+            Show this screen at the reception desk. If your salon supports QR scanning, staff can check you in instantly.
+        </div>
+
+        <div style="margin-top:20px;display:flex;align-items:center;justify-content:center;padding:22px;border:1px dashed #D8CFBC;border-radius:14px;background:#FAFAFB;">
+            <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="QR placeholder">
+                <rect width="180" height="180" rx="10" fill="#FFFFFF"/>
+                <rect x="12" y="12" width="48" height="48" rx="4" stroke="#0E3D2C" stroke-width="8"/>
+                <rect x="120" y="12" width="48" height="48" rx="4" stroke="#0E3D2C" stroke-width="8"/>
+                <rect x="12" y="120" width="48" height="48" rx="4" stroke="#0E3D2C" stroke-width="8"/>
+                <rect x="74" y="74" width="12" height="12" fill="#0E3D2C"/>
+                <rect x="98" y="74" width="12" height="12" fill="#0E3D2C"/>
+                <rect x="74" y="98" width="12" height="12" fill="#0E3D2C"/>
+                <rect x="98" y="98" width="24" height="12" fill="#0E3D2C"/>
+                <rect x="74" y="122" width="48" height="12" fill="#0E3D2C"/>
+                <rect x="122" y="98" width="12" height="36" fill="#0E3D2C"/>
+            </svg>
+        </div>
+
+        <div style="margin-top:14px;font-size:12px;color:#A09886;">
+            If scan is not available, your booking can still be found by name in <a href="/client-portal/bookings" style="color:#0E3D2C;font-weight:700;text-decoration:none;">My bookings</a>.
+        </div>
+    </div>
+</div>
+

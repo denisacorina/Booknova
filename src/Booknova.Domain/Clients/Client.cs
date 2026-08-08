@@ -73,12 +73,19 @@ public class Client : TenantAggregateRoot
         return note;
     }
 
-    public void SetPreference(string key, string value)
+    public ClientPreference SetPreference(string key, string value)
     {
         var existing = _preferences.FirstOrDefault(p => p.Key == key);
         if (existing is not null)
+        {
             existing.Update(value);
+            return existing;
+        }
         else
-            _preferences.Add(new ClientPreference(Id, TenantId, key, value));
+        {
+            var preference = new ClientPreference(Id, TenantId, key, value);
+            _preferences.Add(preference);
+            return preference;
+        }
     }
 }

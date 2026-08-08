@@ -1,0 +1,190 @@
+@page "/mobile-qr"
+@layout Booknova.SharedUI.Layout.ClientLayout
+@using Booknova.SharedUI.Services
+@inject IAuthStateService AuthState
+@inject BooknovaApiClient Api
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>QR Check-In — Aura</PageTitle>
+
+<div style="padding:0 0 32px 0;background:#FAFAFB;min-height:100%;">
+
+    <!-- Header -->
+    <div style="padding:20px 20px 16px;background:linear-gradient(135deg,#072418 0%,#0E3D2C 70%,#14573F 100%);">
+        <button @onclick='() => Nav.NavigateTo("/")' style="background:none;border:none;color:rgba(255,255,255,0.7);font-size:13px;font-weight:600;font-family:Inter,sans-serif;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;margin-bottom:12px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Back
+        </button>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:22px;font-weight:800;color:#fff;">QR Check-In</div>
+        <div style="font-size:12px;color:#B89968;margin-top:4px;font-family:Inter,sans-serif;">Show this code at the salon reception</div>
+    </div>
+
+    @if (_isLoading)
+    {
+        <div style="display:flex;justify-content:center;padding:64px 0;">
+            <MudProgressCircular Color="Color.Secondary" Indeterminate="true" Size="Size.Large" />
+        </div>
+    }
+    else if (_nextBooking is null)
+    {
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:48px 24px;gap:12px;">
+            <svg width="56" height="56" viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="32" rx="4" stroke="#D1D5DB" stroke-width="2"/><path d="M16 6v8M32 6v8M6 22h36" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round"/></svg>
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:17px;font-weight:700;color:#14201A;">No upcoming appointment</div>
+            <div style="font-size:13px;color:#6B7567;font-family:Inter,sans-serif;line-height:1.5;">You don't have any upcoming bookings. Book an appointment first.</div>
+            <a href="/client-portal/salons" style="margin-top:8px;padding:12px 24px;border-radius:12px;background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%);color:#E8D6AC;font-size:14px;font-weight:700;font-family:'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:none;">
+                Browse Salons
+            </a>
+        </div>
+    }
+    else
+    {
+        <!-- QR card -->
+        <div style="margin:24px 20px 0;background:#fff;border-radius:20px;border:1px solid #F0EADB;box-shadow:0 4px 24px rgba(14,61,44,0.08);overflow:hidden;">
+            <!-- Salon banner -->
+            <div style="padding:18px 20px 14px;border-bottom:1px solid #F0EADB;background:linear-gradient(135deg,#F9F5EE 0%,#fff 100%);">
+                <div style="font-size:10px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;color:#B89968;margin-bottom:4px;font-family:Inter,sans-serif;">Next Appointment</div>
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:18px;font-weight:800;color:#14201A;line-height:1.2;">@(_nextBooking.SalonName ?? "Aura Salon")</div>
+                <div style="font-size:13px;color:#6B7567;margin-top:4px;font-family:Inter,sans-serif;">
+                    @_nextBooking.StartsAt.ToLocalTime().ToString("dddd, d MMMM · HH:mm")
+                </div>
+                <div style="margin-top:8px;display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:13px;font-weight:700;color:#14201A;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@(_nextBooking.ServiceName ?? "Appointment")</span>
+                    <span style="padding:3px 10px;border-radius:999px;background:#D1FAE5;color:#065F46;font-size:11px;font-weight:700;font-family:Inter,sans-serif;">@_nextBooking.Status</span>
+                </div>
+            </div>
+
+            <!-- QR code area -->
+            <div style="padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:16px;">
+                <div style="padding:16px;background:#fff;border-radius:16px;border:2px solid #0E3D2C;box-shadow:0 2px 12px rgba(14,61,44,0.1);">
+                    <div id="mobile-qr-canvas" style="width:200px;height:200px;">
+                        <!-- QR code rendered by JS -->
+                    </div>
+                </div>
+
+                <div style="text-align:center;">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6B7567;font-family:Inter,sans-serif;margin-bottom:4px;">Booking Reference</div>
+                    <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:16px;font-weight:800;color:#0E3D2C;letter-spacing:0.06em;">@_qrRef</div>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;background:#F0FAF4;border:1px solid #C3DFD0;">
+                    <span style="width:6px;height:6px;border-radius:50%;background:#0E3D2C;flex-shrink:0;box-shadow:0 0 6px rgba(14,61,44,0.5);"></span>
+                    <span style="font-size:12px;color:#0E3D2C;font-weight:700;font-family:Inter,sans-serif;">Valid for check-in today</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div style="margin:16px 20px 0;padding:16px;background:#fff;border-radius:14px;border:1px solid #F0EADB;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6B7567;font-family:Inter,sans-serif;margin-bottom:10px;">How it works</div>
+            @foreach (var (step, text) in new[] { ("1", "Show this screen to the receptionist"), ("2", "They scan the QR or enter the reference code"), ("3", "Check-in confirmed — enjoy your appointment!") })
+            {
+                <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;">
+                    <div style="width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#072418,#0E3D2C);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#E8D6AC;flex-shrink:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@step</div>
+                    <div style="font-size:13px;color:#3D4A3E;font-family:Inter,sans-serif;padding-top:2px;">@text</div>
+                </div>
+            }
+        </div>
+
+        <!-- All upcoming bookings -->
+        @if (_allUpcoming.Count > 1)
+        {
+            <div style="margin:16px 20px 0;">
+                <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#6B7567;font-family:Inter,sans-serif;margin-bottom:10px;">Other upcoming</div>
+                @foreach (var b in _allUpcoming.Skip(1).Take(3))
+                {
+                    <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fff;border-radius:12px;border:1px solid #F0EADB;margin-bottom:6px;cursor:pointer;" @onclick="() => SelectBooking(b)">
+                        <div style="min-width:36px;text-align:center;">
+                            <div style="font-size:9px;font-weight:800;letter-spacing:0.08em;color:#0E3D2C;font-family:Inter,sans-serif;">@b.StartsAt.ToLocalTime().ToString("ddd").ToUpperInvariant()</div>
+                            <div style="font-size:18px;font-weight:800;color:#0E3D2C;line-height:1;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">@b.StartsAt.ToLocalTime().Day</div>
+                        </div>
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-size:13px;font-weight:700;color:#14201A;font-family:'Plus Jakarta Sans',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@(b.ServiceName ?? "Appointment")</div>
+                            <div style="font-size:12px;color:#6B7567;font-family:Inter,sans-serif;">@b.StartsAt.ToLocalTime().ToString("HH:mm") · @(b.SalonName ?? "")</div>
+                        </div>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private bool _isLoading = true;
+    private BooknovaApiClient.MyBookingDto? _nextBooking;
+    private List<BooknovaApiClient.MyBookingDto> _allUpcoming = [];
+    private string _qrRef = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthState.InitializeAsync();
+        if (!AuthState.IsAuthenticated)
+        {
+            Nav.NavigateTo("/mobile-login", replace: true);
+            return;
+        }
+
+        var bookings = await Api.GetMyBookingsAsync() ?? [];
+        _allUpcoming = [.. bookings
+            .Where(b => b.StartsAt >= DateTime.UtcNow
+                     && !string.Equals(b.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(b => b.StartsAt)];
+
+        _nextBooking = _allUpcoming.FirstOrDefault();
+        if (_nextBooking is not null)
+            _qrRef = $"BK-{_nextBooking.Id.ToString("N")[..8].ToUpperInvariant()}";
+
+        _isLoading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_nextBooking is null) return;
+        if (!firstRender && _qrRef == _lastRenderedRef) return;
+        _lastRenderedRef = _qrRef;
+
+        // Render a simple SVG QR placeholder using the booking reference
+        // In production, replace with a real QR library (ZXing, QRCode.js)
+        await JS.InvokeVoidAsync("eval", $$$"""
+            (function() {{
+                var el = document.getElementById('mobile-qr-canvas');
+                if (!el) return;
+                var ref = '{{{_qrRef}}}:{{{_nextBooking!.Id}}}';
+                // Build a minimal visual QR placeholder using CSS grid
+                el.innerHTML = '<div style="width:200px;height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:monospace;">'
+                    + '<div style="font-size:8px;word-break:break-all;color:#0E3D2C;text-align:center;padding:0 4px;line-height:1.4;">' + ref + '</div>'
+                    + '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21" width="160" height="160">'
+                    + buildQrSvg(ref)
+                    + '</svg></div>';
+                function buildQrSvg(s) {{
+                    var cells = [];
+                    var hash = 0;
+                    for (var i=0; i<s.length; i++) hash = ((hash<<5)-hash)+s.charCodeAt(i)|0;
+                    // Finder patterns (always fixed)
+                    var fixed = [];
+                    [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[0,1],[6,1],[0,2],[2,2],[3,2],[4,2],[6,2],[0,3],[2,3],[4,3],[6,3],[0,4],[2,4],[3,4],[4,4],[6,4],[0,5],[6,5],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[14,0],[15,0],[16,0],[17,0],[18,0],[19,0],[20,0],[14,1],[20,1],[14,2],[16,2],[17,2],[18,2],[20,2],[14,3],[16,3],[18,3],[20,3],[14,4],[16,4],[17,4],[18,4],[20,4],[14,5],[20,5],[14,6],[15,6],[16,6],[17,6],[18,6],[19,6],[20,6],[0,14],[1,14],[2,14],[3,14],[4,14],[5,14],[6,14],[0,15],[6,15],[0,16],[2,16],[3,16],[4,16],[6,16],[0,17],[2,17],[4,17],[6,17],[0,18],[2,18],[3,18],[4,18],[6,18],[0,19],[6,19],[0,20],[1,20],[2,20],[3,20],[4,20],[5,20],[6,20]].forEach(function(p){{fixed.push(p[0]+','+p[1]);}});
+                    var out = '';
+                    for (var row=0; row<21; row++) {{
+                        for (var col=0; col<21; col++) {{
+                            var isFixed = fixed.indexOf(col+','+row)>=0;
+                            var on = isFixed || ((hash^(row*31+col*17))&1)===1;
+                            if (on) out += '<rect x="'+col+'" y="'+row+'" width="1" height="1" fill="#0E3D2C"/>';
+                        }}
+                    }}
+                    return out;
+                }}
+            }})();
+        """);
+    }
+
+    private string _lastRenderedRef = string.Empty;
+
+    private void SelectBooking(BooknovaApiClient.MyBookingDto booking)
+    {
+        _nextBooking = booking;
+        _qrRef = $"BK-{booking.Id.ToString("N")[..8].ToUpperInvariant()}";
+        _lastRenderedRef = string.Empty;
+        StateHasChanged();
+    }
+}

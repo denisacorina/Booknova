@@ -4,57 +4,92 @@
 @inject BooknovaApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Sign In — Booknova</PageTitle>
+<PageTitle>Sign In — Aura</PageTitle>
 
-<div style="min-height: 100vh; background: #FAFAFB; display: flex; align-items: center; justify-content: center; padding: 24px;">
-    <MudCard Elevation="0" Style="width: 100%; max-width: 440px; border-radius: 20px; border: 1px solid #E5E7EB; padding: 8px;">
-        <MudCardContent Class="pa-8">
+<style>
+    @@media (max-width: 767px) {
+        .bl-left-panel { display: none !important; }
+        .bl-right-panel { min-height: 100vh; }
+    }
+</style>
 
-            <!-- Logo -->
-            <div class="d-flex justify-center mb-8">
-                <img src="_content/Booknova.SharedUI/logo.png"
-                     alt="Booknova"
-                     style="display: block; width: 220px; max-width: 100%; height: auto;" />
-            </div>
+<div style="min-height:100dvh; display:flex; font-family:'Inter',system-ui,sans-serif; overflow:hidden;">
 
-            <MudText Typo="Typo.h5" Style="font-weight: 700; color: #111827; margin-bottom: 4px;">Welcome back</MudText>
-            <MudText Typo="Typo.body2" Style="color: #6B7280; margin-bottom: 32px;">Sign in to your account</MudText>
+    <!-- Left branding panel -->
+    <div class="bl-left-panel"
+         style="flex:0 0 38%; background:linear-gradient(135deg,#072418 0%,#0E3D2C 50%,#14573F 100%); display:flex; flex-direction:column; justify-content:space-between; padding:34px 30px; position:relative; overflow:hidden;">
+
+        <div style="position:absolute; top:-80px; right:-80px; width:320px; height:320px; border-radius:50%; background:rgba(184,153,104,0.07); pointer-events:none;"></div>
+        <div style="position:absolute; bottom:80px; left:-100px; width:260px; height:260px; border-radius:50%; background:rgba(232,214,172,0.05); pointer-events:none;"></div>
+        <div style="position:absolute; bottom:-60px; right:40px; width:180px; height:180px; border-radius:50%; background:rgba(184,153,104,0.06); pointer-events:none;"></div>
+
+        <div style="position:relative; z-index:1;">
+            <img src="/_content/Booknova.SharedUI/logo_aura_side2.png" alt="Aura"
+                 style="height:54px; width:auto; filter:brightness(0) invert(1);" />
+        </div>
+
+        <div style="position:relative; z-index:1;">
+            <p style="font-family:Georgia,'Times New Roman',serif; font-size:34px; font-style:italic; font-weight:400; color:#E8D6AC; line-height:1.25; margin:0 0 20px 0;">
+                Your beauty,<br />scheduled.
+            </p>
+            <p style="font-size:15px; color:#8BAF96; line-height:1.6; margin:0; max-width:300px;">
+                Manage appointments, grow your client base, and run your salon — all in one place.
+            </p>
+        </div>
+
+        <div style="position:relative; z-index:1; border-left:2px solid #B89968; padding-left:18px;">
+            <p style="font-family:Georgia,'Times New Roman',serif; font-style:italic; font-size:14px; color:#B89968; line-height:1.7; margin:0 0 8px 0;">
+                "Aura transformed how we handle bookings — our clients love it."
+            </p>
+            <span style="font-size:12px; color:#6B7567; font-weight:500; letter-spacing:0.5px;">— Sofia M., Salon Owner</span>
+        </div>
+    </div>
+
+    <!-- Right form panel -->
+    <div class="bl-right-panel"
+         style="flex:1; background:#FFFFFF; display:flex; align-items:center; justify-content:center; padding:20px;">
+
+        <div style="width:100%; max-width:390px;">
+
+            <h1 style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:24px; font-weight:700; color:#14201A; margin:0 0 6px 0;">Welcome back</h1>
+            <p style="font-size:15px; color:#6B7567; margin:0 0 20px 0;">Sign in to your Aura account</p>
 
             @if (!string.IsNullOrEmpty(_error))
             {
-                <MudAlert Severity="Severity.Error" Class="mb-4" Dense="true">@_error</MudAlert>
+                <MudAlert Severity="Severity.Error" Dense="true" Style="margin-bottom:20px; border-radius:10px;">@_error</MudAlert>
             }
 
-            <MudTextField @bind-Value="_email"
-                          Label="Email"
-                          InputType="InputType.Email"
-                          Variant="Variant.Outlined"
-                          Class="mb-4"
-                          Adornment="Adornment.Start"
-                          AdornmentIcon="@Icons.Material.Filled.Email"
-                          Disabled="_isLoading" />
-
-            <MudTextField @bind-Value="_password"
-                          Label="Password"
-                          InputType="@_passwordInputType"
-                          Variant="Variant.Outlined"
-                          Class="mb-2"
-                          Adornment="Adornment.End"
-                          AdornmentIcon="@_passwordIcon"
-                          OnAdornmentClick="TogglePassword"
-                          Disabled="_isLoading" />
-
-            <div class="d-flex justify-end mb-6">
-                <MudLink Href="/forgot-password" Typo="Typo.caption" Style="color: #7C3AED;">Forgot password?</MudLink>
+            <div style="margin-bottom:16px;">
+                <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px;">Email address</div>
+                <MudTextField @bind-Value="_email"
+                              Placeholder="you@example.com"
+                              InputType="InputType.Email"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Email"
+                              Disabled="_isLoading"
+                              FullWidth="true" />
             </div>
 
-            <MudButton Variant="Variant.Filled"
-                       Color="Color.Primary"
-                       FullWidth="true"
-                       Size="Size.Large"
-                       Style="border-radius: 10px; height: 48px; font-weight: 600;"
-                       Disabled="_isLoading"
-                       OnClick="HandleLogin">
+            <div style="margin-bottom:8px;">
+                <div style="font-size:12px; font-weight:700; color:#2F3D35; margin-bottom:6px;">Password</div>
+                <MudTextField @bind-Value="_password"
+                              InputType="@_passwordInputType"
+                              Variant="Variant.Outlined"
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@_passwordIcon"
+                              OnAdornmentClick="TogglePassword"
+                              Disabled="_isLoading"
+                              FullWidth="true" />
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; margin-bottom:20px;">
+                <a href="/forgot-password" style="font-size:12px; color:#0E3D2C; font-weight:600; text-decoration:none;">Forgot password?</a>
+            </div>
+
+            <button onclick="@HandleLogin"
+                    disabled="@_isLoading"
+                    style="width:100%; height:46px; background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); color:#E8D6AC; border:none; border-radius:12px; font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:700; text-transform:none; cursor:@(_isLoading?"not-allowed":"pointer"); opacity:@(_isLoading?"0.7":"1"); display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; transition:opacity 0.15s; padding:12px;">
                 @if (_isLoading)
                 {
                     <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" />
@@ -63,42 +98,51 @@
                 {
                     <span>Sign in</span>
                 }
-            </MudButton>
+            </button>
 
-            <div class="d-flex align-center gap-3 my-5">
-                <MudDivider Style="flex: 1;" />
-                <MudText Typo="Typo.caption" Style="color: #9CA3AF;">or</MudText>
-                <MudDivider Style="flex: 1;" />
+            @if (AuthState.IsAuthenticated)
+            {
+                <button onclick="@HandleLogout"
+                        disabled="@_isLoading"
+                        style="width:100%; height:40px; background:transparent; color:#DC2626; border:1px solid #FECACA; border-radius:10px; font-size:14px; font-weight:500; cursor:pointer; margin-bottom:8px;">
+                    Log out current account
+                </button>
+            }
+
+            <div style="display:flex; align-items:center; gap:12px; margin:16px 0;">
+                <div style="flex:1; height:1px; background:#E5DECC;"></div>
+                <span style="font-size:12px; color:#A09886; letter-spacing:0.5px;">or continue with</span>
+                <div style="flex:1; height:1px; background:#E5DECC;"></div>
             </div>
 
-            <MudGrid Spacing="2">
-                <MudItem xs="12" sm="6">
-                    <MudButton Href="@ExternalLoginUrl("google")"
-                               Variant="Variant.Outlined"
-                               FullWidth="true"
-                               Style="border-radius: 10px; height: 44px;">
-                        Continue with Google
-                    </MudButton>
-                </MudItem>
-                <MudItem xs="12" sm="6">
-                    <MudButton Href="@ExternalLoginUrl("apple")"
-                               Variant="Variant.Outlined"
-                               FullWidth="true"
-                               Style="border-radius: 10px; height: 44px;">
-                        Continue with Apple
-                    </MudButton>
-                </MudItem>
-            </MudGrid>
-
-            <div class="d-flex justify-center mt-4">
-                <MudText Typo="Typo.body2" Style="color: #6B7280;">
-                    Don't have an account?
-                    <MudLink Href="/register" Style="color: #7C3AED; font-weight: 600; margin-left: 4px;">Create one</MudLink>
-                </MudText>
+            <div style="display:flex; gap:12px; margin-bottom:18px;">
+                <a href="@ExternalLoginUrl("google")"
+                   style="flex:1; height:44px; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid #E5DECC; border-radius:10px; text-decoration:none; color:#14201A; font-size:14px; font-weight:500; background:#FFFFFF; transition:border-color 0.15s;">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+                        <path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/>
+                        <path d="M3.964 10.706A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.038l3.007-2.332z" fill="#FBBC05"/>
+                        <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.962L3.964 7.294C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+                    </svg>
+                    Google
+                </a>
+                <a href="@ExternalLoginUrl("apple")"
+                   style="flex:1; height:44px; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid #E5DECC; border-radius:10px; text-decoration:none; color:#14201A; font-size:14px; font-weight:500; background:#FFFFFF; transition:border-color 0.15s;">
+                    <svg width="16" height="18" viewBox="0 0 16 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M13.173 9.558c-.02-2.118 1.734-3.143 1.814-3.194-1-1.449-2.543-1.647-3.084-1.663-1.308-.133-2.562.775-3.225.775-.665 0-1.682-.758-2.77-.737-1.415.02-2.728.827-3.453 2.092-1.48 2.556-.378 6.333 1.058 8.403.703 1.01 1.536 2.143 2.628 2.102 1.057-.042 1.457-.677 2.736-.677 1.277 0 1.641.677 2.754.654 1.138-.02 1.854-1.024 2.547-2.04.813-1.166 1.144-2.309 1.16-2.367-.026-.01-2.213-.843-2.165-3.348z" fill="#14201A"/>
+                        <path d="M11.006 3.142c.576-.706.965-1.68.858-2.657-.832.034-1.862.558-2.462 1.246-.532.616-.999 1.614-.876 2.563.933.07 1.893-.47 2.48-1.152z" fill="#14201A"/>
+                    </svg>
+                    Apple
+                </a>
             </div>
 
-        </MudCardContent>
-    </MudCard>
+            <div style="text-align:center;">
+                <span style="font-size:14px; color:#6B7567;">Don't have an account? </span>
+                <a href="/register" style="color:#0E3D2C; font-weight:600; font-size:14px; text-decoration:none;">Create one</a>
+            </div>
+
+        </div>
+    </div>
 </div>
 
 @code {
@@ -139,11 +183,44 @@
         _isLoading = false;
 
         if (result.Succeeded)
-            Nav.NavigateTo("/dashboard", forceLoad: true);
+        {
+            if (HasRole("Client"))
+            {
+                Nav.NavigateTo("/client-portal/dashboard", forceLoad: true);
+                return;
+            }
+            var rawRole = AuthState.User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                       ?? AuthState.User?.FindFirst("role")?.Value;
+            Nav.NavigateTo(RoleHome(rawRole), forceLoad: true);
+        }
         else
             _error = result.Error;
     }
 
+    private async Task HandleLogout()
+    {
+        _isLoading = true;
+        _error = null;
+        await AuthState.LogoutAsync();
+        _isLoading = false;
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+
     private string ExternalLoginUrl(string provider) =>
         Api.GetExternalLoginUrl(provider, $"{Nav.BaseUri.TrimEnd('/')}/external-login");
+
+    private static string RoleHome(string? role) => role switch
+    {
+        "Employee"     => "/employee/calendar",
+        "Receptionist" => "/receptionist/calendar",
+        "SalonManager" => "/manager/dashboard",
+        "TenantAdmin"  => "/owner/dashboard",
+        "SuperAdmin"   => "/superadmin/dashboard",
+        _              => "/dashboard"
+    };
+
+    private bool HasRole(string role) =>
+        AuthState.User?.Claims.Any(c =>
+            (c.Type == System.Security.Claims.ClaimTypes.Role || c.Type == "role") &&
+            string.Equals(c.Value, role, StringComparison.OrdinalIgnoreCase)) == true;
 }

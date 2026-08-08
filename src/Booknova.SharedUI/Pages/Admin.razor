@@ -1,0 +1,551 @@
+@page "/admin"
+@page "/superadmin/admin"
+@page "/superadmin/{SalonSlug}/admin"
+@layout AppLayout
+@attribute [Authorize(Roles = "SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Super Admin — Aura</PageTitle>
+
+<style>
+    .sa-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-bottom: 28px;
+    }
+    @@media (max-width: 600px) { .sa-kpi-grid { grid-template-columns: 1fr; } }
+    .sa-kpi-card {
+        background: #FFFFFF;
+        border: 1px solid #E5DECC;
+        border-radius: 18px;
+        padding: 20px 20px 18px;
+        box-shadow: 0 4px 16px rgba(14,61,44,0.05);
+    }
+    .sa-kpi-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: #7A7263;
+    }
+    .sa-kpi-value {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 36px;
+        font-weight: 800;
+        color: #0E3D2C;
+        line-height: 1.1;
+        margin-top: 6px;
+    }
+    .sa-card {
+        background: #FFFFFF;
+        border: 1px solid #E5DECC;
+        border-radius: 18px;
+        padding: 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 16px rgba(14,61,44,0.05);
+    }
+    .sa-card-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        color: #14201A;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .sa-card-title-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: #E8F0EB;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .sa-input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 13px;
+        color: #14201A;
+        background: #FAFAFB;
+        outline: none;
+        font-family: 'Inter', system-ui, sans-serif;
+        box-sizing: border-box;
+        transition: border-color 0.15s;
+    }
+    .sa-input:focus { border-color: rgba(14,61,44,0.4); background: #fff; }
+    .sa-select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 10px;
+        font-size: 13px;
+        color: #14201A;
+        background: #FAFAFB;
+        outline: none;
+        font-family: 'Inter', system-ui, sans-serif;
+        box-sizing: border-box;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        padding-right: 32px;
+        transition: border-color 0.15s;
+        cursor: pointer;
+    }
+    .sa-select:focus { border-color: rgba(14,61,44,0.4); background-color: #fff; }
+    .sa-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        color: #6B7567;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 5px;
+    }
+    .sa-field { margin-bottom: 14px; }
+    .sa-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .sa-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    @@media (max-width: 600px) { .sa-grid-2, .sa-grid-3 { grid-template-columns: 1fr; } }
+    .sa-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        border: none;
+        background: linear-gradient(135deg, #072418 0%, #0E3D2C 50%, #14573F 100%);
+        color: #F8F4EA;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(14,61,44,0.25);
+        transition: box-shadow 0.15s;
+    }
+    .sa-btn-primary:hover { box-shadow: 0 6px 20px rgba(14,61,44,0.35); }
+    .sa-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .sa-btn-danger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 20px;
+        border-radius: 10px;
+        border: 1.5px solid #FECACA;
+        background: #FEF2F2;
+        color: #B91C1C;
+        font-size: 13px;
+        font-weight: 700;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .sa-btn-danger:hover { background: #FEE2E2; }
+    .sa-btn-danger:disabled { opacity: 0.55; cursor: not-allowed; }
+    .sa-checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border: 1.5px solid #E5DECC;
+        border-radius: 10px;
+        background: #FAFAFB;
+        cursor: pointer;
+        user-select: none;
+    }
+    .sa-checkbox-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: #0E3D2C; cursor: pointer; }
+    .sa-checkbox-label { font-size: 13px; font-weight: 600; color: #14201A; }
+    .sa-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        margin-top: 18px;
+    }
+    .sa-table th {
+        text-align: left;
+        padding: 8px 12px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: #7A7263;
+        border-bottom: 2px solid #F0EADB;
+        background: #FAFAFB;
+    }
+    .sa-table th:first-child { border-radius: 8px 0 0 0; }
+    .sa-table th:last-child { border-radius: 0 8px 0 0; }
+    .sa-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #F3F4F6;
+        color: #2F3D35;
+        vertical-align: middle;
+    }
+    .sa-table tr:last-child td { border-bottom: none; }
+    .sa-table tr:hover td { background: #FAFAFB; }
+    .sa-pill {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    .sa-pill-active { background: rgba(16,185,129,0.1); color: #059669; }
+    .sa-pill-inactive { background: #F3F4F6; color: #6B7567; }
+    .sa-pill-suspended { background: rgba(185,28,28,0.1); color: #B91C1C; }
+    .sa-divider { border: none; border-top: 1px solid #F0EADB; margin: 18px 0; }
+    .sa-skeleton {
+        border-radius: 12px;
+        background: linear-gradient(90deg, #F0EADB 25%, #E8DFD0 50%, #F0EADB 75%);
+        background-size: 200% 100%;
+        animation: sa-shimmer 1.4s infinite;
+    }
+    @@keyframes sa-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+    .sa-empty { text-align: center; padding: 28px; color: #A09886; font-size: 13px; }
+    .sa-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    @@media (max-width: 768px) {
+        .sa-card { padding: 16px; }
+        .sa-kpi-card { padding: 16px 14px; }
+        .sa-kpi-value { font-size: 28px; }
+        .sa-table th, .sa-table td { white-space: nowrap; }
+        .sa-hero { padding: 22px 16px !important; margin-bottom: 18px !important; }
+    }
+</style>
+
+<!-- Aura gradient hero banner -->
+<div class="sa-hero" style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); border-radius:20px; padding:32px 36px; margin-bottom:28px; position:relative; overflow:hidden;">
+    <!-- Decorative circles -->
+    <div style="position:absolute; top:-60px; right:-60px; width:220px; height:220px; border-radius:50%; background:rgba(184,153,104,0.07); pointer-events:none;"></div>
+    <div style="position:absolute; bottom:-40px; left:60px; width:160px; height:160px; border-radius:50%; background:rgba(232,214,172,0.05); pointer-events:none;"></div>
+    <div style="position:relative; z-index:1;">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:rgba(232,214,172,0.6); margin-bottom:8px;">Platform</div>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:28px; font-weight:800; color:#fff; letter-spacing:-0.5px; margin-bottom:6px;">Super Admin</div>
+        <div style="font-size:14px; color:rgba(184,153,104,0.85);">Tenant management, country settings, and platform health.</div>
+    </div>
+</div>
+
+<!-- ── KPI Strip ── -->
+@if (_isLoading)
+{
+    <div class="sa-kpi-grid">
+        @for (var i = 0; i < 3; i++)
+        {
+            <div class="sa-kpi-card">
+                <div class="sa-skeleton" style="height:14px;width:60%;margin-bottom:10px;"></div>
+                <div class="sa-skeleton" style="height:40px;width:45%;"></div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="sa-kpi-grid">
+        <div class="sa-kpi-card">
+            <div class="sa-kpi-label">Total tenants</div>
+            <div class="sa-kpi-value">@(_dash?.Tenants ?? 0)</div>
+        </div>
+        <div class="sa-kpi-card">
+            <div class="sa-kpi-label">Suspended</div>
+            <div class="sa-kpi-value" style="color:@(_dash?.Suspended > 0 ? "#B91C1C" : "#0E3D2C");">@(_dash?.Suspended ?? 0)</div>
+        </div>
+        <div class="sa-kpi-card">
+            <div class="sa-kpi-label">Countries</div>
+            <div class="sa-kpi-value">@(_dash?.Countries ?? 0)</div>
+        </div>
+    </div>
+}
+
+<!-- ── Tenant Moderation ── -->
+<div class="sa-card">
+    <div class="sa-card-title">
+        <div class="sa-card-title-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        Tenant moderation
+    </div>
+
+    @if (_isLoading)
+    {
+        <div class="sa-grid-2">
+            <div class="sa-skeleton" style="height:42px;"></div>
+            <div class="sa-skeleton" style="height:42px;"></div>
+        </div>
+    }
+    else if (_tenants.Count == 0)
+    {
+        <div class="sa-empty">No tenants registered yet.</div>
+    }
+    else
+    {
+        <div class="sa-grid-2" style="margin-bottom:14px;">
+            <div class="sa-field">
+                <label class="sa-label">Tenant</label>
+                <select class="sa-select" @onchange="OnTenantChanged">
+                    <option value="">Select tenant…</option>
+                    @foreach (var t in _tenants)
+                    {
+                        <option value="@t.Id" selected="@(_selectedTenantId == t.Id)">@t.Name (@t.Slug)</option>
+                    }
+                </select>
+            </div>
+            <div class="sa-field">
+                <label class="sa-label">Reason</label>
+                <input class="sa-input" @bind="_reason" placeholder="Reason for action…" maxlength="300" />
+            </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+            <label class="sa-checkbox-row" style="flex-shrink:0;">
+                <input type="checkbox" @bind="_suspend" />
+                <span class="sa-checkbox-label">Suspend tenant</span>
+            </label>
+            <button class="@(_suspend ? "sa-btn-danger" : "sa-btn-primary")"
+                    disabled="@(_selectedTenantId is null || _isApplying)"
+                    @onclick="ModerateTenantAsync">
+                @(_isApplying ? "Applying…" : (_suspend ? "Suspend tenant" : "Reinstate tenant"))
+            </button>
+        </div>
+
+        @if (_tenants.Count > 0)
+        {
+            <hr class="sa-divider" />
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#7A7263;margin-bottom:10px;">All tenants</div>
+            <div class="sa-table-wrap">
+            <table class="sa-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Slug</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in _tenants)
+                    {
+                        <tr>
+                            <td style="font-weight:600;color:#14201A;">@t.Name</td>
+                            <td style="color:#6B7567;font-family:'Inter',monospace;font-size:12px;">@t.Slug</td>
+                            <td>
+                                <span class="sa-pill sa-pill-active">Active</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+    }
+</div>
+
+<!-- ── Country / Currency / Tax ── -->
+<div class="sa-card">
+    <div class="sa-card-title">
+        <div class="sa-card-title-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0E3D2C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </div>
+        Country / Currency / Tax
+    </div>
+
+    <div class="sa-grid-3" style="margin-bottom:14px;">
+        <div class="sa-field">
+            <label class="sa-label">Country code</label>
+            <input class="sa-input" @bind="_countryCode" placeholder="e.g. MD" maxlength="4" style="text-transform:uppercase;" />
+        </div>
+        <div class="sa-field">
+            <label class="sa-label">Country name</label>
+            <input class="sa-input" @bind="_countryName" placeholder="e.g. Moldova" maxlength="80" />
+        </div>
+        <div class="sa-field">
+            <label class="sa-label">Currency code</label>
+            <input class="sa-input" @bind="_currency" placeholder="e.g. EUR" maxlength="6" style="text-transform:uppercase;" />
+        </div>
+    </div>
+    <div class="sa-grid-2" style="margin-bottom:16px;align-items:flex-end;">
+        <div class="sa-field" style="margin-bottom:0;">
+            <label class="sa-label">Tax %</label>
+            <input class="sa-input" type="number" min="0" max="100" step="0.01"
+                   @bind="_tax" />
+        </div>
+        <label class="sa-checkbox-row" style="margin-bottom:0;">
+            <input type="checkbox" @bind="_active" />
+            <span class="sa-checkbox-label">Active</span>
+        </label>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="sa-btn-primary" disabled="@(_isSavingCountry || string.IsNullOrWhiteSpace(_countryCode) || string.IsNullOrWhiteSpace(_countryName))"
+                @onclick="SaveCountryTaxAsync">
+            @(_isSavingCountry ? "Saving…" : "Save country")
+        </button>
+        @if (!string.IsNullOrWhiteSpace(_countryCode))
+        {
+            <button class="sa-btn-primary" style="background:transparent;border:1.5px solid #E5DECC;color:#6B7567;box-shadow:none;"
+                    @onclick="ClearCountryForm">
+                Clear
+            </button>
+        }
+    </div>
+
+    @if (_countryTaxes.Count > 0)
+    {
+        <hr class="sa-divider" />
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#7A7263;margin-bottom:10px;">Configured countries</div>
+        <div class="sa-table-wrap">
+        <table class="sa-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Country</th>
+                    <th>Currency</th>
+                    <th>Tax %</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in _countryTaxes)
+                {
+                    <tr>
+                        <td>
+                            <span style="font-family:'Inter',monospace;font-size:12px;font-weight:700;padding:2px 8px;background:#F0EADB;border-radius:6px;color:#14201A;">@c.CountryCode</span>
+                        </td>
+                        <td style="font-weight:600;color:#14201A;">@c.CountryName</td>
+                        <td style="color:#B89968;font-weight:700;">@c.CurrencyCode</td>
+                        <td style="color:#2F3D35;">@c.TaxPercent.ToString("0.##")%</td>
+                        <td>
+                            <span class="sa-pill @(c.IsActive ? "sa-pill-active" : "sa-pill-inactive")">
+                                @(c.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            <button style="background:none;border:none;cursor:pointer;color:#B89968;font-size:12px;font-weight:700;padding:4px 8px;"
+                                    @onclick="() => PopulateCountryForm(c)">
+                                Edit
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+    }
+    else if (!_isLoading)
+    {
+        <div class="sa-empty">No countries configured yet.</div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private bool _isLoading = true;
+    private bool _isApplying;
+    private bool _isSavingCountry;
+
+    private BooknovaApiClient.AdminDashboardDto? _dash;
+    private Guid? _selectedTenantId;
+    private List<BooknovaApiClient.TenantItemDto> _tenants = [];
+    private List<BooknovaApiClient.CountryTaxSettingDto> _countryTaxes = [];
+    private string _reason = string.Empty;
+    private bool _suspend = true;
+
+    private string _countryCode = string.Empty;
+    private string _countryName = string.Empty;
+    private string _currency = string.Empty;
+    private decimal _tax;
+    private bool _active = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLoading = true;
+        var dashTask = Api.GetAdminDashboardAsync();
+        var tenantsTask = Api.GetTenantsAsync();
+        var taxesTask = Api.GetCountryTaxesAsync();
+        await Task.WhenAll(dashTask, tenantsTask, taxesTask);
+        _dash = dashTask.Result;
+        _tenants = [.. (tenantsTask.Result ?? [])];
+        _countryTaxes = [.. (taxesTask.Result ?? [])];
+        _selectedTenantId = _tenants.FirstOrDefault()?.Id;
+        _isLoading = false;
+    }
+
+    private void OnTenantChanged(ChangeEventArgs e)
+    {
+        _selectedTenantId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null;
+    }
+
+    private async Task ModerateTenantAsync()
+    {
+        if (_selectedTenantId is null)
+        {
+            Snackbar.Add("Please select a tenant first.", Severity.Warning);
+            return;
+        }
+        _isApplying = true;
+        var ok = await Api.ModerateTenantAsync(_selectedTenantId.Value, new(_suspend, _reason.Trim()));
+        if (!ok)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to apply moderation. Please try again.", Severity.Error);
+        }
+        else
+        {
+            var tenantName = _tenants.FirstOrDefault(t => t.Id == _selectedTenantId)?.Name ?? "Tenant";
+            Snackbar.Add(_suspend ? $"{tenantName} suspended." : $"{tenantName} reinstated.", _suspend ? Severity.Warning : Severity.Success);
+            _reason = string.Empty;
+            _dash = await Api.GetAdminDashboardAsync();
+        }
+        _isApplying = false;
+    }
+
+    private async Task SaveCountryTaxAsync()
+    {
+        var code = _countryCode.Trim().ToUpper();
+        var name = _countryName.Trim();
+        var currency = _currency.Trim().ToUpper();
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(currency))
+        {
+            Snackbar.Add("Country code, name, and currency are required.", Severity.Warning);
+            return;
+        }
+
+        _isSavingCountry = true;
+        var result = await Api.UpsertCountryTaxAsync(new(code, name, currency, _tax, _active));
+        _isSavingCountry = false;
+
+        if (result is null)
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to save country settings.", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add($"{name} ({code}) saved.", Severity.Success);
+        ClearCountryForm();
+        _countryTaxes = [.. (await Api.GetCountryTaxesAsync() ?? [])];
+        _dash = await Api.GetAdminDashboardAsync();
+    }
+
+    private void ClearCountryForm()
+    {
+        _countryCode = string.Empty;
+        _countryName = string.Empty;
+        _currency = string.Empty;
+        _tax = 0;
+        _active = true;
+    }
+
+    private void PopulateCountryForm(BooknovaApiClient.CountryTaxSettingDto c)
+    {
+        _countryCode = c.CountryCode;
+        _countryName = c.CountryName;
+        _currency = c.CurrencyCode;
+        _tax = c.TaxPercent;
+        _active = c.IsActive;
+    }
+}

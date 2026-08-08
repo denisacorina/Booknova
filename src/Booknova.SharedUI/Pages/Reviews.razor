@@ -1,0 +1,334 @@
+@page "/reviews"
+@page "/manager/reviews"
+@page "/owner/reviews"
+@page "/superadmin/reviews"
+@page "/manager/{SalonSlug}/reviews"
+@page "/owner/{SalonSlug}/reviews"
+@page "/superadmin/{SalonSlug}/reviews"
+@layout AppLayout
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Reviews — Aura</PageTitle>
+
+<style>
+    .rv-grid { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+    @@media (max-width: 860px) { .rv-grid { grid-template-columns: 1fr; } }
+    .rv-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 18px;
+        padding: 22px 24px;
+        box-shadow: 0 4px 16px rgba(14,61,44,0.05);
+    }
+    .rv-card-title {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        color: #14201A;
+        margin-bottom: 16px;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+    }
+    .rv-stat-big {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        font-size: 52px;
+        font-weight: 800;
+        color: #0E3D2C;
+        line-height: 1;
+    }
+    .rv-stars-row { display: flex; gap: 3px; margin: 6px 0 14px; }
+    .rv-star { font-size: 18px; }
+    .rv-star-filled { color: #B89968; }
+    .rv-star-empty  { color: #E5DECC; }
+    .rv-bar-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        cursor: pointer;
+        border-radius: 8px;
+        padding: 5px 8px;
+        transition: background 0.1s;
+    }
+    .rv-bar-row:hover { background: #FAFAFB; }
+    .rv-bar-row.active { background: rgba(184,153,104,0.1); }
+    .rv-bar-label { font-size: 12px; font-weight: 600; color: #6B7567; width: 20px; text-align: right; flex-shrink: 0; }
+    .rv-bar-track { flex: 1; height: 6px; border-radius: 3px; background: #F0EADB; overflow: hidden; }
+    .rv-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #B89968, #0E3D2C); transition: width 0.4s; }
+    .rv-bar-count { font-size: 12px; color: #A09886; width: 22px; text-align: right; flex-shrink: 0; }
+    .rv-divider { border: none; border-top: 1px solid #F0EADB; margin: 14px 0; }
+    .rv-filter-btn {
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid #E5DECC;
+        background: #fff;
+        color: #6B7567;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: 'Inter', system-ui, sans-serif;
+        transition: background 0.1s, border-color 0.1s;
+    }
+    .rv-filter-btn.active { background: #ECFDF5; border-color: rgba(184,153,104,0.45); color: #B89968; }
+    .rv-review-card {
+        background: #fff;
+        border: 1px solid #E5DECC;
+        border-radius: 16px;
+        padding: 18px 20px;
+        transition: opacity 0.2s, box-shadow 0.15s;
+        box-shadow: 0 2px 8px rgba(14,61,44,0.04);
+    }
+    .rv-review-card:hover { box-shadow: 0 6px 20px rgba(14,61,44,0.09); }
+    .rv-review-card.hidden { opacity: 0.45; }
+    .rv-skeleton {
+        border-radius: 10px;
+        background: linear-gradient(90deg, #F0EADB 25%, #E8DFD0 50%, #F0EADB 75%);
+        background-size: 200% 100%;
+        animation: rv-shimmer 1.4s infinite;
+    }
+    @@keyframes rv-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    .rv-pill {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+    .rv-pill-verified { background: rgba(16,185,129,0.1); color: #059669; }
+    .rv-pill-hidden   { background: #F3F4F6; color: #6B7567; }
+    .rv-pill-moderated{ background: rgba(220,38,38,0.08); color: #B91C1C; }
+    .rv-empty { text-align: center; padding: 56px 24px; }
+</style>
+
+<!-- Aura gradient hero banner -->
+<div style="background:linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%); border-radius:20px; padding:32px 36px; margin-bottom:28px; position:relative; overflow:hidden;">
+    <div style="position:absolute; top:-60px; right:-60px; width:220px; height:220px; border-radius:50%; background:rgba(184,153,104,0.07); pointer-events:none;"></div>
+    <div style="position:absolute; bottom:-40px; left:60px; width:160px; height:160px; border-radius:50%; background:rgba(232,214,172,0.05); pointer-events:none;"></div>
+    <div style="position:relative; z-index:1; display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:rgba(232,214,172,0.6); margin-bottom:8px;">Reputation</div>
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:28px; font-weight:800; color:#fff; letter-spacing:-0.5px; margin-bottom:6px;">Reviews</div>
+            <div style="font-size:14px; color:rgba(184,153,104,0.85);">
+                @if (!_isLoading && _reviews.Count > 0)
+                {
+                    <span>@AverageRating.ToString("F1") avg · @_reviews.Count review@(_reviews.Count == 1 ? "" : "s")</span>
+                }
+                else if (!_isLoading)
+                {
+                    <span>No reviews yet</span>
+                }
+            </div>
+        </div>
+        @if (!_isLoading && _reviews.Count > 0)
+        {
+            <div style="display:flex; align-items:center; gap:6px; background:rgba(232,214,172,0.12); border:1px solid rgba(232,214,172,0.2); border-radius:14px; padding:12px 18px;">
+                <span style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:32px; font-weight:800; color:#E8D6AC; line-height:1;">@AverageRating.ToString("F1")</span>
+                <div>
+                    <div style="display:flex; gap:2px; margin-bottom:2px;">
+                        @for (var s = 1; s <= 5; s++)
+                        {
+                            <span style="font-size:14px; color:@(s<=(int)Math.Round(AverageRating)?"#B89968":"rgba(232,214,172,0.3)");">★</span>
+                        }
+                    </div>
+                    <div style="font-size:11px; color:rgba(232,214,172,0.6);">@_reviews.Count review@(_reviews.Count==1?"":"s")</div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="rv-grid">
+
+    <!-- ── Stats & filter sidebar ── -->
+    <div style="position: sticky; top: 80px; display: flex; flex-direction: column; gap: 14px;">
+
+        <!-- Rating summary -->
+        <div class="rv-card">
+            <div class="rv-card-title">Rating overview</div>
+            @if (_isLoading)
+            {
+                <div class="rv-skeleton" style="height:52px;width:60%;margin-bottom:10px;"></div>
+                @for (var i = 0; i < 5; i++) { <div class="rv-skeleton" style="height:22px;margin-bottom:6px;"></div> }
+            }
+            else if (_reviews.Count == 0)
+            {
+                <div style="text-align:center;padding:20px 0;color:#A09886;font-size:13px;">No reviews yet.</div>
+            }
+            else
+            {
+                <div class="rv-stat-big">@AverageRating.ToString("F1")</div>
+                <div class="rv-stars-row">
+                    @for (var s = 1; s <= 5; s++)
+                    {
+                        <span class="rv-star @(s <= (int)Math.Round(AverageRating) ? "rv-star-filled" : "rv-star-empty")">★</span>
+                    }
+                    <span style="font-size:12px;color:#A09886;align-self:center;margin-left:4px;">@_reviews.Count review@(_reviews.Count==1?"":"s")</span>
+                </div>
+                @for (var star = 5; star >= 1; star--)
+                {
+                    var s = star;
+                    var count = _reviews.Count(r => r.Rating == s);
+                    var pct = _reviews.Count > 0 ? count * 100.0 / _reviews.Count : 0;
+                    var isActive = _ratingFilter == s;
+                    <div class="rv-bar-row @(isActive ? "active" : "")" @onclick="() => ToggleRatingFilter(s)">
+                        <span class="rv-bar-label">@s★</span>
+                        <div class="rv-bar-track">
+                            <div class="rv-bar-fill" style="width:@pct.ToString("F0")%;"></div>
+                        </div>
+                        <span class="rv-bar-count">@count</span>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Visibility filter -->
+        <div class="rv-card">
+            <div class="rv-card-title">Filter</div>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;">
+                <button class="rv-filter-btn @(_visFilter == "all" ? "active" : "")" @onclick='() => _visFilter = "all"'>All</button>
+                <button class="rv-filter-btn @(_visFilter == "visible" ? "active" : "")" @onclick='() => _visFilter = "visible"'>Visible</button>
+                <button class="rv-filter-btn @(_visFilter == "hidden" ? "active" : "")" @onclick='() => _visFilter = "hidden"'>Hidden</button>
+                <button class="rv-filter-btn @(_visFilter == "verified" ? "active" : "")" @onclick='() => _visFilter = "verified"'>Verified</button>
+            </div>
+            @if (_ratingFilter.HasValue || _visFilter != "all")
+            {
+                <button style="margin-top:10px;padding:6px 12px;border-radius:8px;border:none;background:transparent;color:#B89968;font-size:12px;font-weight:700;cursor:pointer;"
+                        @onclick="ClearFilters">
+                    Clear filters
+                </button>
+            }
+            <hr class="rv-divider" />
+            <div style="font-size:12px;color:#6B7567;">
+                Showing <strong style="color:#14201A;">@Filtered.Count</strong> of @_reviews.Count
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Review cards ── -->
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+        @if (_isLoading)
+        {
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="rv-skeleton" style="height:110px;"></div>
+            }
+        }
+        else if (Filtered.Count == 0)
+        {
+            <div class="rv-card rv-empty">
+                <div style="font-size:36px;margin-bottom:12px;">⭐</div>
+                <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:16px;font-weight:700;color:#2F3D35;margin-bottom:6px;">
+                    @(_reviews.Count == 0 ? "No reviews yet" : "No reviews match these filters")
+                </div>
+                <div style="font-size:13px;color:#A09886;">
+                    @(_reviews.Count == 0 ? "Reviews from completed bookings will appear here." : "Try adjusting the rating or visibility filter.")
+                </div>
+            </div>
+        }
+        else
+        {
+            @foreach (var review in Filtered)
+            {
+                var rv = review;
+                <div class="rv-review-card @(rv.IsHidden ? "hidden" : "")">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;">
+                        <!-- Left: avatar + stars -->
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#072418,#0E3D2C,#14573F);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0;">
+                                @rv.Rating★
+                            </div>
+                            <div>
+                                <div style="display:flex;gap:2px;margin-bottom:4px;">
+                                    @for (var s = 1; s <= 5; s++)
+                                    {
+                                        <span style="font-size:15px;color:@(s<=rv.Rating?"#B89968":"#E5DECC");">★</span>
+                                    }
+                                </div>
+                                <div style="font-size:11px;color:#A09886;font-family:'Inter',system-ui,sans-serif;">
+                                    Booking reference on file
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Right: badges + action -->
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+                            @if (rv.IsVerified)
+                            {
+                                <span class="rv-pill rv-pill-verified">Verified</span>
+                            }
+                            @if (rv.IsModerated)
+                            {
+                                <span class="rv-pill rv-pill-moderated">Moderated</span>
+                            }
+                            @if (rv.IsHidden)
+                            {
+                                <span class="rv-pill rv-pill-hidden">Hidden</span>
+                            }
+                            <button @onclick="() => ToggleHideAsync(rv)"
+                                    style="padding:5px 12px;border-radius:8px;border:1px solid #E5DECC;background:#fff;color:#2F3D35;font-size:12px;font-weight:600;cursor:pointer;transition:background 0.1s;"
+                                    onmouseover="this.style.background='#FAFAFB'" onmouseout="this.style.background='#fff'">
+                                @(rv.IsHidden ? "Unhide" : "Hide")
+                            </button>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(rv.Comment))
+                    {
+                        <div style="font-size:13px;color:@(rv.IsHidden?"#A09886":"#2F3D35");line-height:1.65;padding-left:52px;font-style:italic;">
+                            "@rv.Comment"
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private bool _isLoading = true;
+    private Guid _salonId;
+    private List<BooknovaApiClient.ReviewDto> _reviews = [];
+    private int? _ratingFilter;
+    private string _visFilter = "all";
+
+    private double AverageRating => _reviews.Count > 0 ? _reviews.Average(r => r.Rating) : 0;
+
+    private List<BooknovaApiClient.ReviewDto> Filtered => _reviews
+        .Where(r =>
+            (!_ratingFilter.HasValue || r.Rating == _ratingFilter) &&
+            _visFilter switch
+            {
+                "visible"  => !r.IsHidden,
+                "hidden"   => r.IsHidden,
+                "verified" => r.IsVerified,
+                _          => true
+            })
+        .OrderByDescending(r => r.Rating)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var salons = await Api.GetSalonsAsync();
+        _salonId = salons?.FirstOrDefault()?.Id ?? Guid.Empty;
+        if (_salonId != Guid.Empty)
+            await LoadReviewsAsync();
+        _isLoading = false;
+    }
+
+    private async Task LoadReviewsAsync() =>
+        _reviews = [.. (await Api.GetSalonReviewsAsync(_salonId) ?? [])];
+
+    private void ToggleRatingFilter(int star) =>
+        _ratingFilter = _ratingFilter == star ? null : star;
+
+    private void ClearFilters() { _ratingFilter = null; _visFilter = "all"; }
+
+    private async Task ToggleHideAsync(BooknovaApiClient.ReviewDto review)
+    {
+        var ok = await Api.ModerateReviewAsync(review.Id, !review.IsHidden);
+        if (!ok) { Snackbar.Add(Api.LastError ?? "Unable to update review visibility.", Severity.Error); return; }
+        Snackbar.Add(review.IsHidden ? "Review is now visible." : "Review hidden.", Severity.Success);
+        await LoadReviewsAsync();
+    }
+}

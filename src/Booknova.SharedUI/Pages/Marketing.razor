@@ -1,0 +1,450 @@
+@page "/marketing"
+@page "/manager/marketing"
+@page "/owner/marketing"
+@page "/superadmin/marketing"
+@page "/manager/{SalonSlug}/marketing"
+@page "/owner/{SalonSlug}/marketing"
+@page "/superadmin/{SalonSlug}/marketing"
+@layout AppLayout
+@attribute [Authorize(Roles = "SalonManager,TenantAdmin,SuperAdmin")]
+@inject BooknovaApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Marketing — Aura</PageTitle>
+
+<style>
+    .mk-hero {
+        background: linear-gradient(135deg,#072418 0%,#0E3D2C 60%,#14573F 100%);
+        border-radius: 18px;
+        padding: 28px 32px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+    .mk-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background: #F5F0E8;
+        border-radius: 14px;
+        margin-bottom: 24px;
+    }
+    .mk-create-card {
+        background: #fff;
+        border: 1px solid #EDE8DC;
+        border-radius: 18px;
+        overflow: hidden;
+        padding: 28px 28px 24px;
+        box-shadow: 0 2px 12px rgba(14,61,44,0.06);
+    }
+    .mk-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #2F3D35;
+        font-family: 'Inter', system-ui, sans-serif;
+        margin-bottom: 6px;
+    }
+    @@media (max-width: 768px) {
+        .mk-hero { padding: 18px 16px; margin-bottom: 16px; }
+        .mk-tabs { display: flex; width: 100%; }
+        .mk-tabs > button { flex: 1; justify-content: center; }
+        .mk-create-card { padding: 18px 14px 16px; border-radius: 14px; }
+    }
+
+    @@keyframes mk-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+</style>
+
+<!-- Hero gradient -->
+<div class="mk-hero">
+    <div>
+        <div style="font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#B89968; margin-bottom:6px; font-family:'Inter',system-ui,sans-serif;">Growth</div>
+        <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:28px; font-weight:800; color:#fff; line-height:1.1; letter-spacing:-.01em;">Marketing</div>
+        <div style="font-size:13px; color:rgba(255,255,255,0.6); margin-top:6px; font-family:'Inter',system-ui,sans-serif;">Send targeted email and SMS campaigns to your clients.</div>
+    </div>
+    <button @onclick="@(() => _tab = "create")"
+            style="display:flex; align-items:center; gap:8px; padding:11px 20px; border-radius:10px; border:none; background:#B89968; color:#072418; font-size:13px; font-weight:700; font-family:'Inter',system-ui,sans-serif; cursor:pointer; white-space:nowrap;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Create campaign
+    </button>
+</div>
+
+<!-- Pill tab bar -->
+<div class="mk-tabs">
+    <button @onclick="@(() => _tab = "campaigns")"
+            style="@PillTabStyle(_tab == "campaigns")">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M2 8h20v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8z"/><path d="M2 8l10 7 10-7"/><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v2"/></svg>
+        Campaigns
+    </button>
+    <button @onclick="@(() => _tab = "create")"
+            style="@PillTabStyle(_tab == "create")">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Create Campaign
+    </button>
+</div>
+
+@if (_tab == "campaigns")
+{
+    @if (_loading)
+    {
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            @for (int i = 0; i < 3; i++)
+            {
+                <MudSkeleton Width="100%" Height="96px" Style="border-radius:14px; animation:mk-pulse 1.5s infinite;" />
+            }
+        </div>
+    }
+    else if (_campaigns is null || _campaigns.Count == 0)
+    {
+        <!-- Empty state -->
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:64px 24px; text-align:center;">
+            <div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#E8F0EB,#FAF3E0); display:flex; align-items:center; justify-content:center; margin-bottom:20px;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B89968" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:16px; font-weight:800; color:#14201A; margin-bottom:8px;">No campaigns yet</div>
+            <div style="font-size:13px; color:#6B7567; max-width:320px; line-height:1.6; font-family:'Inter',system-ui,sans-serif;">Create your first email or SMS campaign to start engaging your clients.</div>
+            <button @onclick="@(() => _tab = "create")"
+                    style="margin-top:20px; padding:10px 22px; background:linear-gradient(135deg,#072418,#0E3D2C,#14573F); color:#fff; border:none; border-radius:10px; font-size:13px; font-weight:700; font-family:'Inter',sans-serif; cursor:pointer;">
+                Create Campaign
+            </button>
+        </div>
+    }
+    else
+    {
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            @foreach (var c in _campaigns)
+            {
+                <div style="background:#fff; border:1px solid #EDE8DC; border-radius:18px; overflow:hidden; padding:20px 22px; display:flex; flex-direction:column; gap:10px; box-shadow:0 1px 6px rgba(14,61,44,0.05);">
+                    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:0;">
+                            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+                                <span style="font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:15px; font-weight:800; color:#14201A;">@c.Name</span>
+                                <span style="@TypeBadgeStyle(c.Type)">
+                                    @((MarkupString)TypeIcon(c.Type))
+                                    @c.Type
+                                </span>
+                                <span style="@SegmentBadgeStyle(c.TargetSegment)">@FriendlySegment(c.TargetSegment)</span>
+                                <span style="@StatusPillStyle(c.Status)">@c.Status</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(c.SubjectLine))
+                            {
+                                <div style="font-size:12px; color:#6B7567; margin-top:2px; font-family:'Inter',system-ui,sans-serif;">Subject: @c.SubjectLine</div>
+                            }
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                            @if (c.Status is "Draft" or "Scheduled")
+                            {
+                                <button @onclick="@(async () => await CancelCampaignAsync(c.Id))"
+                                        style="padding:6px 14px; background:transparent; border:1px solid #FCA5A5; border-radius:8px; color:#DC2626; font-size:12px; font-weight:700; font-family:'Inter',system-ui,sans-serif; cursor:pointer;">
+                                    Cancel
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:20px; flex-wrap:wrap; font-size:12px; color:#6B7567; font-family:'Inter',system-ui,sans-serif;">
+                        @if (c.ScheduledAt.HasValue)
+                        {
+                            <span>
+                                <strong style="color:#14201A;">Scheduled:</strong>
+                                @c.ScheduledAt.Value.ToString("d MMM yyyy, HH:mm")
+                            </span>
+                        }
+                        @if (c.SentAt.HasValue)
+                        {
+                            <span>
+                                <strong style="color:#14201A;">Sent:</strong>
+                                @c.SentAt.Value.ToString("d MMM yyyy, HH:mm")
+                            </span>
+                        }
+                        @if (c.TotalRecipients > 0 || c.Status == "Sent")
+                        {
+                            <span>
+                                <strong style="color:#14201A;">Recipients:</strong>
+                                @c.TotalSent / @c.TotalRecipients
+                            </span>
+                        }
+                        <span>
+                            <strong style="color:#14201A;">Created:</strong>
+                            @c.CreatedAt.ToString("d MMM yyyy")
+                        </span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@if (_tab == "create")
+{
+    <div style="max-width:640px;">
+        <div class="mk-create-card">
+
+            <!-- Name -->
+            <div style="margin-bottom:18px;">
+                <div class="mk-label">Campaign Name</div>
+                <MudTextField @bind-Value="_form.Name"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              FullWidth="true"
+                              Placeholder="e.g. Spring Promo — Inactive Clients" />
+            </div>
+
+            <!-- Type toggle -->
+            <div style="margin-bottom:18px;">
+                <div class="mk-label">Type</div>
+                <div style="display:flex; gap:8px;">
+                    <button @onclick="@(() => _form.Type = "Email")"
+                            style="@TypeToggleStyle(_form.Type == "Email")">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8z"/><path d="M2 8l10 7 10-7"/></svg>
+                        Email
+                    </button>
+                    <button @onclick="@(() => _form.Type = "SMS")"
+                            style="@TypeToggleStyle(_form.Type == "SMS")">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        SMS
+                    </button>
+                </div>
+            </div>
+
+            <!-- Target Segment -->
+            <div style="margin-bottom:18px;">
+                <div class="mk-label">Target Segment</div>
+                <MudSelect T="string" @bind-Value="_form.TargetSegment"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           FullWidth="true">
+                    <MudSelectItem Value="@("AllClients")">All Clients</MudSelectItem>
+                    <MudSelectItem Value="@("InactiveClients")">Inactive Clients</MudSelectItem>
+                    <MudSelectItem Value="@("Birthday")">Birthday</MudSelectItem>
+                    <MudSelectItem Value="@("VipOnly")">VIP Only</MudSelectItem>
+                </MudSelect>
+            </div>
+
+            <!-- Subject Line (Email only) -->
+            @if (_form.Type == "Email")
+            {
+                <div style="margin-bottom:18px;">
+                    <div class="mk-label">Subject Line</div>
+                    <MudTextField @bind-Value="_form.SubjectLine"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  FullWidth="true"
+                                  Placeholder="e.g. We miss you! Here's 20% off your next visit" />
+                </div>
+            }
+
+            <!-- Body -->
+            <div style="margin-bottom:18px;">
+                <div class="mk-label">Message Body</div>
+                <MudTextField @bind-Value="_form.Body"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              FullWidth="true"
+                              Lines="5"
+                              Placeholder="Write your campaign message here..." />
+            </div>
+
+            <!-- Schedule toggle -->
+            <div style="margin-bottom:@(_form.Schedule ? "18px" : "0");">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <MudSwitch @bind-Value="_form.Schedule" Color="Color.Primary" />
+                    <span style="font-size:13px; font-weight:700; color:#14201A; font-family:'Inter',sans-serif;">Schedule for later</span>
+                </div>
+            </div>
+
+            @if (_form.Schedule)
+            {
+                <div style="margin-bottom:18px;">
+                    <div class="mk-label">Send At</div>
+                    <MudDatePicker @bind-Date="_form.ScheduledDate"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Style="width:100%;"
+                                   Placeholder="Pick a date" />
+                </div>
+            }
+
+            <!-- Submit -->
+            <div style="display:flex; gap:10px; margin-top:24px;">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="SubmitCampaignAsync"
+                           Disabled="@_submitting"
+                           Style="flex:1; border-radius:10px; text-transform:none; font-weight:700; height:42px; font-family:'Inter',sans-serif;">
+                    @if (_submitting)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Style="margin-right:8px;" />
+                        <span>Creating…</span>
+                    }
+                    else
+                    {
+                        <span>Create Campaign</span>
+                    }
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           OnClick="ResetForm"
+                           Style="border-radius:10px; text-transform:none; font-weight:700; height:42px; font-family:'Inter',sans-serif;">
+                    Reset
+                </MudButton>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string? SalonSlug { get; set; }
+
+    private string _tab = "campaigns";
+    private bool _loading = true;
+    private bool _submitting = false;
+    private List<BooknovaApiClient.CampaignDto>? _campaigns;
+
+    private CampaignForm _form = new();
+
+    private class CampaignForm
+    {
+        public string Name { get; set; } = "";
+        public string Type { get; set; } = "Email";
+        public string TargetSegment { get; set; } = "AllClients";
+        public string? SubjectLine { get; set; }
+        public string Body { get; set; } = "";
+        public bool Schedule { get; set; } = false;
+        public DateTime? ScheduledDate { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCampaignsAsync();
+    }
+
+    private async Task LoadCampaignsAsync()
+    {
+        _loading = true;
+        _campaigns = await Api.GetCampaignsAsync();
+        if (_campaigns is null)
+        {
+            _campaigns = [];
+            Snackbar.Add(Api.LastError ?? "Unable to load campaigns right now.", Severity.Error);
+        }
+        _loading = false;
+    }
+
+    private async Task SubmitCampaignAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_form.Name))
+        {
+            Snackbar.Add("Campaign name is required.", Severity.Warning);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_form.Body))
+        {
+            Snackbar.Add("Campaign body is required.", Severity.Warning);
+            return;
+        }
+        if (_form.Schedule && !_form.ScheduledDate.HasValue)
+        {
+            Snackbar.Add("Please choose a scheduled date or disable scheduling.", Severity.Warning);
+            return;
+        }
+
+        _submitting = true;
+        try
+        {
+            DateTime? scheduledAt = _form.Schedule && _form.ScheduledDate.HasValue
+                ? DateTime.SpecifyKind(_form.ScheduledDate.Value, DateTimeKind.Utc)
+                : null;
+
+            var request = new BooknovaApiClient.CreateCampaignRequest(
+                _form.Name,
+                _form.Type,
+                _form.TargetSegment,
+                _form.Type == "Email" ? _form.SubjectLine : null,
+                _form.Body,
+                scheduledAt);
+
+            var id = await Api.CreateCampaignAsync(request);
+            if (id.HasValue)
+            {
+                Snackbar.Add("Campaign created successfully.", Severity.Success);
+                ResetForm();
+                _tab = "campaigns";
+                await LoadCampaignsAsync();
+            }
+            else
+            {
+                Snackbar.Add(Api.LastError ?? "Unable to create the campaign. Please check your inputs.", Severity.Error);
+            }
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private async Task CancelCampaignAsync(Guid id)
+    {
+        var ok = await Api.CancelCampaignAsync(id);
+        if (ok)
+        {
+            Snackbar.Add("Campaign cancelled successfully.", Severity.Success);
+            await LoadCampaignsAsync();
+        }
+        else
+        {
+            Snackbar.Add(Api.LastError ?? "Unable to cancel the campaign.", Severity.Error);
+        }
+    }
+
+    private void ResetForm()
+    {
+        _form = new CampaignForm();
+    }
+
+    private static string PillTabStyle(bool active) =>
+        $"display:flex; align-items:center; gap:7px; padding:9px 18px; border:none; border-radius:10px; font-size:13px; font-weight:{(active ? "700" : "500")}; color:{(active ? "#14201A" : "#6B7567")}; background:{(active ? "#fff" : "transparent")}; font-family:'Inter',system-ui,sans-serif; cursor:pointer; transition:all 0.15s; box-shadow:{(active ? "0 1px 4px rgba(0,0,0,0.10)" : "none")};";
+
+    private static string TypeToggleStyle(bool active) =>
+        $"display:flex; align-items:center; gap:7px; padding:9px 18px; border:1px solid {(active ? "#0E3D2C" : "#E5DECC")}; border-radius:10px; background:{(active ? "linear-gradient(135deg,#072418,#0E3D2C)" : "#FAFAFB")}; color:{(active ? "#fff" : "#4A5548")}; font-size:13px; font-weight:700; font-family:'Inter',system-ui,sans-serif; cursor:pointer; transition:all 0.15s;";
+
+    private static string TypeBadgeStyle(string type) => type switch
+    {
+        "Email" => "display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:3px 10px; border-radius:999px; background:#ECFDF5; color:#059669; font-weight:700; font-family:'Inter',sans-serif;",
+        "SMS"   => "display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:3px 10px; border-radius:999px; background:#FAF3E0; color:#B89968; font-weight:700; font-family:'Inter',sans-serif; border:1px solid rgba(184,153,104,0.28);",
+        _       => "display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:3px 10px; border-radius:999px; background:#F5F2EC; color:#6B7567; font-weight:700; font-family:'Inter',sans-serif;"
+    };
+
+    private static string StatusPillStyle(string status) => status switch
+    {
+        "Draft"     => "padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#F0EDE8; color:#6B7567; font-family:'Inter',sans-serif;",
+        "Scheduled" => "padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#EFF6FF; color:#2563EB; font-family:'Inter',sans-serif;",
+        "Sent"      => "padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#ECFDF5; color:#059669; font-family:'Inter',sans-serif;",
+        "Cancelled" => "padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#FEF2F2; color:#DC2626; font-family:'Inter',sans-serif;",
+        _           => "padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; background:#F0EDE8; color:#6B7567; font-family:'Inter',sans-serif;"
+    };
+
+    private static string SegmentBadgeStyle(string segment) =>
+        "font-size:11px; padding:3px 10px; border-radius:999px; background:#FAF3E0; color:#B89968; font-weight:700; font-family:'Inter',sans-serif; border:1px solid rgba(184,153,104,0.28);";
+
+    private static string FriendlySegment(string segment) => segment switch
+    {
+        "AllClients"      => "All Clients",
+        "InactiveClients" => "Inactive Clients",
+        "Birthday"        => "Birthday",
+        "VipOnly"         => "VIP Only",
+        _                 => segment
+    };
+
+    private static string TypeIcon(string type) => type switch
+    {
+        "Email" => """<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8z"/><path d="M2 8l10 7 10-7"/></svg>""",
+        "SMS"   => """<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>""",
+        _       => ""
+    };
+}
