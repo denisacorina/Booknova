@@ -19,6 +19,7 @@ using Booknova.Domain.Marketing;
 using Booknova.Domain.Salons;
 using Booknova.Domain.Tenants;
 using Booknova.SharedKernel;
+using Booknova.Infrastructure.Persistence.Integration;
 using MediatR;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -75,11 +76,19 @@ public class AppDbContext(
     public DbSet<CourseEnrollmentDocument> CourseEnrollmentDocuments => Set<CourseEnrollmentDocument>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<ProcessedIntegrationEvent> ProcessedIntegrationEvents => Set<ProcessedIntegrationEvent>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        builder.Entity<ProcessedIntegrationEvent>(entity =>
+        {
+            entity.ToTable("ProcessedIntegrationEvents");
+            entity.HasKey(item => item.EventId);
+            entity.Property(item => item.EventType).HasMaxLength(150);
+            entity.HasIndex(item => item.ProcessedAtUtc);
+        });
         ApplyTenantFilters(builder);
     }
 

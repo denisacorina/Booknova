@@ -41,13 +41,19 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 10.0.x
 
       - name: Restore
-        run: dotnet restore Booknova.sln
+        run: dotnet restore Booknova.CI.slnx
 
       - name: Build
-        run: dotnet build Booknova.sln --no-restore --configuration Release
+        run: dotnet build Booknova.CI.slnx --no-restore --configuration Release
+
+      - name: Contract Tests
+        run: dotnet test tests/Booknova.ContractTests/Booknova.ContractTests.csproj --no-build --configuration Release --verbosity normal
+
+      - name: Booking Service Tests
+        run: dotnet test tests/Booknova.BookingService.Tests/Booknova.BookingService.Tests.csproj --no-build --configuration Release --verbosity normal
 
       - name: Unit Tests
         run: dotnet test tests/Booknova.UnitTests/Booknova.UnitTests.csproj --no-build --configuration Release --verbosity normal

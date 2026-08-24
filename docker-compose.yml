@@ -17,6 +17,24 @@ services:
       timeout: 5s
       retries: 5
 
+  booking-postgres:
+    image: postgres:16-alpine
+    container_name: booknova-booking-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: booknova_booking
+      POSTGRES_USER: booknova_booking
+      POSTGRES_PASSWORD: booknova_booking_dev
+    ports:
+      - "5434:5432"
+    volumes:
+      - booking_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booknova_booking -d booknova_booking"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   redis:
     image: redis:7-alpine
     container_name: booknova-redis
@@ -57,6 +75,10 @@ services:
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=booknova;Username=booknova;Password=booknova_dev
       ConnectionStrings__Redis: redis:6379
       Seq__Url: http://seq:5341
+      InternalApi__Key: booknova-local-projection-sync-key
+      BookingService__Enabled: "false"
+      BookingService__Mode: Monolith
+      BookingService__BaseUrl: http://booking-api:8080
       Cors__Origins__0: http://localhost:5104
       Cors__Origins__1: http://localhost:5173
       Cors__Origins__2: http://localhost:7000
@@ -70,6 +92,35 @@ services:
         condition: service_healthy
       seq:
         condition: service_started
+
+  booking-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: final-booking
+    container_name: booknova-booking-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__BookingDatabase: Host=booking-postgres;Port=5432;Database=booknova_booking;Username=booknova_booking;Password=booknova_booking_dev
+      Jwt__Key: booknova-dev-secret-key-minimum-32-characters-long!
+      Jwt__Issuer: booknova-api
+      Jwt__Audience: booknova-clients
+      Database__ApplyMigrationsOnStartup: "true"
+      InternalApi__Key: booknova-local-projection-sync-key
+      ProjectionSync__Enabled: "true"
+      ProjectionSync__SourceUrl: http://api:8080
+      ProjectionSync__IntervalSeconds: 60
+      Outbox__Transport: http
+      Outbox__HttpEndpoint: http://api:8080/internal/booking-events
+      BookingAutomation__Enabled: "true"
+      BookingAutomation__IntervalSeconds: 300
+    ports:
+      - "5105:8080"
+    depends_on:
+      booking-postgres:
+        condition: service_healthy
 
   web:
     build:
@@ -135,5 +186,6 @@ services:
 
 volumes:
   postgres_data:
+  booking_postgres_data:
   redis_data:
   seq_data:

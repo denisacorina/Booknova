@@ -1,0 +1,426 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Booknova Booking API",
+    "version": "v1",
+    "description": "Public HTTP contract for the Booking bounded context during extraction from the modular monolith."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current host or API gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Bookings",
+      "description": "Booking lifecycle and availability operations"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/bookings": {
+      "get": {
+        "operationId": "getBookings",
+        "tags": ["Bookings"],
+        "parameters": [
+          { "$ref": "#/components/parameters/SalonId" },
+          { "$ref": "#/components/parameters/Date" },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of bookings",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BookingPageResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "operationId": "createBooking",
+        "tags": ["Bookings"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateBookingRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Booking created",
+            "headers": {
+              "Location": {
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CreatedBookingResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/bookings/available-slots": {
+      "get": {
+        "operationId": "getAvailableSlots",
+        "tags": ["Bookings"],
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "serviceId",
+            "in": "query",
+            "schema": { "type": ["string", "null"], "format": "uuid" }
+          },
+          {
+            "name": "serviceIds",
+            "in": "query",
+            "schema": {
+              "type": ["array", "null"],
+              "items": { "type": "string", "format": "uuid" }
+            }
+          },
+          {
+            "name": "locationId",
+            "in": "query",
+            "schema": { "type": ["string", "null"], "format": "uuid" }
+          },
+          { "$ref": "#/components/parameters/Date" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Available time slots",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/AvailableSlotResponse" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}": {
+      "delete": {
+        "operationId": "cancelBooking",
+        "tags": ["Bookings"],
+        "parameters": [
+          { "$ref": "#/components/parameters/BookingId" },
+          {
+            "name": "reason",
+            "in": "query",
+            "schema": { "type": ["string", "null"], "maxLength": 500 }
+          }
+        ],
+        "responses": {
+          "204": { "description": "Booking cancelled" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}/status": {
+      "post": {
+        "operationId": "updateBookingStatus",
+        "tags": ["Bookings"],
+        "parameters": [{ "$ref": "#/components/parameters/BookingId" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateBookingStatusRequest" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Booking status updated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}/reschedule": {
+      "patch": {
+        "operationId": "rescheduleBooking",
+        "tags": ["Bookings"],
+        "parameters": [{ "$ref": "#/components/parameters/BookingId" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RescheduleBookingRequest" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Booking rescheduled" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}/start": {
+      "post": {
+        "operationId": "startBooking",
+        "tags": ["Bookings"],
+        "parameters": [{ "$ref": "#/components/parameters/BookingId" }],
+        "responses": {
+          "204": { "description": "Booking started" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}/mark-paid": {
+      "post": {
+        "operationId": "markBookingAdvancePaid",
+        "tags": ["Bookings"],
+        "parameters": [{ "$ref": "#/components/parameters/BookingId" }],
+        "responses": {
+          "204": { "description": "Advance payment marked as received" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}/complete-with-note": {
+      "post": {
+        "operationId": "completeBookingWithNote",
+        "tags": ["Bookings"],
+        "parameters": [{ "$ref": "#/components/parameters/BookingId" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CompleteBookingWithNoteRequest" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Booking completed and optional note recorded" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "BookingId": {
+        "name": "bookingId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "SalonId": {
+        "name": "salonId",
+        "in": "query",
+        "required": true,
+        "schema": { "type": "string", "format": "uuid" }
+      },
+      "Date": {
+        "name": "date",
+        "in": "query",
+        "required": true,
+        "schema": { "type": "string", "format": "date" }
+      },
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "PageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Request validation or business rule failure",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Authentication is required",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Booking was not found",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The requested slot or state conflicts with current booking data",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "CreateBookingRequest": {
+        "type": "object",
+        "required": ["salonId", "locationId", "clientId", "startsAt"],
+        "properties": {
+          "salonId": { "type": "string", "format": "uuid" },
+          "locationId": { "type": "string", "format": "uuid" },
+          "employeeId": { "type": ["string", "null"], "format": "uuid" },
+          "clientId": { "type": "string", "format": "uuid" },
+          "startsAt": { "type": "string", "format": "date-time" },
+          "serviceId": { "type": ["string", "null"], "format": "uuid" },
+          "serviceIds": {
+            "type": ["array", "null"],
+            "items": { "type": "string", "format": "uuid" }
+          },
+          "notes": { "type": ["string", "null"], "maxLength": 2000 },
+          "offerId": { "type": ["string", "null"], "format": "uuid" },
+          "clientPackageId": { "type": ["string", "null"], "format": "uuid" },
+          "source": { "type": ["string", "null"] }
+        }
+      },
+      "CreatedBookingResponse": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" }
+        }
+      },
+      "BookingPageResponse": {
+        "type": "object",
+        "required": ["items", "totalCount", "page", "pageSize", "totalPages"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BookingSummaryResponse" }
+          },
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "totalCount": { "type": "integer" },
+          "totalPages": { "type": "integer" }
+        }
+      },
+      "BookingSummaryResponse": {
+        "type": "object",
+        "required": ["id", "salonId", "employeeId", "serviceIds", "clientName", "serviceName", "employeeName", "startsAt", "endsAt", "status", "totalAmount", "advancePaymentRequired", "advancePaymentAmount", "advancePaymentStatus"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "salonId": { "type": "string", "format": "uuid" },
+          "employeeId": { "type": "string", "format": "uuid" },
+          "serviceIds": {
+            "type": "array",
+            "items": { "type": "string", "format": "uuid" }
+          },
+          "clientName": { "type": "string" },
+          "serviceName": { "type": "string" },
+          "employeeName": { "type": "string" },
+          "startsAt": { "type": "string", "format": "date-time" },
+          "endsAt": { "type": "string", "format": "date-time" },
+          "status": { "type": "string" },
+          "totalAmount": { "type": "number" },
+          "advancePaymentRequired": { "type": "boolean" },
+          "advancePaymentAmount": { "type": "number" },
+          "advancePaymentStatus": { "type": "string" }
+        }
+      },
+      "AvailableSlotResponse": {
+        "type": "object",
+        "required": ["start", "end", "duration"],
+        "properties": {
+          "start": { "type": "string", "format": "date-time" },
+          "end": { "type": "string", "format": "date-time" },
+          "duration": {
+            "type": "object",
+            "required": ["minutes"],
+            "properties": {
+              "minutes": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      },
+      "UpdateBookingStatusRequest": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "minLength": 1 }
+        }
+      },
+      "RescheduleBookingRequest": {
+        "type": "object",
+        "required": ["employeeId", "startsAt", "endsAt"],
+        "properties": {
+          "employeeId": { "type": "string", "format": "uuid" },
+          "startsAt": { "type": "string", "format": "date-time" },
+          "endsAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CompleteBookingWithNoteRequest": {
+        "type": "object",
+        "properties": {
+          "stylistNote": { "type": ["string", "null"], "maxLength": 2000 }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": { "type": ["string", "null"], "format": "uri-reference" },
+          "title": { "type": ["string", "null" ] },
+          "status": { "type": ["integer", "null"] },
+          "detail": { "type": ["string", "null"] },
+          "instance": { "type": ["string", "null"], "format": "uri-reference" },
+          "traceId": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

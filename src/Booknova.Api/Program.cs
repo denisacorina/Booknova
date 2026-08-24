@@ -179,6 +179,8 @@ builder.Services.AddRateLimiter(options =>
 // Exception handler
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+builder.Services.AddHttpClient("BookingServiceProxy", client =>
+    client.BaseAddress = new Uri(builder.Configuration["BookingService:BaseUrl"] ?? "http://localhost:5105"));
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -222,6 +224,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<TenantMiddleware>();
+app.UseMiddleware<BookingServiceProxyMiddleware>();
 
 // Health endpoints
 app.MapHealthChecks("/health/live", new HealthCheckOptions
@@ -258,6 +261,8 @@ app.MapSubscriptionEndpoints();
 app.MapBillingEndpoints();
 app.MapCampaignEndpoints();
 app.MapAuditLogEndpoints();
+app.MapBookingProjectionEndpoints();
+app.MapBookingIntegrationEventEndpoints();
 app.MapHub<BookingHub>("/hubs/bookings");
 
 app.UseHangfireDashboard("/hangfire", new DashboardOptions

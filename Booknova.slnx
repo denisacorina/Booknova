@@ -2,9 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/Booknova.Api/Booknova.Api.csproj" />
     <Project Path="src/Booknova.Application/Booknova.Application.csproj" />
+    <Project Path="src/Booknova.BookingService/Booknova.BookingService.csproj" />
     <Project Path="src/Booknova.Domain/Booknova.Domain.csproj" />
     <Project Path="src/Booknova.Infrastructure/Booknova.Infrastructure.csproj" />
     <Project Path="src/Booknova.Mobile/Booknova.Mobile.csproj" />
+    <Project Path="src/Booknova.SharedContracts/Booknova.SharedContracts.csproj" />
     <Project Path="src/Booknova.SharedKernel/Booknova.SharedKernel.csproj" />
     <Project Path="src/Booknova.SharedUI/Booknova.SharedUI.csproj" />
     <Project Path="src/Booknova.Worker/Booknova.Worker.csproj" />
@@ -14,6 +16,8 @@
     <Project Path="src/Booknova.Web/Booknova.Web/Booknova.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Booknova.BookingService.Tests/Booknova.BookingService.Tests.csproj" />
+    <Project Path="tests/Booknova.ContractTests/Booknova.ContractTests.csproj" />
     <Project Path="tests/Booknova.IntegrationTests/Booknova.IntegrationTests.csproj" />
     <Project Path="tests/Booknova.UnitTests/Booknova.UnitTests.csproj" />
   </Folder>
